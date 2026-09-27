@@ -1,0 +1,101 @@
+import { getSimulationUser } from "@/lib/auth";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings } from "lucide-react";
+
+export default async function DashboardPage() {
+  const user = await getSimulationUser();
+  if (!user) redirect("/login");
+
+  const isGov = user.roles.some(r => ['CHALLENGE_OWNER', 'GOVERNMENT_APPROVER', 'DEPARTMENT_ADMIN', 'EVALUATOR'].includes(r.role.name));
+  const isStartup = user.roles.some(r => ['STARTUP_ADMIN', 'STARTUP_TEAM_MEMBER'].includes(r.role.name));
+  const isAuditor = user.roles.some(r => ['AUDITOR', 'VALIDATOR'].includes(r.role.name));
+
+  return (
+    <div className="p-8 max-w-6xl w-full mx-auto space-y-8">
+      
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-[#10334A] rounded-2xl p-6 text-white shadow-lg shadow-[#10334A]/20 border border-[#184561]">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-medium text-slate-300">Active Profile</h3>
+            <Settings size={20} className="text-slate-400 opacity-50" />
+          </div>
+          <p className="text-2xl font-bold mb-1">{user.name}</p>
+          <p className="text-slate-400 text-sm">{user.email}</p>
+        </div>
+
+        <div className="md:col-span-2 bg-white rounded-2xl p-6 border shadow-sm flex flex-col justify-center">
+          <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Context Binding</h3>
+          <div className="flex flex-wrap gap-3">
+            {user.roles.map((r: any) => (
+              <span key={r.roleId} className="px-3 py-1 bg-slate-100 text-[#405C66] text-sm rounded-lg font-bold border border-slate-200 shadow-sm">
+                {r.role.name.replace(/_/g, ' ')}
+              </span>
+            ))}
+            {user.department && (
+              <span className="flex items-center space-x-1.5 px-3 py-1 bg-orange-50 text-orange-700 text-sm rounded-lg font-bold border border-orange-100 shadow-sm">
+                <Building size={16} /><span>{user.department.name}</span>
+              </span>
+            )}
+            {user.startup && (
+              <span className="flex items-center space-x-1.5 px-3 py-1 bg-orange-50 text-orange-700 text-sm rounded-lg font-bold border border-orange-100 shadow-sm">
+                <Rocket size={16} /><span>{user.startup.name}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <h2 className="text-2xl font-bold text-[#10334A] mt-8 mb-6">Quick Actions</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        {isGov && (
+          <Link href="/studio/new" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <Flag size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Create Challenge</h3>
+            <p className="text-sm text-slate-500 flex-1">Draft a new operational challenge and define evaluation criteria.</p>
+          </Link>
+        )}
+
+        {isStartup && (
+          <Link href="/discovery" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <Rocket size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Discover Opportunities</h3>
+            <p className="text-sm text-slate-500 flex-1">Browse published government challenges and submit your Stage A application.</p>
+          </Link>
+        )}
+
+        {isGov && (
+          <Link href="/evaluations" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <CheckCircle size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Evaluate Startups</h3>
+            <p className="text-sm text-slate-500 flex-1">Score applications and shortlist candidates for the pilot phase.</p>
+          </Link>
+        )}
+
+        <Link href="/pilots" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+          <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <Wallet size={24} />
+          </div>
+          <h3 className="font-bold text-[#10334A] mb-2">Active Pilots</h3>
+          <p className="text-sm text-slate-500 flex-1">Manage milestones, submit evidence, and process payments securely.</p>
+        </Link>
+
+        <Link href="/records" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+          <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <FileBadge size={24} />
+          </div>
+          <h3 className="font-bold text-[#10334A] mb-2">Knowledge Base</h3>
+          <p className="text-sm text-slate-500 flex-1">Review verified pilot records and formal procurement decisions.</p>
+        </Link>
+
+      </div>
+    </div>
+  );
+}

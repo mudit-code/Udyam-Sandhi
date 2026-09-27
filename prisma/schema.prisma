@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  password     String?
+  roles        UserRole[]
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  startupId    String?
+  startup      Startup?    @relation(fields: [startupId], references: [id])
+  createdAt    DateTime    @default(now())
+
+  // Relations for specific roles
+  ownedChallenges     Challenge[]        @relation("ChallengeOwner")
+  confirmedExemptions Challenge[]        @relation("ExemptionConfirmedBy")
+  approvedMilestones  PilotMilestone[]   @relation("MilestoneApprovedBy")
+  submittedMilestones PilotMilestone[]   @relation("MilestoneSubmittedBy")
+  processedPayments   PaymentRequest[]   @relation("PaymentProcessedBy")
+  validatedPilots     ValidationReview[] @relation("ValidatedBy")
+  evaluations         EvaluationAssignment[] @relation("EvaluatedBy")
+}
+
+model Role {
+  id    String     @id @default(cuid())
+  name  String     @unique
+  users UserRole[]
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+model Department {
+  id         String      @id @default(cuid())
+  name       String
+  users      User[]
+  challenges Challenge[]
+}
+
+model Challenge {
+  id           String @id @default(cuid())
+  title        String
+  departmentId String
+  ownerUserId  String
+  domain       String
+
+  // Step 1
+  problemBackground    String
+  affectedStakeholders String?
+  currentProcess       String?
+
+  // Step 2
+  currentState              String?
+  baselineMetric            String
+  baselineMeasurementMethod String?
+  baselineEvidence          String?
+
+  // Step 3
+  desiredOutcome          String?
+  successCriterion        String?
+  targetMetric            String
+  targetMeasurementMethod String?
+
+  // Step 4
+  budgetCeiling          Int?
+  dataSensitivity        String
+  deploymentEnvironment  String?
+  existingIntegrations   String?
+  technicalConstraints   String?
+  operationalConstraints String?
+
+  // Step 5
+  startupType            String?
+  dpiitRequirement       String?
+  experienceRequirement  String?
+  turnoverRequirement    String?
+  sectorEligibility      String?
+  otherMandatoryCriteria String?
+
+  // Step 7
+  pilotScope           String?
+  pilotDuration        String?
+  pilotSuccessCriteria String?
+  pilotExitConditions  String?
+
+  exemptionSuggested   Boolean   @default(false)
+  exemptionConfirmed   Boolean   @default(false)
+  exemptionConfirmedBy String?
+  exemptionConfirmedAt DateTime?
+  status               String // DRAFT, UNDER_REVIEW, APPROVED, PUBLISHED
+  createdAt            DateTime  @default(now())
+
+  department         Department @relation(fields: [departmentId], references: [id])
+  owner              User       @relation("ChallengeOwner", fields: [ownerUserId], references: [id])
+  exemptionConfirmer User?      @relation("ExemptionConfirmedBy", fields: [exemptionConfirmedBy], references: [id])
+
+  evaluationCriteria EvaluationCriterion[]
+  milestoneTemplates ChallengeMilestoneTemplate[]
+
+  applications Application[]
+  pilots       Pilot[]
+}
+
+model EvaluationCriterion {
+  id          String  @id @default(cuid())
+  challengeId String
+  name        String
+  description String?
+  weight      Int
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  scores    CriterionScore[]
+}
+
+model ChallengeMilestoneTemplate {
+  id               String  @id @default(cuid())
+  challengeId      String
+  sequence         Int
+  description      String
+  expectedEvidence String?
+  paymentPct       Int
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+}
+
+model Startup {
+  id                 String   @id @default(cuid())
+  name               String
+  description        String?
+  dpiitNumber        String?
+  sectorTags         String[]
+  technologyTags     String[]
+  relevantExperience String?
+  publicCompanyInfo  String?
+  seededFromReal     Boolean  @default(true)
+
+  users        User[]
+  applications Application[]
+}
+
+model Application {
+  id          String @id @default(cuid())
+  challengeId String
+  startupId   String
+  status      String // DRAFT, APPLICATION_SUBMITTED, ELIGIBLE, INELIGIBLE
+
+  // Form fields
+  eligibilityConfirmations Boolean @default(false)
+  proposedApproach         String?
+  relevantExperience       String?
+  pilotReadiness           String?
+  declarations             Boolean @default(false)
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+  startup   Startup   @relation(fields: [startupId], references: [id])
+
+  eligibilityLog EligibilityReview[]
+  pilots         Pilot[]
+  evaluations    EvaluationAssignment[]
+
+  @@unique([challengeId, startupId])
+}
+
+model EvaluationAssignment {
+  id               String   @id @default(cuid())
+  applicationId    String
+  evaluatorId      String
+  conflictDeclared Boolean  @default(false)
+  conflictNotes    String?
+  submitted        Boolean  @default(false)
+  submittedAt      DateTime?
+
+  application Application @relation(fields: [applicationId], references: [id])
+  evaluator   User        @relation("EvaluatedBy", fields: [evaluatorId], references: [id])
+
+  scores CriterionScore[]
+}
+
+model CriterionScore {
+  id           String @id @default(cuid())
+  assignmentId String
+  criterionId  String
+  score        Int
+  notes        String?
+
+  assignment EvaluationAssignment @relation(fields: [assignmentId], references: [id])
+  criterion  EvaluationCriterion  @relation(fields: [criterionId], references: [id])
+}
+
+model EligibilityReview {
+  id            String   @id @default(cuid())
+  applicationId String
+  passed        Boolean
+  reasonCodes   String[]
+  reviewedAt    DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id])
+}
+
+model Pilot {
+  id            String @id @default(cuid())
+  challengeId   String
+  applicationId String
+  status        String
+
+  challenge   Challenge   @relation(fields: [challengeId], references: [id])
+  application Application @relation(fields: [applicationId], references: [id])
+
+  milestones        PilotMilestone[]
+  validationReviews ValidationReview[]
+  verifiedRecord    VerifiedPilotRecord?
+}
+
+model PilotMilestone {
+  id            String    @id @default(cuid())
+  pilotId       String
+  description   String
+  dueDate       DateTime
+  paymentPct    Int
+  status        String // PENDING, SUBMITTED, APPROVED, REJECTED
+  
+  evidenceText  String?
+  submittedById String?
+  submittedAt   DateTime?
+  
+  approvedById  String?
+  approvedAt    DateTime?
+  integritySeal String?
+
+  pilot          Pilot           @relation(fields: [pilotId], references: [id])
+  submittedBy    User?           @relation("MilestoneSubmittedBy", fields: [submittedById], references: [id])
+  approvedBy     User?           @relation("MilestoneApprovedBy", fields: [approvedById], references: [id])
+  paymentRequest PaymentRequest?
+}
+
+model PaymentRequest {
+  id            String    @id @default(cuid())
+  milestoneId   String    @unique
+  status        String
+  requestedAt   DateTime?
+  processedById String?
+  updatedAt     DateTime  @updatedAt
+
+  milestone   PilotMilestone @relation(fields: [milestoneId], references: [id])
+  processedBy User?          @relation("PaymentProcessedBy", fields: [processedById], references: [id])
+}
+
+model ValidationReview {
+  id            String   @id @default(cuid())
+  pilotId       String
+  validatorId   String
+  verdict       String
+  notes         String?
+  integritySeal String?
+  reviewedAt    DateTime @default(now())
+
+  pilot     Pilot @relation(fields: [pilotId], references: [id])
+  validator User  @relation("ValidatedBy", fields: [validatorId], references: [id])
+}
+
+model VerifiedPilotRecord {
+  id          String   @id @default(cuid())
+  pilotId     String   @unique
+  status      String
+
+  challengeTitle     String
+  departmentName     String
+  startupName        String
+  pilotScope         String
+  baselineMetric     String
+  targetMetric       String
+  actualMetric       String?
+  validationVerdict  String
+  validationFindings String?
+
+  generatedAt DateTime @default(now())
+
+  pilot             Pilot              @relation(fields: [pilotId], references: [id])
+  procurementReview ProcurementReview?
+}
+
+model ProcurementReview {
+  id                    String   @id @default(cuid())
+  verifiedPilotRecordId String   @unique
+  reviewerId            String
+  routeIdentified       String?
+  status                String // REVIEW_REQUIRED, ROUTE_IDENTIFIED, APPROVAL_PENDING, PROCUREMENT_INITIATED, SCALED, EXTENDED, CLOSED
+  notes                 String?
+  reviewedAt            DateTime @default(now())
+
+  verifiedPilotRecord VerifiedPilotRecord @relation(fields: [verifiedPilotRecordId], references: [id])
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  objectType String
+  objectId   String
+  oldValue   String?
+  newValue   String?
+  timestamp  DateTime @default(now())
+}
