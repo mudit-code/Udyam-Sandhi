@@ -189,17 +189,6 @@ export default function LandingPage() {
                 <span>Explore Challenges</span>
               </Link>
             </div>
-            
-            <div className="pt-4 sm:pt-8 flex items-center justify-center lg:justify-start gap-4">
-              <div className="flex -space-x-3">
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-[#F6EFE9] flex items-center justify-center text-white text-xs font-bold ${['bg-[#405C66]', 'bg-[#F28832]', 'bg-[#5B94FF]', 'bg-[#3CC895]'][i-1]}`}>
-                    {['gov', 'ai', 'iot', 'bio'][i-1]}
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-[#405C66]">Trusted by 50+ Gov Departments</p>
-            </div>
           </div>
 
           {/* Right Column: Floating UI Graphic (Responsive on mobile) */}
@@ -226,7 +215,7 @@ export default function LandingPage() {
                 <div className="text-[10px] text-slate-500 font-medium">Closes in 4 days</div>
               </div>
 
-              {/* Card 2: Main Application Status (Foreground, Center) */}
+              {/* Main Application Status (Foreground, Center) */}
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full bg-white border border-slate-100 p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-xl z-20 hover:scale-[1.02] transition-all duration-500 cursor-default">
                 <div className="flex justify-between items-start mb-4 sm:mb-6">
                   <div>
@@ -260,19 +249,6 @@ export default function LandingPage() {
                 <div className="mt-4 sm:mt-6 pt-3 sm:pt-5 border-t border-slate-100 flex justify-between items-center">
                   <div className="text-xs sm:text-sm font-bold text-slate-400">Total Value</div>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#10334A]">₹2.5 Cr</div>
-                </div>
-              </div>
-
-              {/* Card 3: Floating Notification (Bottom Left) */}
-              <div className="absolute -bottom-3 left-0 sm:-bottom-6 sm:-left-6 bg-[#10334A] text-white p-3 sm:p-4 pr-5 sm:pr-6 rounded-2xl shadow-xl z-30 flex items-center gap-3 hover:scale-105 transition-all duration-500 cursor-default max-w-[90%]">
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#124E52] flex items-center justify-center border border-[#185e63] shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#FCE100" stroke="#000000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-                  </svg>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-base font-extrabold tracking-tight leading-none mb-1 truncate">Contract Generated</div>
-                  <div className="text-[11px] sm:text-[13px] text-[#A2B7C4] font-medium leading-none">Ready for signing</div>
                 </div>
               </div>
 
