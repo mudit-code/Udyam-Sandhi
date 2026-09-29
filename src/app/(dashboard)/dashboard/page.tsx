@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   const isAuditor = user.roles.some(r => ['AUDITOR', 'VALIDATOR'].includes(r.role.name));
 
   return (
-    <div className="p-8 max-w-6xl w-full mx-auto space-y-8">
+    <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[#10334A] rounded-2xl p-6 text-white shadow-lg shadow-[#10334A]/20 border border-[#184561]">

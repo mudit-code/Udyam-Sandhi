@@ -36,24 +36,24 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
   const allMilestonesApproved = pilot.milestones.every(m => m.status === 'APPROVED');
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
-      <Link href="/pilots" className="text-sm text-blue-600 hover:underline">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8">
+      <Link href="/pilots" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
         &larr; Back to Pilots
       </Link>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-2 space-y-8">
-          <div className="bg-card border rounded-lg p-6 shadow-sm">
-            <h1 className="text-2xl font-bold mb-2">Pilot Workspace</h1>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <div className="md:col-span-2 space-y-6 sm:space-y-8">
+          <div className="bg-card border rounded-xl p-4 sm:p-6 shadow-sm">
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2">Pilot Workspace</h1>
             <div className="flex gap-2 mb-6">
-              <span className="bg-blue-100 text-blue-800 px-3 py-1 text-sm rounded-full font-medium">Status: {pilot.status}</span>
+              <span className="bg-blue-100 text-blue-800 px-3 py-1 text-xs sm:text-sm rounded-full font-medium">Status: {pilot.status}</span>
             </div>
 
-            <h2 className="text-lg font-semibold mb-3">Scope & Design</h2>
-            <div className="grid grid-cols-2 gap-4 text-sm bg-muted/30 p-4 rounded mb-6">
+            <h2 className="text-base sm:text-lg font-semibold mb-3">Scope & Design</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm bg-muted/30 p-4 rounded-lg mb-6">
               <div><strong className="block text-muted-foreground">Challenge</strong> {pilot.challenge.title}</div>
               <div><strong className="block text-muted-foreground">Startup</strong> {pilot.application.startup.name}</div>
-              <div className="col-span-2"><strong className="block text-muted-foreground">Pilot Scope</strong> {pilot.challenge.pilotScope || 'N/A'}</div>
+              <div className="sm:col-span-2"><strong className="block text-muted-foreground">Pilot Scope</strong> {pilot.challenge.pilotScope || 'N/A'}</div>
               <div><strong className="block text-muted-foreground">Duration</strong> {pilot.challenge.pilotDuration || 'N/A'}</div>
               <div><strong className="block text-muted-foreground">Success Criteria</strong> {pilot.challenge.pilotSuccessCriteria || 'N/A'}</div>
               <div><strong className="block text-muted-foreground">Baseline Metric</strong> {pilot.challenge.baselineMetric || 'N/A'}</div>

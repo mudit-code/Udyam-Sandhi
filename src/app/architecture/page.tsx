@@ -16,35 +16,38 @@ export default function ArchitecturePage() {
 
       {/* Top Navbar */}
       <header className="border-b border-white/10 bg-[#141412]/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-3.5 py-1.5 rounded-full border border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
               <ArrowLeft size={14} />
-              <span>Back to Platform</span>
+              <span className="hidden xs:inline">Back to Platform</span>
+              <span className="xs:hidden">Back</span>
             </Link>
             <div className="hidden sm:block">
               <Logo withText={true} lightText={true} className="w-8 h-8" />
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <a 
               href={activeTab === "visual-wide" ? "/system-architecture.svg" : "/system-architecture-vertical.svg"} 
               download={activeTab === "visual-wide" ? "udyam-sandhi-architecture-wide.svg" : "udyam-sandhi-architecture-vertical-ppt.svg"}
-              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-full text-xs font-semibold transition-all border border-white/10"
+              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs font-semibold transition-all border border-white/10"
               title="Download vector SVG for PowerPoint / Google Slides"
             >
               <Download size={13} />
-              <span>Download {activeTab === "visual-wide" ? "Widescreen" : "Vertical (PPT)"} SVG</span>
+              <span className="hidden md:inline">Download {activeTab === "visual-wide" ? "Widescreen" : "Vertical"} SVG</span>
+              <span className="md:hidden">SVG</span>
             </a>
 
             <Link 
               href="/architecture.html" 
-              className="inline-flex items-center gap-2 bg-[#E07A1F] hover:bg-[#F28832] text-white px-4 py-2 rounded-full text-xs font-bold transition-all shadow-md hover:-translate-y-0.5"
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#E07A1F] hover:bg-[#F28832] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-bold transition-all shadow-md shrink-0"
             >
-              <Layers size={14} />
-              <span>HTML Demo</span>
-              <ExternalLink size={12} />
+              <Layers size={13} />
+              <span className="hidden xs:inline">HTML Demo</span>
+              <span className="xs:hidden">Demo</span>
+              <ExternalLink size={11} />
             </Link>
           </div>
         </div>
@@ -71,7 +74,7 @@ export default function ArchitecturePage() {
           </div>
 
           {/* View Mode Switcher Pills */}
-          <div className="flex items-center p-1.5 rounded-full bg-[#1C1B18] border border-[#2E2C26] shadow-inner shrink-0 flex-wrap gap-1">
+          <div className="flex items-center justify-center w-full sm:w-auto p-1.5 rounded-2xl sm:rounded-full bg-[#1C1B18] border border-[#2E2C26] shadow-inner shrink-0 flex-wrap gap-1">
             <button
               onClick={() => setActiveTab("visual-vertical")}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${

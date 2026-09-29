@@ -24,17 +24,17 @@ export default async function EvaluationDetailPage({ params }: { params: Promise
   if (assignment.evaluatorId !== user.id) notFound();
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8">
-      <Link href="/evaluations" className="text-sm text-blue-600 hover:underline">
+    <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
+      <Link href="/evaluations" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
         &larr; Back to Evaluations
       </Link>
 
-      <div className="bg-card border rounded-lg p-6 shadow-sm">
-        <h1 className="text-2xl font-bold mb-4">Evaluate Application</h1>
-        <div className="grid grid-cols-2 gap-4 text-sm mb-6 bg-muted/30 p-4 rounded">
+      <div className="bg-card border rounded-xl p-4 sm:p-6 shadow-sm">
+        <h1 className="text-xl sm:text-2xl font-bold mb-4">Evaluate Application</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm mb-6 bg-muted/30 p-4 rounded-lg">
           <div><strong className="block text-muted-foreground">Challenge</strong> {assignment.application.challenge.title}</div>
           <div><strong className="block text-muted-foreground">Startup</strong> {assignment.application.startup.name}</div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <strong className="block text-muted-foreground">Proposed Approach</strong>
             {assignment.application.proposedApproach}
           </div>

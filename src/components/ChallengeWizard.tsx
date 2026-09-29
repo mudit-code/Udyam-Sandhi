@@ -67,10 +67,10 @@ export function ChallengeWizard({ userId, departmentId }: { userId: string; depa
   };
 
   return (
-    <div className="bg-card p-8 rounded-xl shadow-sm border space-y-8">
-      <div className="flex gap-2 text-sm text-muted-foreground border-b pb-4 mb-4">
+    <div className="bg-card p-4 sm:p-8 rounded-xl shadow-sm border space-y-6 sm:space-y-8">
+      <div className="flex gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground border-b pb-3 mb-4 overflow-x-auto no-scrollbar">
         {[1, 2, 3, 4, 5, 6, 7, 8].map(s => (
-          <span key={s} className={`px-2 py-1 rounded ${step === s ? "bg-primary text-primary-foreground font-bold" : step > s ? "text-primary" : ""}`}>
+          <span key={s} className={`px-2 py-1 rounded shrink-0 ${step === s ? "bg-primary text-primary-foreground font-bold" : step > s ? "text-primary font-medium" : ""}`}>
             Step {s}
           </span>
         ))}

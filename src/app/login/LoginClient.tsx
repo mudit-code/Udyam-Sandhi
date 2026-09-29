@@ -27,16 +27,20 @@ export default function LoginClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6EFE9] flex items-center justify-center p-6 relative">
-      <Link href="/" className="absolute top-8 left-8 text-slate-500 hover:text-[#10334A] font-medium text-sm">&larr; Back to Portal</Link>
+    <div className="min-h-screen bg-[#F6EFE9] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="max-w-md w-full mb-4">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-slate-500 hover:text-[#10334A] font-medium text-sm transition-colors">
+          &larr; Back to Portal
+        </Link>
+      </div>
 
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-        <div className="p-8">
-          <div className="flex justify-center mb-6">
-            <Logo className="w-16 h-16" withText={false} />
+      <div className="max-w-md w-full bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex justify-center mb-5 sm:mb-6">
+            <Logo className="w-12 h-12 sm:w-16 sm:h-16" withText={false} />
           </div>
-          <h2 className="text-2xl font-bold text-center text-[#10334A] mb-2">Welcome Back</h2>
-          <p className="text-center text-slate-500 text-sm mb-8">Sign in to your <span className="font-semibold">Udyam Sandhi</span> account</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-center text-[#10334A] mb-1.5 sm:mb-2">Welcome Back</h2>
+          <p className="text-center text-slate-500 text-xs sm:text-sm mb-6 sm:mb-8">Sign in to your <span className="font-semibold">Udyam Sandhi</span> account</p>
 
           {error && (
             <div className="mb-6 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm font-medium">
