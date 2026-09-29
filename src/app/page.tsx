@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers, Sparkles } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { GoogleFlowGraphic } from "@/components/motion/GoogleFlowGraphic";
+import { HeroBackgroundFlow } from "@/components/motion/HeroBackgroundFlow";
 
 export default function LandingPage() {
   const [showPopModal, setShowPopModal] = useState(true);
@@ -164,6 +166,7 @@ export default function LandingPage() {
       <main className="flex-1 flex flex-col">
         {/* Modern Split Hero Section */}
         <section className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 lg:pt-24 pb-16 sm:pb-32 flex flex-col lg:flex-row items-center gap-12 lg:gap-16 z-10">
+          <HeroBackgroundFlow />
           
           {/* Left Column: Copy & CTA */}
           <div className="flex-1 space-y-6 sm:space-y-8 text-center lg:text-left z-10">
@@ -255,6 +258,9 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* Continuous Motion Graphic: Google Flow Innovation Stream */}
+        <GoogleFlowGraphic />
 
         {/* Bento Grid Feature Section */}
         <section className="w-full bg-white rounded-t-[3rem] py-24 px-6 border-t border-orange-50 shadow-[0_-20px_50px_rgba(0,0,0,0.02)] relative z-20">
