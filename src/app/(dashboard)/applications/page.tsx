@@ -8,7 +8,7 @@ export default async function ApplicationsPage() {
   const user = await getSimulationUser();
   if (!user) redirect("/");
 
-  const isStartup = user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER');
+  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
   const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
   const isGovReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'DEPARTMENT_ADMIN');
 

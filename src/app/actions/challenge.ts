@@ -78,7 +78,7 @@ export async function createChallengeAction(data: any) {
 
 export async function publishChallengeAction(challengeId: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER')) {
+  if (!user || !user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
     throw new Error("Unauthorized: Only Approvers can publish challenges.");
   }
 

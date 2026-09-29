@@ -33,7 +33,7 @@ export default async function ChallengeDetailPage({ params }: { params: Promise<
     });
   }
 
-  const isStartup = user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER');
+  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">

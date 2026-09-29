@@ -9,7 +9,7 @@ export default async function DashboardPage() {
 
   const isGov = user.roles.some(r => ['CHALLENGE_OWNER', 'GOVERNMENT_APPROVER', 'DEPARTMENT_ADMIN', 'EVALUATOR'].includes(r.role.name));
   const isStartup = user.roles.some(r => ['STARTUP_ADMIN', 'STARTUP_TEAM_MEMBER'].includes(r.role.name));
-  const isAuditor = user.roles.some(r => ['AUDITOR', 'VALIDATOR'].includes(r.role.name));
+  const isAuditor = user.roles.some(r => ['AUDITOR', 'PROCUREMENT_OFFICER'].includes(r.role.name));
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">

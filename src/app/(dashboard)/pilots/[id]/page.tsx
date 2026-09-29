@@ -27,7 +27,7 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
 
   const isStartup = user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER');
   const isGovReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN');
-  const isValidator = user.roles.some(r => r.role.name === 'VALIDATOR');
+  const isValidator = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
   const isPaymentProcessor = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
 
   // Basic auth

@@ -128,7 +128,7 @@ export async function reviewEligibility(applicationId: string, passed: boolean, 
     throw new Error("Unauthorized");
   }
 
-  const isReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'DEPARTMENT_ADMIN');
+  const isReviewer = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
   if (!isReviewer) {
     throw new Error("Unauthorized: Reviewer role required");
   }
@@ -140,7 +140,7 @@ export async function reviewEligibility(applicationId: string, passed: boolean, 
 
   if (!application) throw new Error("Application not found");
 
-  if (application.challenge.departmentId !== user.departmentId && !user.roles.some(r => r.role.name === 'VALIDATOR')) {
+  if (application.challenge.departmentId !== user.departmentId && !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
      // validator might not have dept id, but approver/admin should match dept.
      if (user.departmentId) {
         if (application.challenge.departmentId !== user.departmentId) {

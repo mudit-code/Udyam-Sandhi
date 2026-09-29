@@ -5,7 +5,7 @@ import { publishChallengeAction } from "@/app/actions/challenge";
 
 export default async function ChallengeReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER')) {
+  if (!user || !user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
     redirect("/studio");
   }
 

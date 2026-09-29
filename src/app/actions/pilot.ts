@@ -43,7 +43,7 @@ export async function submitMilestoneEvidence(milestoneId: string, evidenceText:
 
 export async function approveMilestone(milestoneId: string, approved: boolean) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'GOVERNMENT_APPROVER')) {
+  if (!user || !user.roles.some(r => r.role.name === 'PILOT_MANAGER')) {
     throw new Error("Unauthorized");
   }
 
@@ -95,8 +95,8 @@ export async function approveMilestone(milestoneId: string, approved: boolean) {
 
 export async function processPayment(paymentRequestId: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
-    throw new Error("Unauthorized: Only Department Admin can process payments");
+  if (!user || !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
+    throw new Error("Unauthorized: Only Procurement Officer can process payments");
   }
 
   const payment = await prisma.paymentRequest.findUnique({
@@ -135,19 +135,25 @@ export async function processPayment(paymentRequestId: string) {
 
 export async function submitValidation(pilotId: string, verdict: string, notes: string, actualMetric: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'VALIDATOR')) {
-    throw new Error("Unauthorized: Must be VALIDATOR");
+  if (!user || !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
+    throw new Error("Unauthorized: Must be PROCUREMENT_OFFICER");
   }
 
   const pilot = await prisma.pilot.findUnique({
     where: { id: pilotId },
-    include: { challenge: true, application: { include: { startup: true } } }
+    include: { 
+      challenge: { include: { department: true } }, 
+      application: { include: { startup: true } },
+      milestones: true
+    }
   });
 
   if (!pilot) throw new Error("Pilot not found");
   
-  // Independence check: Validator cannot be CO, Evaluator etc.
-  // We just rely on role segregation for MVP.
+  // Check segregation of duties: pilot manager cannot be validator
+  if (pilot.milestones.some(m => m.approvedById === user.id)) {
+    throw new Error("Segregation of Duties Violation: You cannot validate a pilot where you served as Pilot Manager.");
+  }
 
   await prisma.$transaction(async (tx) => {
     const review = await tx.validationReview.create({
@@ -170,7 +176,7 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
           pilotId,
           status: 'CREATED',
           challengeTitle: pilot.challenge.title,
-          departmentName: 'Mock Department', // Simplified for MVP since we didn't include deep relation lookup in this tx if not fully loaded
+          departmentName: pilot.challenge.department?.name || 'Department',
           startupName: pilot.application.startup.name,
           pilotScope: pilot.challenge.pilotScope || 'N/A',
           baselineMetric: pilot.challenge.baselineMetric,
@@ -200,7 +206,7 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
 
 export async function submitProcurementReview(recordId: string, decision: string, notes: string, route: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN' || r.role.name === 'GOVERNMENT_APPROVER')) {
+  if (!user || !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
     throw new Error("Unauthorized");
   }
 

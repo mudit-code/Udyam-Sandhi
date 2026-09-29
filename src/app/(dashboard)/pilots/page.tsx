@@ -9,7 +9,7 @@ export default async function PilotsPage() {
   if (!user) redirect("/");
 
   let pilots = [];
-  if (user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER') && user.startupId) {
+  if (user.roles.some(r => r.role.name === 'STARTUP') && user.startupId) {
     pilots = await prisma.pilot.findMany({
       where: { application: { startupId: user.startupId } },
       include: { challenge: { include: { department: true } }, application: { include: { startup: true } } }

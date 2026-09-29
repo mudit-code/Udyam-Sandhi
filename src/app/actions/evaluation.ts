@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 
 export async function assignEvaluator(applicationId: string, evaluatorId: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN' || r.role.name === 'GOVERNMENT_APPROVER')) {
+  if (!user || !user.roles.some(r => r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN')) {
     throw new Error("Unauthorized");
   }
 
@@ -116,7 +116,7 @@ export async function submitEvaluation(assignmentId: string, scores: Record<stri
 
 export async function shortlistApplication(applicationId: string, shortlist: boolean) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'DEPARTMENT_ADMIN')) {
+  if (!user || !user.roles.some(r => r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN')) {
     throw new Error("Unauthorized");
   }
 
