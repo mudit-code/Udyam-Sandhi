@@ -54,10 +54,10 @@ export async function approveMilestone(milestoneId: string, approved: boolean) {
 
   if (!milestone || milestone.status !== 'SUBMITTED') throw new Error("Invalid state");
 
-  // In MVP we hash the evidenceText + milestoneId for integrity seal
-  const integrityString = `${milestone.id}-${milestone.evidenceText}-${new Date().toISOString()}`;
-  // fake sha256 for demo
-  const seal = `sha256:mock-${Buffer.from(integrityString).toString('base64').substring(0, 32)}`;
+  // Cryptographic SHA-256 hash sealing evidence, milestone, and timestamp
+  const crypto = await import("crypto");
+  const integrityString = `${milestone.id}:${milestone.evidenceText || ''}:${new Date().toISOString()}`;
+  const seal = `sha256:${crypto.createHash('sha256').update(integrityString).digest('hex')}`;
 
   await prisma.$transaction(async (tx) => {
     await tx.pilotMilestone.update({

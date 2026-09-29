@@ -1,0 +1,605 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1085" width="100%" height="100%" style="background:#FFFFFF; font-family:'Inter',system-ui,-apple-system,sans-serif;">
+  <defs>
+    <!-- Realistic Gradients -->
+    <linearGradient id="metalServer" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#374151"/>
+      <stop offset="50%" stop-color="#1F2937"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+
+    <linearGradient id="dbCylinder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="35%" stop-color="#60A5FA"/>
+      <stop offset="70%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+    <linearGradient id="dbCap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+
+    <radialGradient id="globeGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="40%" stop-color="#9333EA"/>
+      <stop offset="85%" stop-color="#6B21A8"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </radialGradient>
+
+    <linearGradient id="goldGear" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </linearGradient>
+
+    <linearGradient id="laptopScreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FBFBFB"/>
+    </linearGradient>
+
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+
+    <!-- Professional Soft Shadows -->
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <filter id="badgeShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.15"/>
+    </filter>
+
+    <!-- Markers -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-both" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 5 L 8 2 L 8 8 z" fill="#111111"/>
+    </marker>
+  </defs>
+
+  <!-- ========================================================== -->
+  <!-- 1. TOP PIPELINE (CLIENT -> WEB APP -> SERVER -> DB/SERVICES)-->
+  <!-- ========================================================== -->
+
+  <!-- Top System Architecture Header Badge -->
+  <rect x="310" y="14" width="260" height="38" rx="12" fill="#111111" filter="url(#badgeShadow)"/>
+  <text x="440" y="39" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="800" letter-spacing="0.5">System Architecture</text>
+
+  <!-- CLIENT SYSTEM BOX (Top Left) -->
+  <g transform="translate(22, 52)">
+    <rect x="0" y="0" width="186" height="94" rx="14" fill="#F8FAFC" stroke="#111111" stroke-width="2.2" filter="url(#softShadow)"/>
+    
+    <!-- Realistic 3D Laptop -->
+    <g transform="translate(10, 12)">
+      <rect x="3" y="0" width="42" height="27" rx="3" fill="#334155" stroke="#1E293B" stroke-width="1"/>
+      <rect x="5" y="2" width="38" height="23" rx="2" fill="url(#laptopScreen)"/>
+      <rect x="8" y="5" width="15" height="3" rx="1" fill="#38BDF8"/>
+      <rect x="8" y="10" width="32" height="2" rx="1" fill="#64748B"/>
+      <rect x="8" y="14" width="24" height="2" rx="1" fill="#64748B"/>
+      <rect x="8" y="17" width="11" height="5" rx="1" fill="#F97316"/>
+      <rect x="22" y="17" width="11" height="5" rx="1" fill="#10B981"/>
+      <path d="M 0 27 L 48 27 L 51 32 L -3 32 Z" fill="#94A3B8" stroke="#475569" stroke-width="0.8"/>
+      <rect x="19" y="28" width="10" height="1.8" rx="0.5" fill="#64748B"/>
+    </g>
+
+    <!-- Realistic Smartphone -->
+    <g transform="translate(62, 10)">
+      <rect x="0" y="0" width="16" height="31" rx="4" fill="#1E293B" stroke="#0F172A" stroke-width="1"/>
+      <rect x="1.4" y="2.5" width="13.2" height="26" rx="2" fill="#0284C7"/>
+      <line x1="6" y1="4" x2="10" y2="4" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round"/>
+    </g>
+
+    <!-- FIXED & ACCURATE LOGOS: Chrome, Android, Apple -->
+    
+    <!-- 1. Google Chrome Logo -->
+    <g transform="translate(90, 15)">
+      <circle cx="10" cy="10" r="9.5" fill="#EA4335"/>
+      <path d="M 10 0.5 A 9.5 9.5 0 0 1 19.5 10 L 10 10 Z" fill="#FBBC05"/>
+      <path d="M 19.5 10 A 9.5 9.5 0 0 1 5.2 18.2 L 10 10 Z" fill="#34A853"/>
+      <circle cx="10" cy="10" r="4.3" fill="#FFFFFF"/>
+      <circle cx="10" cy="10" r="3" fill="#4285F4"/>
+    </g>
+
+    <!-- 2. Android Logo (Official Bugdroid Head with Antennae & Eyes) -->
+    <g transform="translate(119, 14)">
+      <!-- Head Dome -->
+      <path d="M 3 13 A 8.5 8.5 0 0 1 20 13 Z" fill="#3DDC84"/>
+      <!-- Angled Antennae -->
+      <line x1="6.5" y1="5.5" x2="4.5" y2="1.5" stroke="#3DDC84" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="16.5" y1="5.5" x2="18.5" y2="1.5" stroke="#3DDC84" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Eyes -->
+      <circle cx="7.8" cy="9.5" r="1.3" fill="#FFFFFF"/>
+      <circle cx="15.2" cy="9.5" r="1.3" fill="#FFFFFF"/>
+    </g>
+
+    <!-- 3. Apple Logo (Official Silhouette with Leaf & Bite) -->
+    <g transform="translate(148, 12)">
+      <!-- Leaf -->
+      <path d="M 11 1.2 C 10 2.5 8.6 3.2 8.6 3.2 C 8.6 3.2 9.1 1.8 10.1 0.6 C 11.1 -0.4 12 0 12 0 C 12 0 12 0.2 11 1.2 Z" fill="#111111"/>
+      <!-- Body with bite -->
+      <path d="M 13.8 9.5 C 13.7 7.2 15.6 6.1 15.7 6 C 14.5 4.3 12.6 4 12 3.9 C 10.3 3.7 8.8 4.8 8 4.8 C 7.1 4.8 5.9 3.9 4.6 4 C 2.9 4 1.3 5 0.5 6.5 C -1.3 9.5 0 14 1.7 16.5 C 2.6 17.8 3.5 19.1 4.8 19 C 6.2 18.9 6.7 18.1 8.2 18.1 C 9.7 18.1 10.2 19 11.5 19 C 12.9 19 13.8 17.8 14.6 16.5 C 15.6 15.1 16 13.8 16.1 13.7 C 16 13.6 13.8 12.7 13.8 9.5 Z" fill="#111111" transform="scale(0.85) translate(0, 1)"/>
+    </g>
+
+    <text x="93" y="80" text-anchor="middle" font-size="13.5" font-weight="800" fill="#111111">Client System</text>
+  </g>
+
+  <!-- Flow 1: Client Req/Res to Web App -->
+  <path d="M 208 99 L 310 99 L 310 160" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <text x="257" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#111111">Client Req. / Res.</text>
+  
+  <!-- React Atom Badge -->
+  <g transform="translate(258, 108)">
+    <circle cx="13" cy="13" r="12" fill="#0F172A" stroke="#00D8FF" stroke-width="1.3"/>
+    <ellipse cx="13" cy="13" rx="9" ry="3" fill="none" stroke="#00D8FF" stroke-width="1.1" transform="rotate(30 13 13)"/>
+    <ellipse cx="13" cy="13" rx="9" ry="3" fill="none" stroke="#00D8FF" stroke-width="1.1" transform="rotate(90 13 13)"/>
+    <ellipse cx="13" cy="13" rx="9" ry="3" fill="none" stroke="#00D8FF" stroke-width="1.1" transform="rotate(150 13 13)"/>
+    <circle cx="13" cy="13" r="1.8" fill="#00D8FF"/>
+  </g>
+
+  <!-- AUTHENTICATION BOX -->
+  <g transform="translate(65, 168)">
+    <rect x="0" y="0" width="115" height="54" rx="10" fill="#F8FAFC" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    
+    <g transform="translate(10, 8)">
+      <rect x="0" y="0" width="30" height="22" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="0.8"/>
+      <circle cx="9" cy="8" r="4" fill="#3B82F6"/>
+      <path d="M 3 18 C 3 14.5 6 13.5 9 13.5 C 12 13.5 15 14.5 15 18 Z" fill="#1E40AF"/>
+      <line x1="16" y1="8" x2="26" y2="8" stroke="#94A3B8" stroke-width="1.5"/>
+      <line x1="16" y1="12" x2="24" y2="12" stroke="#94A3B8" stroke-width="1.2"/>
+    </g>
+
+    <g transform="translate(52, 7)">
+      <path d="M 10 4 A 6 6 0 0 1 22 4 A 6 6 0 0 1 22 17 A 4.5 4.5 0 0 1 14 17" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M 14 7 A 3.5 3.5 0 0 1 19 7 A 3.5 3.5 0 0 1 19 14" fill="none" stroke="#EA580C" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
+
+    <g transform="translate(16, 38)">
+      <circle cx="6" cy="4" r="2.5" fill="#111111"/>
+      <circle cx="18" cy="4" r="2.5" fill="#111111"/>
+      <circle cx="30" cy="4" r="2.5" fill="#111111"/>
+      <circle cx="42" cy="4" r="2.5" fill="#111111"/>
+      <circle cx="54" cy="4" r="2.5" fill="#111111"/>
+      <circle cx="66" cy="4" r="2.5" fill="#111111"/>
+    </g>
+  </g>
+  <!-- Arrow from Auth to Web App -->
+  <path d="M 180 195 L 280 195" fill="none" stroke="#111111" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="230" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#111111">Authentication</text>
+
+  <!-- WEB APP (Globe Hub) -->
+  <g transform="translate(310, 195)">
+    <circle cx="0" cy="0" r="28" fill="url(#globeGrad)" stroke="#111111" stroke-width="2.4" filter="url(#softShadow)"/>
+    <circle cx="0" cy="0" r="23" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+    <ellipse cx="0" cy="0" rx="23" ry="9.5" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+    <ellipse cx="0" cy="0" rx="9.5" ry="23" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+    <line x1="0" y1="-23" x2="0" y2="23" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+    <line x1="-23" y1="0" x2="23" y2="0" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+    <text x="0" y="44" text-anchor="middle" font-size="14" font-weight="800" fill="#111111">Web App</text>
+  </g>
+
+  <!-- Arrow between Web App and Server -->
+  <path d="M 345 195 L 475 195" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <text x="410" y="185" text-anchor="middle" font-size="12" font-weight="700" fill="#111111">Server Req. / Res.</text>
+
+  <!-- SERVER RACK -->
+  <g transform="translate(488, 148)">
+    <rect x="0" y="0" width="112" height="92" rx="8" fill="url(#metalServer)" stroke="#111111" stroke-width="2.2" filter="url(#softShadow)"/>
+    <g transform="translate(8, 9)">
+      <rect x="0" y="0" width="96" height="20" rx="3" fill="#1E293B" stroke="#475569" stroke-width="0.8"/>
+      <circle cx="8" cy="10" r="2.5" fill="#10B981"/>
+      <circle cx="15" cy="10" r="2.5" fill="#3B82F6"/>
+      <line x1="26" y1="10" x2="88" y2="10" stroke="#64748B" stroke-width="2" stroke-dasharray="2,2"/>
+    </g>
+    <g transform="translate(8, 36)">
+      <rect x="0" y="0" width="96" height="20" rx="3" fill="#1E293B" stroke="#475569" stroke-width="0.8"/>
+      <circle cx="8" cy="10" r="2.5" fill="#10B981"/>
+      <circle cx="15" cy="10" r="2.5" fill="#3B82F6"/>
+      <line x1="26" y1="10" x2="88" y2="10" stroke="#64748B" stroke-width="2" stroke-dasharray="2,2"/>
+    </g>
+    <g transform="translate(8, 63)">
+      <rect x="0" y="0" width="96" height="20" rx="3" fill="#1E293B" stroke="#475569" stroke-width="0.8"/>
+      <circle cx="8" cy="10" r="2.5" fill="#3B82F6"/>
+      <circle cx="15" cy="10" r="2.5" fill="#F59E0B"/>
+      <line x1="26" y1="10" x2="88" y2="10" stroke="#64748B" stroke-width="2" stroke-dasharray="2,2"/>
+    </g>
+    <text x="56" y="108" text-anchor="middle" font-size="14" font-weight="800" fill="#111111">Server</text>
+  </g>
+
+  <!-- Flow to Database (FIXED: Clean path connecting directly to Database cylinder with ZERO overlap!) -->
+  <path d="M 544 148 L 544 95 L 696 95" fill="none" stroke="#111111" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <text x="620" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#111111">Data Retrieval</text>
+
+  <!-- DATABASE (FIXED: Clean, gorgeous 3D Database cylinder cluster with zero overlap) -->
+  <g transform="translate(702, 54)">
+    <!-- 3D Database Cylinders -->
+    <path d="M 5 20 L 5 42 A 30 10 0 0 0 65 42 L 65 20 Z" fill="url(#dbCylinder)" stroke="#0F172A" stroke-width="1.3"/>
+    <ellipse cx="35" cy="20" rx="30" ry="10" fill="url(#dbCap)" stroke="#0F172A" stroke-width="1.3"/>
+    
+    <path d="M 5 42 L 5 64 A 30 10 0 0 0 65 64 L 65 42 Z" fill="url(#dbCylinder)" stroke="#0F172A" stroke-width="1.3"/>
+    <ellipse cx="35" cy="42" rx="30" ry="10" fill="none" stroke="#60A5FA" stroke-width="1"/>
+    
+    <path d="M 5 64 L 5 86 A 30 10 0 0 0 65 86 L 65 64 Z" fill="url(#dbCylinder)" stroke="#0F172A" stroke-width="1.3"/>
+    <ellipse cx="35" cy="64" rx="30" ry="10" fill="none" stroke="#60A5FA" stroke-width="1"/>
+    
+    <!-- Status Activity LEDs -->
+    <circle cx="16" cy="31" r="2.2" fill="#4ADE80"/>
+    <circle cx="16" cy="53" r="2.2" fill="#4ADE80"/>
+    <circle cx="16" cy="75" r="2.2" fill="#4ADE80"/>
+
+    <text x="35" y="106" text-anchor="middle" font-size="13.5" font-weight="800" fill="#111111">Database</text>
+  </g>
+
+  <!-- Flow to Services (Dead-center into gear) -->
+  <path d="M 600 194 L 744 194" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- SERVICES (Gears + Hand) -->
+  <g transform="translate(746, 168)">
+    <circle cx="24" cy="26" r="18" fill="url(#goldGear)" stroke="#854D0E" stroke-width="1.3"/>
+    <path d="M 24 6 L 24 46 M 4 26 L 44 26 M 10 12 L 38 40 M 10 40 L 38 12" stroke="#CA8A04" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="24" cy="26" r="14" fill="url(#goldGear)"/>
+    <circle cx="24" cy="26" r="6" fill="#FFFFFF" stroke="#854D0E" stroke-width="1.3"/>
+    <path d="M 4 48 C 14 46 22 44 38 41 L 46 47 C 32 51 22 54 8 54 Z" fill="#0EA5E9" stroke="#0284C7" stroke-width="1.3"/>
+    <text x="24" y="68" text-anchor="middle" font-size="13.5" font-weight="800" fill="#111111">Services</text>
+  </g>
+
+
+  <!-- ========================================================== -->
+  <!-- 2. MIDDLE SECTION: 3-COLUMN LAYOUT                         -->
+  <!-- ========================================================== -->
+
+  <!-- Title Badge -->
+  <rect x="290" y="278" width="300" height="38" rx="12" fill="#FACC15" filter="url(#badgeShadow)"/>
+  <text x="440" y="303" text-anchor="middle" fill="#111111" font-size="17" font-weight="900" letter-spacing="0.4">Role Specific Modules</text>
+
+  <!-- LEFT COLUMN: 6 STAKEHOLDER ROLES (FIXED: Subtexts removed, widened box & sized text to eliminate any overlap!) -->
+  <g transform="translate(20, 330)">
+    <rect x="0" y="0" width="196" height="535" rx="16" fill="#F8FAFC" stroke="#111111" stroke-width="2.4" filter="url(#softShadow)"/>
+    
+    <!-- 1. Visitor (Top) -->
+    <g transform="translate(12, 12)">
+      <circle cx="16" cy="18" r="14" fill="#111111"/>
+      <circle cx="16" cy="14" r="4.5" fill="#FFFFFF"/>
+      <path d="M 8 25 C 8 20.5 12 19.5 16 19.5 C 20 19.5 24 20.5 24 25 Z" fill="#FFFFFF"/>
+      <text x="38" y="23" font-size="13" font-weight="800" fill="#111111">Visitor</text>
+    </g>
+
+    <line x1="8" y1="58" x2="188" y2="58" stroke="#111111" stroke-width="2" stroke-dasharray="4,4"/>
+
+    <!-- 2. Startup / Vendor (Center Y = 102 in group -> absolute Y = 432) -->
+    <g transform="translate(12, 84)">
+      <circle cx="16" cy="18" r="14" fill="url(#orangeGrad)"/>
+      <path d="M 16 9 C 19.5 11.5 20.5 16 20.5 19.5 L 11.5 19.5 C 11.5 16 12.5 11.5 16 9 Z M 10 19.5 L 7 23 L 11.5 22.5 Z M 22 19.5 L 25 23 L 20.5 22.5 Z" fill="#FFFFFF"/>
+      <circle cx="16" cy="14" r="1.6" fill="#C2410C"/>
+      <text x="38" y="23" font-size="12.5" font-weight="800" fill="#111111">Startup / Vendor</text>
+    </g>
+
+    <!-- Two-way Arrow between Startup and Challenge Owner -->
+    <line x1="28" y1="126" x2="28" y2="166" stroke="#111111" stroke-width="2" marker-start="url(#arrow-both)" marker-end="url(#arrow)"/>
+
+    <!-- 3. Challenge Owner (NO SUBTEXT, clean & vertically centered at absolute Y = 520) -->
+    <g transform="translate(12, 172)">
+      <circle cx="16" cy="18" r="14" fill="#2563EB"/>
+      <circle cx="16" cy="14" r="4.5" fill="#FFFFFF"/>
+      <path d="M 8.5 25 C 8.5 21 11.5 20 16 20 C 20.5 20 23.5 21 23.5 25 Z" fill="#FFFFFF"/>
+      <polygon points="15,20 17,20 18,24 16,26 14,24" fill="#1E3A8A"/>
+      <text x="38" y="23" font-size="12.5" font-weight="800" fill="#111111">Challenge Owner</text>
+    </g>
+
+    <!-- Two-way Arrow between Challenge Owner and Pilot Manager -->
+    <line x1="28" y1="214" x2="28" y2="254" stroke="#111111" stroke-width="2" marker-start="url(#arrow-both)" marker-end="url(#arrow)"/>
+
+    <!-- 4. Pilot Manager (NO SUBTEXT, clean & vertically centered at absolute Y = 608) -->
+    <g transform="translate(12, 260)">
+      <circle cx="16" cy="18" r="14" fill="#D97706"/>
+      <circle cx="16" cy="15" r="5.5" fill="#FEF3C7"/>
+      <path d="M 9.5 15 C 9.5 11 12.5 9 16 9 C 19.5 9 22.5 11 22.5 15 Z" fill="#F59E0B"/>
+      <path d="M 10.5 25 C 10.5 21 13 20 16 20 C 19 20 21.5 21 21.5 25 Z" fill="#FFFFFF"/>
+      <text x="38" y="23" font-size="12.5" font-weight="800" fill="#111111">Pilot Manager</text>
+    </g>
+
+    <!-- Two-way Arrow between Pilot Manager and Procurement Officer -->
+    <line x1="28" y1="302" x2="28" y2="342" stroke="#111111" stroke-width="2" marker-start="url(#arrow-both)" marker-end="url(#arrow)"/>
+
+    <!-- 5. Procurement Officer (NO SUBTEXT, fits with 38px padding inside box!) -->
+    <g transform="translate(12, 348)">
+      <circle cx="16" cy="18" r="14" fill="#DB2777"/>
+      <path d="M 16 10 L 16 26 M 10 14 L 22 14 M 8 19 L 13 19 M 19 19 L 24 19" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="38" y="23" font-size="11.5" font-weight="800" fill="#111111">Procurement Officer</text>
+    </g>
+
+    <!-- Two-way Arrow between Procurement Officer and Department Admin -->
+    <line x1="28" y1="390" x2="28" y2="430" stroke="#111111" stroke-width="2" marker-start="url(#arrow-both)" marker-end="url(#arrow)"/>
+
+    <!-- 6. Department Admin (NO SUBTEXT, fits with 35px padding inside box!) -->
+    <g transform="translate(12, 436)">
+      <circle cx="16" cy="18" r="14" fill="#059669"/>
+      <path d="M 16 10 L 23 13 L 23 20 C 23 24 19.5 27 16 29 C 12.5 27 9 24 9 20 L 9 13 Z" fill="#FFFFFF"/>
+      <path d="M 12.5 19 L 15 21.5 L 19.5 16.5" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+      <text x="38" y="23" font-size="12" font-weight="800" fill="#111111">Department Admin</text>
+    </g>
+
+    <!-- Segregation of Duties Footnote Box -->
+    <rect x="8" y="480" width="180" height="44" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.2"/>
+    <text x="98" y="496" text-anchor="middle" font-size="10.5" font-weight="900" fill="#B91C1C">Segregation of Duties</text>
+    <text x="98" y="511" text-anchor="middle" font-size="9.5" font-weight="700" fill="#DC2626">Selection ≠ Execution ≠ Audit</text>
+  </g>
+
+  <!-- ========================================================== -->
+  <!-- CONNECTORS FROM LEFT BOX TO MODULE CARDS (ZERO OVERLAP!)   -->
+  <!-- ========================================================== -->
+  
+  <!-- Arrow 1: Startup / Vendor directly to Card 1 (Center Y = 432) -->
+  <path d="M 216 432 L 228 432" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow 2: Challenge Owner directly to Card 2 (Center Y = 520) -->
+  <path d="M 216 520 L 228 520" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow 3: Pilot Manager directly to Card 3 (Center Y = 608) -->
+  <path d="M 216 608 L 228 608" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow 4: Procurement Officer directly to Card 4 (Center Y = 696) -->
+  <path d="M 216 696 L 228 696" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow 5: Department Admin directly to Card 5 (Center Y = 784) -->
+  <path d="M 216 784 L 228 784" fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- CENTER COLUMN: 5 ROLE MODULE CARDS -->
+  
+  <!-- Card 1: Startup / Vendor -->
+  <g transform="translate(230, 395)">
+    <rect x="0" y="0" width="426" height="74" rx="13" fill="url(#cardGrad)" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    <circle cx="18" cy="24" r="5" fill="#E07A1F"/>
+    <circle cx="18" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Browse &amp; Apply (Stage A)</text>
+
+    <circle cx="18" cy="51" r="5" fill="#E07A1F"/>
+    <circle cx="18" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Milestone Progress Track</text>
+
+    <circle cx="228" cy="24" r="5" fill="#E07A1F"/>
+    <circle cx="228" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Evidence Proof Upload</text>
+
+    <circle cx="228" cy="51" r="5" fill="#E07A1F"/>
+    <circle cx="228" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Cure &amp; Payment Claim</text>
+  </g>
+
+  <!-- Card 2: Challenge Owner -->
+  <g transform="translate(230, 483)">
+    <rect x="0" y="0" width="426" height="74" rx="13" fill="url(#cardGrad)" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    <circle cx="18" cy="24" r="5" fill="#2563EB"/>
+    <circle cx="18" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Problem Baseline Def.</text>
+
+    <circle cx="18" cy="51" r="5" fill="#2563EB"/>
+    <circle cx="18" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="55.5" font-size="12.5" font-weight="700" fill="#111111">GFR 192(iv) 80:20 Weights</text>
+
+    <circle cx="228" cy="24" r="5" fill="#2563EB"/>
+    <circle cx="228" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Rubric Scoring Engine</text>
+
+    <circle cx="228" cy="51" r="5" fill="#2563EB"/>
+    <circle cx="228" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Justification Logging</text>
+  </g>
+
+  <!-- Card 3: Pilot Manager -->
+  <g transform="translate(230, 571)">
+    <rect x="0" y="0" width="426" height="74" rx="13" fill="url(#cardGrad)" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    <circle cx="18" cy="24" r="5" fill="#D97706"/>
+    <circle cx="18" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Sandbox Trial Oversight</text>
+
+    <circle cx="18" cy="51" r="5" fill="#D97706"/>
+    <circle cx="18" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Cure Period Allocation</text>
+
+    <circle cx="228" cy="24" r="5" fill="#D97706"/>
+    <circle cx="228" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Milestone Verification</text>
+
+    <circle cx="228" cy="51" r="5" fill="#D97706"/>
+    <circle cx="228" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="55.5" font-size="12.5" font-weight="700" fill="#111111">SHA-256 Integrity Seal</text>
+  </g>
+
+  <!-- Card 4: Procurement Officer -->
+  <g transform="translate(230, 659)">
+    <rect x="0" y="0" width="426" height="74" rx="13" fill="url(#cardGrad)" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    <circle cx="18" cy="24" r="5" fill="#DB2777"/>
+    <circle cx="18" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="28.5" font-size="12.5" font-weight="700" fill="#111111">Independent Audit</text>
+
+    <circle cx="18" cy="51" r="5" fill="#DB2777"/>
+    <circle cx="18" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Verified Record (VPR)</text>
+
+    <circle cx="228" cy="24" r="5" fill="#DB2777"/>
+    <circle cx="228" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="28.5" font-size="12.5" font-weight="700" fill="#111111">GeM Tender Drafting</text>
+
+    <circle cx="228" cy="51" r="5" fill="#DB2777"/>
+    <circle cx="228" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Disbursement &amp; Scale</text>
+  </g>
+
+  <!-- Card 5: Department Admin -->
+  <g transform="translate(230, 747)">
+    <rect x="0" y="0" width="426" height="74" rx="13" fill="url(#cardGrad)" stroke="#111111" stroke-width="2" filter="url(#softShadow)"/>
+    <circle cx="18" cy="24" r="5" fill="#059669"/>
+    <circle cx="18" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="28.5" font-size="12.5" font-weight="700" fill="#111111">User &amp; Role Access</text>
+
+    <circle cx="18" cy="51" r="5" fill="#059669"/>
+    <circle cx="18" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="30" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Challenge Publish Gate</text>
+
+    <circle cx="228" cy="24" r="5" fill="#059669"/>
+    <circle cx="228" cy="24" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="28.5" font-size="12.5" font-weight="700" fill="#111111">PM Appointment Guard</text>
+
+    <circle cx="228" cy="51" r="5" fill="#059669"/>
+    <circle cx="228" cy="51" r="1.5" fill="#FFFFFF"/>
+    <text x="240" y="55.5" font-size="12.5" font-weight="700" fill="#111111">Immutable Event Logs</text>
+  </g>
+
+  <!-- RIGHT COLUMN: TECH STACK PANEL -->
+  <g transform="translate(668, 330)">
+    <rect x="0" y="0" width="188" height="535" rx="16" fill="#FFFFFF" stroke="#111111" stroke-width="2.4" filter="url(#softShadow)"/>
+    
+    <!-- Next.js 15 -->
+    <g transform="translate(16, 20)">
+      <circle cx="14" cy="14" r="13" fill="#000000"/>
+      <path d="M 8 20 L 8 8 L 19 21 L 19 8" stroke="#FFFFFF" stroke-width="1.8" fill="none"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#111111">Next.js 15</text>
+    </g>
+
+    <!-- PostgreSQL -->
+    <g transform="translate(16, 68)">
+      <circle cx="14" cy="14" r="13" fill="#336791"/>
+      <ellipse cx="14" cy="14" rx="8" ry="6" fill="#FFFFFF"/>
+      <circle cx="14" cy="14" r="4.5" fill="#336791"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#336791">PostgreSQL</text>
+    </g>
+
+    <!-- Prisma ORM -->
+    <g transform="translate(16, 116)">
+      <circle cx="14" cy="14" r="13" fill="#1B222D"/>
+      <polygon points="14,6 21,21 7,18" fill="#5A67D8"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#1B222D">Prisma ORM</text>
+    </g>
+
+    <!-- Redis -->
+    <g transform="translate(16, 164)">
+      <circle cx="14" cy="14" r="13" fill="#DC2626"/>
+      <rect x="8" y="10" width="12" height="8" rx="1" fill="#FFFFFF"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#DC2626">Redis Cache</text>
+    </g>
+
+    <!-- Auth.js -->
+    <g transform="translate(16, 212)">
+      <circle cx="14" cy="14" r="13" fill="#6366F1"/>
+      <circle cx="14" cy="14" r="6" fill="#FFFFFF"/>
+      <circle cx="14" cy="14" r="3" fill="#6366F1"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#4F46E5">Auth.js</text>
+    </g>
+
+    <!-- Docker -->
+    <g transform="translate(16, 260)">
+      <circle cx="14" cy="14" r="13" fill="#0284C7"/>
+      <rect x="8" y="12" width="12" height="7" rx="1.5" fill="#FFFFFF"/>
+      <rect x="10" y="8" width="3" height="3" fill="#FFFFFF"/>
+      <rect x="14" y="8" width="3" height="3" fill="#FFFFFF"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#0284C7">Docker CI/CD</text>
+    </g>
+
+    <!-- GeM Portal -->
+    <g transform="translate(16, 308)">
+      <circle cx="14" cy="14" r="13" fill="#EA580C"/>
+      <path d="M 8 20 L 14 8 L 20 20 Z" fill="#FFFFFF"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#C2410C">GeM Portal</text>
+    </g>
+
+    <!-- Tailwind CSS -->
+    <g transform="translate(16, 356)">
+      <circle cx="14" cy="14" r="13" fill="#0284C7"/>
+      <path d="M 9 14 C 10 11.5 12.5 11.5 14 13 C 15.5 14.5 17.5 16.5 20 14.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#0284C7">Tailwind CSS</text>
+    </g>
+
+    <!-- TypeScript -->
+    <g transform="translate(16, 404)">
+      <circle cx="14" cy="14" r="13" fill="#3178C6"/>
+      <text x="9" y="18" font-size="10.5" font-weight="900" fill="#FFFFFF">TS</text>
+      <text x="36" y="19" font-size="13.5" font-weight="800" fill="#3178C6">TypeScript</text>
+    </g>
+
+    <!-- Bottom Stamp -->
+    <rect x="10" y="460" width="168" height="56" rx="8" fill="#FFF9F0" stroke="#E07A1F" stroke-width="1.3"/>
+    <text x="94" y="482" text-anchor="middle" font-size="10.5" font-weight="900" fill="#B8611A">SIH 2026 ARCHITECTURE</text>
+    <text x="94" y="501" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1C1B18">Problem Statement SIH_26136</text>
+  </g>
+
+
+  <!-- ========================================================== -->
+  <!-- 3. BOTTOM SECTION: 6 CORE HIGHLIGHTS RIBBON                -->
+  <!-- ========================================================== -->
+
+  <g transform="translate(20, 885)">
+    <rect x="0" y="0" width="840" height="175" rx="16" fill="#F8FAFC" stroke="#111111" stroke-width="2.2" stroke-dasharray="5,5" filter="url(#softShadow)"/>
+    
+    <!-- 1. DPIIT EMD Waivers -->
+    <g transform="translate(70, 20)">
+      <circle cx="0" cy="36" r="28" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+      <path d="M -10 36 L -2 43 L 14 27" fill="none" stroke="#16A34A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">DPIIT Waivers</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">GFR 170 / 173(i)</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#15803D">0 EMD / Turnover</text>
+    </g>
+
+    <!-- 2. GFR Rule 192(iv) QCBS -->
+    <g transform="translate(210, 20)">
+      <circle cx="0" cy="36" r="28" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+      <path d="M 0 22 L 16 29 L 0 36 L -16 29 Z" fill="#D97706"/>
+      <path d="M -11 33 L -11 43 C -11 48 11 48 11 43 L 11 33" fill="#B45309"/>
+      <circle cx="16" cy="33" r="1.8" fill="#B45309"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">GFR 192(iv) QCBS</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">Bounded Scoring</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#B45309">≤80% Tech, ≥20% Cost</text>
+    </g>
+
+    <!-- 3. SHA-256 Tamper-Evident Seals -->
+    <g transform="translate(350, 20)">
+      <circle cx="0" cy="36" r="28" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+      <rect x="-11" y="27" width="22" height="20" rx="3" fill="#2563EB"/>
+      <path d="M -7 27 L -7 22 A 7 7 0 0 1 7 22 L 7 27" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+      <circle cx="0" cy="36" r="2.5" fill="#FFFFFF"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">SHA-256 Seals</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">Tamper-Evident</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#1D4ED8">Evidence Digested</text>
+    </g>
+
+    <!-- 4. Segregation of Duties -->
+    <g transform="translate(490, 20)">
+      <circle cx="0" cy="36" r="28" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+      <circle cx="-8" cy="31" r="7" fill="#DC2626"/>
+      <circle cx="8" cy="41" r="7" fill="#4B5563"/>
+      <line x1="-16" y1="47" x2="16" y2="25" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">Duties Segregated</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">Anti-Collusion Guard</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#B91C1C">Selection ≠ Audit</text>
+    </g>
+
+    <!-- 5. GeM Open Tender Bridge -->
+    <g transform="translate(630, 20)">
+      <circle cx="0" cy="36" r="28" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+      <rect x="-13" y="38" width="6" height="14" rx="1" fill="#EA580C"/>
+      <rect x="-3" y="29" width="6" height="23" rx="1" fill="#EA580C"/>
+      <rect x="7" y="20" width="6" height="32" rx="1" fill="#EA580C"/>
+      <path d="M -13 33 L -3 26 L 7 17" fill="none" stroke="#C2410C" stroke-width="2"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">GeM Open Bridge</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">VPR Spec Export</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#C2410C">Article 14 Parity</text>
+    </g>
+
+    <!-- 6. Staged Disbursements & Payments -->
+    <g transform="translate(765, 20)">
+      <circle cx="0" cy="36" r="28" fill="#F3E8FF" stroke="#9333EA" stroke-width="2"/>
+      <circle cx="0" cy="36" r="18" fill="none" stroke="#9333EA" stroke-width="2.5"/>
+      <polyline points="0,24 0,36 7,36" fill="none" stroke="#9333EA" stroke-width="2.5" stroke-linecap="round"/>
+      <text x="0" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#111111">Staged Payouts</text>
+      <text x="0" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5563">Milestone Driven</text>
+      <text x="0" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#7E22CE">PFMS Disbursed</text>
+    </g>
+
+  </g>
+
+</svg>

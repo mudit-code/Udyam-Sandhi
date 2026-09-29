@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 780" width="700" height="780" style="background-color: #FFFFFF;">
+  <defs>
+    <!-- Arrowhead Marker -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1C1B18"/>
+    </marker>
+  </defs>
+
+  <style>
+    .title {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      fill: #1C1B18;
+      letter-spacing: 0.5px;
+      text-anchor: middle;
+    }
+    .label-risk {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      fill: #B8611A;
+      letter-spacing: 0.8px;
+    }
+    .label-mitigation {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      fill: #2E7D32;
+      letter-spacing: 0.8px;
+    }
+    .body-text {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      fill: #1C1B18;
+    }
+  </style>
+
+  <!-- Background Canvas -->
+  <rect width="700" height="780" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="350" y="44" class="title">RISK &amp; MITIGATION MATRIX</text>
+
+  <!-- ================= ROW 1 ================= -->
+  <!-- Risk 1 -->
+  <rect x="40" y="70" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 82)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="94" class="label-risk">RISK</text>
+  <text x="54" y="114" class="body-text">
+    <tspan x="54" dy="0">Officers resist adopting it, since risk-aversion</tspan>
+    <tspan x="54" dy="17">around startups is deeply cultural</tspan>
+  </text>
+
+  <!-- Arrow 1 -->
+  <line x1="330" y1="115" x2="370" y2="115" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 1 -->
+  <rect x="380" y="70" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 82)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="94" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="113" class="body-text">
+    <tspan x="394" dy="0">Platform is framed and built as protection for</tspan>
+    <tspan x="394" dy="16">the officer, an audit-ready record, not</tspan>
+    <tspan x="394" dy="16">surveillance over them</tspan>
+  </text>
+
+
+  <!-- ================= ROW 2 ================= -->
+  <!-- Risk 2 -->
+  <rect x="40" y="182" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 194)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="206" class="label-risk">RISK</text>
+  <text x="54" y="226" class="body-text">
+    <tspan x="54" dy="0">Startups distrust a brand-new, unproven</tspan>
+    <tspan x="54" dy="17">platform</tspan>
+  </text>
+
+  <!-- Arrow 2 -->
+  <line x1="330" y1="227" x2="370" y2="227" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 2 -->
+  <rect x="380" y="182" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 194)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="206" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="225" class="body-text">
+    <tspan x="394" dy="0">Launch through an existing trusted body such</tspan>
+    <tspan x="394" dy="16">as MSInS, so credibility is inherited, not</tspan>
+    <tspan x="394" dy="16">built from zero</tspan>
+  </text>
+
+
+  <!-- ================= ROW 3 ================= -->
+  <!-- Risk 3 -->
+  <rect x="40" y="294" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 306)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="318" class="label-risk">RISK</text>
+  <text x="54" y="338" class="body-text">
+    <tspan x="54" dy="0">Evidence could be exaggerated or gamed by</tspan>
+    <tspan x="54" dy="17">an applicant</tspan>
+  </text>
+
+  <!-- Arrow 3 -->
+  <line x1="330" y1="339" x2="370" y2="339" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 3 -->
+  <rect x="380" y="294" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 306)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="318" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="337" class="body-text">
+    <tspan x="394" dy="0">Independent validation, separate from the</tspan>
+    <tspan x="394" dy="16">Pilot Manager, plus SHA-256 tamper-evident</tspan>
+    <tspan x="394" dy="16">sealing on every milestone</tspan>
+  </text>
+
+
+  <!-- ================= ROW 4 ================= -->
+  <!-- Risk 4 -->
+  <rect x="40" y="406" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 418)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="430" class="label-risk">RISK</text>
+  <text x="54" y="450" class="body-text">
+    <tspan x="54" dy="0">Departments lack technical capacity to run</tspan>
+    <tspan x="54" dy="17">it well</tspan>
+  </text>
+
+  <!-- Arrow 4 -->
+  <line x1="330" y1="451" x2="370" y2="451" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 4 -->
+  <rect x="380" y="406" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 418)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="430" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="449" class="body-text">
+    <tspan x="394" dy="0">Guided step-by-step wizards replace free-form</tspan>
+    <tspan x="394" dy="16">drafting, no technical expertise required</tspan>
+    <tspan x="394" dy="16">to use it</tspan>
+  </text>
+
+
+  <!-- ================= ROW 5 ================= -->
+  <!-- Risk 5 -->
+  <rect x="40" y="518" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 530)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="542" class="label-risk">RISK</text>
+  <text x="54" y="562" class="body-text">
+    <tspan x="54" dy="0">Live integration with GeM or DPIIT may take</tspan>
+    <tspan x="54" dy="17">time to secure</tspan>
+  </text>
+
+  <!-- Arrow 5 -->
+  <line x1="330" y1="563" x2="370" y2="563" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 5 -->
+  <rect x="380" y="518" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 530)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="542" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="561" class="body-text">
+    <tspan x="394" dy="0">Platform delivers its core value standalone;</tspan>
+    <tspan x="394" dy="16">integrations are a phased roadmap addition,</tspan>
+    <tspan x="394" dy="16">not a launch dependency</tspan>
+  </text>
+
+
+  <!-- ================= ROW 6 ================= -->
+  <!-- Risk 6 -->
+  <rect x="40" y="630" width="280" height="90" rx="10" ry="10" fill="#FDEEDB" stroke="#E07A1F" stroke-width="2"/>
+  <g transform="translate(54, 642)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  </g>
+  <text x="75" y="654" class="label-risk">RISK</text>
+  <text x="54" y="674" class="body-text">
+    <tspan x="54" dy="0">Usage grows faster than the current</tspan>
+    <tspan x="54" dy="17">architecture</tspan>
+  </text>
+
+  <!-- Arrow 6 -->
+  <line x1="330" y1="675" x2="370" y2="675" stroke="#1C1B18" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Mitigation 6 -->
+  <rect x="380" y="630" width="280" height="90" rx="10" ry="10" fill="#E8F3E8" stroke="#2E7D32" stroke-width="2"/>
+  <g transform="translate(394, 642)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+      <polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+  </g>
+  <text x="415" y="654" class="label-mitigation">MITIGATION</text>
+  <text x="394" y="673" class="body-text">
+    <tspan x="394" dy="0">Caching and search-at-scale already</tspan>
+    <tspan x="394" dy="16">identified in the technical roadmap,</tspan>
+    <tspan x="394" dy="16">not an unplanned gap</tspan>
+  </text>
+
+</svg>

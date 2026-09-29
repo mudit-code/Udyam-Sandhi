@@ -1,27 +1,148 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Rocket, Search } from "lucide-react";
+import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers, Sparkles } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 export default function LandingPage() {
+  const [showPopModal, setShowPopModal] = useState(true);
+
   return (
-    <div className="min-h-screen bg-[#F6EFE9] flex flex-col font-sans overflow-x-hidden">
-      {/* Navbar */}
-      <header className="border-b border-black/[0.04] bg-[#F6EFE9]/80 backdrop-blur-md shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] sticky top-0 z-50">
+    <div className="min-h-screen bg-[#F6EFE9] flex flex-col font-sans overflow-x-hidden relative">
+      
+      {/* POP-STYLE LANDING OVERLAY (Dismissed by clicking the cross button) */}
+      {showPopModal && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md transition-all animate-in fade-in duration-300"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Welcome to Udyam Sandhi"
+        >
+          {/* Modal Container */}
+          <div className="relative w-full max-w-2xl bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+            
+            {/* CROSS BUTTON TO DISMISS AND REVEAL MAIN WEBSITE */}
+            <button
+              onClick={() => setShowPopModal(false)}
+              className="absolute top-5 right-5 w-10 h-10 rounded-full bg-slate-100 hover:bg-orange-100 text-slate-500 hover:text-orange-600 flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer shadow-sm z-10"
+              aria-label="Close and enter main website"
+              title="Close and view main website"
+            >
+              <X size={20} className="stroke-[2.5]" />
+            </button>
+
+            {/* Glowing Accent Ambient Blobs */}
+            <div className="absolute -top-20 -right-20 w-52 h-52 bg-orange-400/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="absolute -bottom-20 -left-20 w-52 h-52 bg-blue-400/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div className="relative z-10 space-y-6">
+              
+              {/* Header Badges */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center space-x-2 bg-orange-50 border border-orange-200/70 px-3 py-1 rounded-full">
+                  <span className="flex h-2 w-2 rounded-full bg-orange-600 animate-pulse"></span>
+                  <span className="text-[11px] font-extrabold text-[#C75A00] uppercase tracking-wider">
+                    SIH 2026 · Problem Statement SIH_26136
+                  </span>
+                </div>
+                <span className="bg-slate-100 text-slate-600 text-[11px] font-bold px-3 py-1 rounded-full">
+                  GovTech Sandbox Platform
+                </span>
+              </div>
+
+              {/* Title & Branding */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <Logo withText={false} className="w-10 h-10" />
+                  <div>
+                    <span className="text-sm font-bold text-[#E07A1F] block leading-none">उद्यम संधि</span>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10334A] tracking-tight">
+                      Udyam Sandhi
+                    </h2>
+                  </div>
+                </div>
+
+                <p className="text-base sm:text-lg text-slate-600 leading-snug font-medium pt-1">
+                  Bridging Emerging Innovators with Government Scale through De-risked Pilots and Direct Procurement.
+                </p>
+              </div>
+
+              {/* Core Feature Badges */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
+                  <span className="text-base">🛡️</span>
+                  <span>6 Segregated Roles</span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
+                  <span className="text-base">⚖️</span>
+                  <span>GFR 192(iv) QCBS</span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
+                  <span className="text-base">🔏</span>
+                  <span>SHA-256 Seals</span>
+                </div>
+              </div>
+
+              {/* Call-to-Action Buttons */}
+              <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+                <Link
+                  href="/architecture"
+                  className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 bg-[#E07A1F] hover:bg-[#B8611A] text-white px-6 py-3.5 rounded-full font-bold text-sm transition-all shadow-md hover:shadow-orange-600/30 hover:-translate-y-0.5"
+                >
+                  <Layers size={18} />
+                  <span>Visit Full Technical Architecture</span>
+                  <ArrowRight size={16} />
+                </Link>
+
+                <button
+                  onClick={() => setShowPopModal(false)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-full font-bold text-sm text-[#10334A] bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  <span>Enter Website</span>
+                </button>
+              </div>
+
+              <div className="text-center pt-1">
+                <span className="text-xs text-slate-400 font-medium">
+                  Click the <strong className="text-slate-600">&times; button</strong> at top right to reveal the full website anytime.
+                </span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ORIGINAL NAVBAR (REVERTED TO PREVIOUS DESIGN) */}
+      <header className="border-b border-black/[0.04] bg-[#F6EFE9]/80 backdrop-blur-md shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link href="/" className="hover:opacity-90 transition-opacity">
             <Logo withText={true} />
           </Link>
-          <nav className="flex items-center space-x-6">
+          
+          <nav className="flex items-center space-x-4 sm:space-x-6">
+            {/* Added Architecture link in navbar so users can always access the second page */}
+            <Link 
+              href="/architecture" 
+              className="text-xs sm:text-sm font-bold bg-white text-[#B8611A] border border-orange-200 hover:border-orange-500 px-3 sm:px-4 py-2 rounded-full transition-all shadow-xs flex items-center gap-1.5"
+            >
+              <Layers size={14} className="text-[#E07A1F]" />
+              <span>Technical Architecture</span>
+            </Link>
+
             <Link href="/login" className="text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors">
               Log In
             </Link>
-            <Link href="/register" className="text-sm font-bold bg-orange-600 text-white px-7 py-3 rounded-full hover:bg-orange-700 transition-all shadow-sm hover:-translate-y-0.5 hover:shadow-orange-600/20">
+            
+            <Link href="/register" className="text-sm font-bold bg-orange-600 text-white px-5 sm:px-7 py-2.5 sm:py-3 rounded-full hover:bg-orange-700 transition-all shadow-sm hover:-translate-y-0.5 hover:shadow-orange-600/20">
               Sign Up
             </Link>
           </nav>
         </div>
       </header>
 
+      {/* ORIGINAL MAIN BODY (REVERTED TO PREVIOUS DESIGN) */}
       <main className="flex-1 flex flex-col">
         {/* Modern Split Hero Section */}
         <section className="relative w-full max-w-7xl mx-auto px-6 pt-24 pb-32 flex flex-col lg:flex-row items-center gap-16 z-10">
@@ -196,6 +317,7 @@ export default function LandingPage() {
         </section>
       </main>
 
+      {/* ORIGINAL FOOTER */}
       <footer className="bg-white py-12 text-center text-slate-500 text-sm border-t border-slate-100">
         &copy; 2026 Udyam Sandhi Platform. Empowering Startups for Public Good.
       </footer>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UdyamSandhi — Full Technical Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #E07A1F;
+    --orange-deep: #B8611A;
+    --cream: #FFF9F0;
+    --paper: #FFFFFF;
+    --navy: #1C1B18;
+    --gray: #6B6255;
+    --line: #E8DCC8;
+    --card-fill: #FDEEDB;
+    --card-border: #E07A1F;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--navy);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 18px; margin-bottom: 22px;
+    border-bottom: 3px solid var(--orange);
+  }
+  .brandmark { display: flex; align-items: center; gap: 14px; }
+  .brandicon {
+    width: 46px; height: 46px; border-radius: 8px;
+    background: var(--navy); color: var(--orange);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px;
+  }
+  h1 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+  .subtitle { font-size: 12.5px; color: var(--gray); margin-top: 2px; }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--card-fill); border: 1.5px solid var(--card-border);
+    padding: 6px 14px; border-radius: 20px;
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600;
+    color: var(--orange-deep);
+  }
+  .status-badge .indicator {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--orange);
+  }
+
+  .layer {
+    display: flex; gap: 0; margin-bottom: 14px;
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: var(--paper);
+  }
+  .layer-label {
+    flex: 0 0 190px; padding: 16px 16px;
+    background: var(--navy); color: var(--cream);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .layer-label .num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--orange); margin-bottom: 4px; }
+  .layer-label .title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .layer-label .desc { font-size: 11px; color: #C9C2B4; margin-top: 6px; line-height: 1.4; }
+
+  .layer-content { flex: 1; padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+
+  .box {
+    border-radius: 8px; padding: 10px 13px; min-width: 148px;
+    font-size: 12.5px; line-height: 1.4;
+    background: var(--card-fill); border: 1.5px solid var(--card-border);
+    color: var(--navy);
+  }
+  .box .icon { font-size: 15px; margin-right: 5px; }
+  .box .name { font-weight: 600; font-family: 'Space Grotesk', sans-serif; font-size: 13px; }
+  .box .sub { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  .role-box { min-width: 130px; }
+  .role-box .name { font-size: 12.5px; }
+
+  .side-panels { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .side-panel {
+    flex: 1; min-width: 260px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+    padding: 14px 16px;
+  }
+  .side-panel .heading {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px;
+    color: var(--orange-deep); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .side-panel .items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 11.5px; padding: 5px 10px; border-radius: 20px;
+    background: var(--card-fill); border: 1px solid var(--card-border);
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--navy);
+  }
+
+  .footer-banner {
+    margin-top: 22px; padding: 16px 22px; border-radius: 10px;
+    background: var(--navy); color: var(--cream);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px;
+    text-align: center; flex-wrap: wrap;
+  }
+  .footer-banner .dot { color: var(--orange); }
+
+  .footnote {
+    margin-top: 18px; font-size: 11.5px; color: var(--gray); text-align: center;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 860px) {
+    .layer { flex-direction: column; }
+    .layer-label { flex: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brandmark">
+      <div class="brandicon">US</div>
+      <div>
+        <h1>UdyamSandhi — Full Technical Architecture</h1>
+        <div class="subtitle">Startup-Friendly Public Procurement &amp; Innovation Platform · Reference Architecture, SIH 2026 (SIH26136)</div>
+      </div>
+    </div>
+    <div class="status-badge">
+      <span class="indicator"></span> Full Integrated Architecture
+    </div>
+  </header>
+
+  <!-- LAYER 1: User & Access -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 1</div>
+      <div class="title">User &amp; Access</div>
+      <div class="desc">Six stakeholder roles, one platform, role-based views.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box role-box"><span class="icon">👁️</span><span class="name">Visitor</span><div class="sub">Browse · Register</div></div>
+      <div class="box role-box"><span class="icon">🚀</span><span class="name">Startup/Vendor</span><div class="sub">Apply · Submit Evidence</div></div>
+      <div class="box role-box"><span class="icon">🛡️</span><span class="name">Dept Admin</span><div class="sub">Assign Roles · Approve</div></div>
+      <div class="box role-box"><span class="icon">📋</span><span class="name">Challenge Owner</span><div class="sub">Define · Shortlist</div></div>
+      <div class="box role-box"><span class="icon">⚙️</span><span class="name">Pilot Manager</span><div class="sub">Track · Seal Evidence</div></div>
+      <div class="box role-box"><span class="icon">🏅</span><span class="name">Procurement Officer</span><div class="sub">Validate · Draft Tender</div></div>
+    </div>
+  </div>
+
+  <!-- AUTH GATEWAY -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">GATEWAY</div>
+      <div class="title">Authentication</div>
+      <div class="desc">Identity &amp; access control between users and the application.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🔐</span><span class="name">Session Authentication</span><div class="sub">Encrypted sessions &amp; secure credentials</div></div>
+      <div class="box"><span class="icon">🔑</span><span class="name">Auth.js / SSO</span><div class="sub">Prisma-integrated identity &amp; OIDC</div></div>
+      <div class="box"><span class="icon">✅</span><span class="name">Role-Based Access Control</span><div class="sub">Enforced per action, not just per page</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 2: Application -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 2</div>
+      <div class="title">Application Layer</div>
+      <div class="desc">React + TypeScript web application, role-based dashboards.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">📝</span><span class="name">Challenge Studio</span><div class="sub">Create &amp; publish challenges</div></div>
+      <div class="box"><span class="icon">📊</span><span class="name">Evaluation Engine</span><div class="sub">Screen &amp; score applications</div></div>
+      <div class="box"><span class="icon">🧪</span><span class="name">Pilot Workspace</span><div class="sub">Manage trials, track evidence</div></div>
+      <div class="box"><span class="icon">🌉</span><span class="name">Procurement Bridge</span><div class="sub">Pilot evidence → tender inputs</div></div>
+      <div class="box"><span class="icon">📚</span><span class="name">Knowledge Repository</span><div class="sub">Verified records, searchable</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 3: Core Services -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 3</div>
+      <div class="title">Core Services</div>
+      <div class="desc">Next.js Server Actions — application logic &amp; workflow.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🔄</span><span class="name">Workflow &amp; Approval Engine</span><div class="sub">Draft → Review → Publish states</div></div>
+      <div class="box"><span class="icon">🔒</span><span class="name">Role &amp; Access Management</span><div class="sub">Segregation-of-duty checks</div></div>
+      <div class="box"><span class="icon">📄</span><span class="name">Document &amp; Evidence Service</span><div class="sub">Milestone evidence handling</div></div>
+      <div class="box"><span class="icon">📜</span><span class="name">Audit &amp; Event Logging</span><div class="sub">Every state change recorded</div></div>
+      <div class="box"><span class="icon">🔔</span><span class="name">Notification Service</span><div class="sub">Multi-channel email &amp; SMS alerts</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 4: Data & Evidence -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 4</div>
+      <div class="title">Data &amp; Evidence</div>
+      <div class="desc">Structured records, immutable audit trail.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🐘</span><span class="name">PostgreSQL + Prisma</span><div class="sub">Users, challenges, applications, pilots</div></div>
+      <div class="box"><span class="icon">🔏</span><span class="name">Evidence &amp; Audit Trail</span><div class="sub">SHA-256 integrity seals, tamper-evident</div></div>
+      <div class="box"><span class="icon">⚡</span><span class="name">Redis</span><div class="sub">High-performance cache &amp; background queues</div></div>
+      <div class="box"><span class="icon">🔍</span><span class="name">Search Index</span><div class="sub">Elasticsearch / vector search for discovery</div></div>
+      <div class="box"><span class="icon">🗄️</span><span class="name">Object Storage</span><div class="sub">S3-compatible, evidence file storage</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 5: External Integrations -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 5</div>
+      <div class="title">External Integrations</div>
+      <div class="desc">Handoff points to real government systems — never bypassed.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🏛️</span><span class="name">GeM / MahaTenders</span><div class="sub">Open tender spec handoff &amp; bidding</div></div>
+      <div class="box"><span class="icon">✍️</span><span class="name">eSign / Document Services</span><div class="sub">Aadhaar eSign &amp; DigiLocker integration</div></div>
+      <div class="box"><span class="icon">💳</span><span class="name">Payment/Finance Systems</span><div class="sub">PFMS status reference &amp; payment release</div></div>
+      <div class="box"><span class="icon">🪪</span><span class="name">DPIIT Registry Verification</span><div class="sub">Direct startup credential &amp; exemption checks</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 6: Security & Governance -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 6</div>
+      <div class="title">Security &amp; Governance</div>
+      <div class="desc">Compliant, auditable, rules-aligned by design.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🔓</span><span class="name">Session Authentication</span><div class="sub">Secure session lifecycle</div></div>
+      <div class="box"><span class="icon">🛂</span><span class="name">RBAC Authorization</span><div class="sub">Granular role enforcement</div></div>
+      <div class="box"><span class="icon">📋</span><span class="name">Audit Logging &amp; Traceability</span><div class="sub">Immutable event timeline</div></div>
+      <div class="box"><span class="icon">🚫</span><span class="name">Segregation-of-Duty Guards</span><div class="sub">Approver ≠ Payer, Pilot Manager ≠ Procurement Officer</div></div>
+      <div class="box"><span class="icon">🔐</span><span class="name">Encryption at Rest/Transit</span><div class="sub">TLS 1.3 &amp; AES-256 data protection</div></div>
+      <div class="box"><span class="icon">🗝️</span><span class="name">Secrets Management</span><div class="sub">Environment isolation &amp; key rotation</div></div>
+    </div>
+  </div>
+
+  <!-- LAYER 7: DevOps & Deployment -->
+  <div class="layer">
+    <div class="layer-label">
+      <div class="num">LAYER 7</div>
+      <div class="title">DevOps &amp; Deployment</div>
+      <div class="desc">Reliable, reproducible local-to-cloud path.</div>
+    </div>
+    <div class="layer-content">
+      <div class="box"><span class="icon">🐳</span><span class="name">Docker</span><div class="sub">Containerized deployment &amp; services</div></div>
+      <div class="box"><span class="icon">🔁</span><span class="name">CI/CD</span><div class="sub">Automated test &amp; build pipelines (GitHub Actions)</div></div>
+      <div class="box"><span class="icon">☁️</span><span class="name">Cloud Deployment</span><div class="sub">Scalable cloud hosting infrastructure</div></div>
+      <div class="box"><span class="icon">📈</span><span class="name">Monitoring &amp; Telemetry</span><div class="sub">Centralized metrics &amp; structured logging</div></div>
+      <div class="box"><span class="icon">💾</span><span class="name">Backup &amp; Recovery</span><div class="sub">Automated snapshots &amp; point-in-time recovery</div></div>
+    </div>
+  </div>
+
+  <div class="side-panels">
+    <div class="side-panel">
+      <div class="heading">📱 Client Access</div>
+      <div class="items">
+        <span class="chip">Web (Responsive)</span>
+        <span class="chip">Mobile Browser (PWA-ready)</span>
+      </div>
+    </div>
+    <div class="side-panel">
+      <div class="heading">⚖️ Legal Grounding (Architected Compliance)</div>
+      <div class="items">
+        <span class="chip">GFR Rule 173(i) / 170(i)</span>
+        <span class="chip">GFR Rule 192(iv)</span>
+        <span class="chip">CVC Circular 04/04/21</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-banner">
+    <span>Humans decide</span><span class="dot">•</span><span>Software structures</span><span class="dot">•</span><span>Evidence stays traceable</span>
+  </div>
+
+  <div class="footnote">
+    Comprehensive Technical Architecture for UdyamSandhi platform.<br>
+    Full requirements, role architecture, and business rules: see the project's Master README and architecture.md.
+  </div>
+
+</div>
+</body>
+</html>
