@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers, Sparkles } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -8,35 +8,52 @@ import { Logo } from "@/components/Logo";
 export default function LandingPage() {
   const [showPopModal, setShowPopModal] = useState(true);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowPopModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#F6EFE9] flex flex-col font-sans overflow-x-hidden relative">
       
-      {/* POP-STYLE LANDING OVERLAY (Dismissed by clicking the cross button) */}
+      {/* POP-STYLE LANDING OVERLAY (Dismissed on first click of cross button, backdrop click, or Escape) */}
       {showPopModal && (
         <div 
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowPopModal(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md transition-all animate-in fade-in duration-300"
           role="dialog"
           aria-modal="true"
           aria-label="Welcome to Udyam Sandhi"
         >
           {/* Modal Container */}
-          <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-5 sm:p-10 shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-2xl animate-in zoom-in-95 duration-300 overflow-hidden">
             
-            {/* CROSS BUTTON TO DISMISS AND REVEAL MAIN WEBSITE */}
+            {/* CROSS BUTTON TO DISMISS AND REVEAL MAIN WEBSITE (z-50 outside scroll container) */}
             <button
-              onClick={() => setShowPopModal(false)}
-              className="absolute top-4 right-4 sm:top-5 sm:right-5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-orange-100 text-slate-500 hover:text-orange-600 flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer shadow-xs z-10"
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowPopModal(false);
+              }}
+              className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-orange-100 text-slate-500 hover:text-orange-600 flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer shadow-sm z-50 pointer-events-auto"
               aria-label="Close and enter main website"
               title="Close and view main website"
             >
-              <X size={18} className="stroke-[2.5]" />
+              <X size={18} className="stroke-[2.5] pointer-events-none" />
             </button>
 
             {/* Glowing Accent Ambient Blobs */}
             <div className="absolute -top-20 -right-20 w-52 h-52 bg-orange-400/15 rounded-full blur-3xl pointer-events-none"></div>
             <div className="absolute -bottom-20 -left-20 w-52 h-52 bg-blue-400/15 rounded-full blur-3xl pointer-events-none"></div>
 
-            <div className="relative z-10 space-y-5 sm:space-y-6">
+            {/* Scrollable Content Container */}
+            <div className="overflow-y-auto p-5 sm:p-10 relative z-10 space-y-5 sm:space-y-6">
               
               {/* Header Badges */}
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-8">
@@ -96,6 +113,7 @@ export default function LandingPage() {
                 </Link>
 
                 <button
+                  type="button"
                   onClick={() => setShowPopModal(false)}
                   className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full font-bold text-xs sm:text-sm text-[#10334A] bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                 >
