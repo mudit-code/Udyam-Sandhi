@@ -9,7 +9,7 @@ export default async function RecordsPage() {
   if (!user) redirect("/");
 
   let records = [];
-  if (user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER') && user.startupId) {
+  if (user.roles.some(r => r.role.name === 'STARTUP') && user.startupId) {
     records = await prisma.verifiedPilotRecord.findMany({
       where: { pilot: { application: { startupId: user.startupId } } },
       include: { procurementReview: true }

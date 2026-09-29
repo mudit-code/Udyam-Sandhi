@@ -8,7 +8,7 @@ export default async function EvaluationsPage() {
   const user = (await getSimulationUser()) as any;
   if (!user) redirect("/");
 
-  const isEvaluator = user.roles.some((r: any) => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN'].includes(r.role.name));
+  const isEvaluator = user.roles.some((r: any) => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
   if (!isEvaluator) redirect("/");
 
   const assignments = await (prisma as any).evaluationAssignment.findMany({

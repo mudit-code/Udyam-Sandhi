@@ -24,20 +24,35 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
 
   if (!application) notFound();
 
-  const isStartup = user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER');
-  const isGovReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'DEPARTMENT_ADMIN');
+  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
+  const isGovReviewer = user.roles.some(r => ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER'].includes(r.role.name));
   const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
 
   // Authorization check
   if (isStartup && application.startupId !== user.startupId) {
     notFound();
   }
-  if (!isStartup && user.departmentId && application.challenge.departmentId !== user.departmentId && !user.roles.some(r => r.role.name === 'VALIDATOR' || r.role.name === 'AUDITOR')) {
+  if (!isStartup && user.departmentId && application.challenge.departmentId !== user.departmentId && !user.roles.some(r => ['PROCUREMENT_OFFICER', 'PILOT_MANAGER'].includes(r.role.name))) {
     notFound();
   }
   if (isChallengeOwner && !isGovReviewer && application.challenge.ownerUserId !== user.id) {
     notFound();
   }
+
+  const potentialEvaluators = await prisma.user.findMany({
+    where: {
+      roles: {
+        some: {
+          role: {
+            name: {
+              in: ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER']
+            }
+          }
+        }
+      }
+    },
+    include: { roles: { include: { role: true } } }
+  });
 
   const canReview = isGovReviewer && application.status === 'APPLICATION_SUBMITTED';
 
@@ -141,7 +156,11 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
               }} className="flex space-x-4">
                 <select name="evaluatorId" required className="border rounded p-2 text-sm flex-1 bg-background">
                   <option value="">Select Evaluator...</option>
-                  <option value={user.id}>Assign to Myself (Demo)</option>
+                  {potentialEvaluators.map((ev: any) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.name} ({ev.roles.map((r: any) => r.role.name.replace(/_/g, ' ')).join(', ')})
+                    </option>
+                  ))}
                 </select>
                 <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700">Assign</button>
               </form>

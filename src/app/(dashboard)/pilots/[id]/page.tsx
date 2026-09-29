@@ -25,10 +25,10 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
 
   if (!pilot) notFound();
 
-  const isStartup = user.roles.some(r => r.role.name === 'STARTUP_ADMIN' || r.role.name === 'STARTUP_TEAM_MEMBER');
-  const isGovReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN');
+  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
+  const isGovReviewer = user.roles.some(r => ['PILOT_MANAGER', 'DEPARTMENT_ADMIN', 'CHALLENGE_OWNER'].includes(r.role.name));
   const isValidator = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
-  const isPaymentProcessor = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
+  const isPaymentProcessor = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
 
   // Basic auth
   if (isStartup && pilot.application.startupId !== user.startupId) notFound();

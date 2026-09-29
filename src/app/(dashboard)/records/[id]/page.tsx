@@ -3,6 +3,7 @@ import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { submitProcurementReview } from "@/app/actions/pilot";
+import { ProcurementDossierClient } from "./ProcurementDossierClient";
 
 export default async function RecordDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -19,7 +20,7 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
 
   if (!record) notFound();
 
-  const isProcurementOfficer = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN' || r.role.name === 'GOVERNMENT_APPROVER');
+  const isProcurementOfficer = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER' || r.role.name === 'DEPARTMENT_ADMIN');
 
   return (
     <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
@@ -123,6 +124,10 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
               </form>
             </div>
           )
+        )}
+
+        {record.validationVerdict === 'VALIDATED' && (
+          <ProcurementDossierClient record={record} />
         )}
       </div>
     </div>

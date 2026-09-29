@@ -14,7 +14,7 @@ export default async function StudioDashboard() {
   });
 
   const isOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
-  const isApprover = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER');
+  const isApprover = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
 
   const getStatusConfig = (status: string) => {
     switch(status) {

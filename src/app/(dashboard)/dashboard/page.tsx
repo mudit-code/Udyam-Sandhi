@@ -7,9 +7,9 @@ export default async function DashboardPage() {
   const user = await getSimulationUser();
   if (!user) redirect("/login");
 
-  const isGov = user.roles.some(r => ['CHALLENGE_OWNER', 'GOVERNMENT_APPROVER', 'DEPARTMENT_ADMIN', 'EVALUATOR'].includes(r.role.name));
-  const isStartup = user.roles.some(r => ['STARTUP_ADMIN', 'STARTUP_TEAM_MEMBER'].includes(r.role.name));
-  const isAuditor = user.roles.some(r => ['AUDITOR', 'PROCUREMENT_OFFICER'].includes(r.role.name));
+  const isGov = user.roles.some(r => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
+  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
+  const isAuditor = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">

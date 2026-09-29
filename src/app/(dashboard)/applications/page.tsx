@@ -9,8 +9,7 @@ export default async function ApplicationsPage() {
   if (!user) redirect("/");
 
   const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
-  const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
-  const isGovReviewer = user.roles.some(r => r.role.name === 'GOVERNMENT_APPROVER' || r.role.name === 'DEPARTMENT_ADMIN');
+  const isGovReviewer = user.roles.some(r => ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
 
   let applications: any[] = [];
 
@@ -22,15 +21,7 @@ export default async function ApplicationsPage() {
   } else if (isGovReviewer) {
     applications = await prisma.application.findMany({
       where: { 
-        challenge: { departmentId: user.departmentId || undefined },
-        status: { not: 'DRAFT' }
-      },
-      include: { challenge: { include: { department: true } }, startup: true }
-    });
-  } else if (isChallengeOwner) {
-    applications = await prisma.application.findMany({
-      where: { 
-        challenge: { ownerUserId: user.id },
+        challenge: user.departmentId ? { departmentId: user.departmentId } : undefined,
         status: { not: 'DRAFT' }
       },
       include: { challenge: { include: { department: true } }, startup: true }
