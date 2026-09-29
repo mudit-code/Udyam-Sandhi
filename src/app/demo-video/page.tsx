@@ -13,17 +13,22 @@ export default function DemoVideoPage() {
 
   return (
     <div className="min-h-screen bg-[#FBF8F5] text-[#10334A] font-sans flex flex-col selection:bg-orange-500 selection:text-white">
-      {/* Unlisted Minimal Header */}
+      {/* Responsive Header: On small screens, just the logo */}
       <header className="border-b border-black/[0.06] bg-white/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
           <Link 
             href="/" 
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 transition-colors"
+            className="hidden sm:inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 transition-colors"
           >
             <ArrowLeft size={16} />
             <span>Back to Platform</span>
           </Link>
-          <Logo withText={true} className="w-8 h-8 sm:w-10 sm:h-10" />
+
+          <div className="flex items-center justify-center sm:justify-end w-full sm:w-auto">
+            <Link href="/" className="hover:opacity-90 transition-opacity">
+              <Logo withText={true} className="w-8 h-8 sm:w-10 sm:h-10" />
+            </Link>
+          </div>
         </div>
       </header>
 

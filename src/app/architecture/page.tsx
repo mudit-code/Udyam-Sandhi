@@ -18,14 +18,13 @@ export default function ArchitecturePage() {
       <header className="border-b border-white/10 bg-[#141412]/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
+            <Link href="/" className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
               <ArrowLeft size={14} />
-              <span className="hidden xs:inline">Back to Platform</span>
-              <span className="xs:hidden">Back</span>
+              <span>Back to Platform</span>
             </Link>
-            <div className="hidden sm:block">
+            <Link href="/" className="hover:opacity-90 transition-opacity">
               <Logo withText={true} lightText={true} className="w-8 h-8" />
-            </div>
+            </Link>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
