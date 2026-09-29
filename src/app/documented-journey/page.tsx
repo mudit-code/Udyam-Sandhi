@@ -12,12 +12,12 @@ export default function DocumentedJourneyPage() {
     <div className="min-h-screen bg-[#FFFDF9] text-[#1C1B18] font-sans flex flex-col">
       {/* Unlisted Minimal Header */}
       <header className="border-b border-black/[0.06] bg-white/70 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-orange-600 transition-colors">
-            <ArrowLeft size={14} />
+            <ArrowLeft size={15} />
             <span>Back to Platform</span>
           </Link>
-          <Logo withText={true} className="scale-90" />
+          <Logo withText={true} />
         </div>
       </header>
 
