@@ -30,10 +30,13 @@ async function main() {
   ]
 
   console.log('Seeding Departments...')
-  for (const dept of departments) {
-    await prisma.department.create({
-      data: { name: dept.name }
-    })
+  const existingDeptCount = await prisma.department.count()
+  if (existingDeptCount === 0) {
+    for (const dept of departments) {
+      await prisma.department.create({
+        data: { name: dept.name }
+      })
+    }
   }
 
   const bmc = await prisma.department.findFirst({ where: { name: { contains: 'BMC' } } })
