@@ -141,16 +141,7 @@ export default function LandingPage() {
             <Logo withText={true} className="w-8 h-8 sm:w-10 sm:h-10" />
           </Link>
           
-          <nav className="flex items-center space-x-2 sm:space-x-5">
-            <Link 
-              href="/architecture" 
-              className="text-[11px] sm:text-sm font-bold bg-white text-[#B8611A] border border-orange-200 hover:border-orange-500 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all shadow-2xs flex items-center gap-1.5"
-            >
-              <Layers size={13} className="text-[#E07A1F] shrink-0" />
-              <span className="hidden xs:inline">Architecture</span>
-              <span className="xs:hidden">Spec</span>
-            </Link>
-
+          <nav className="flex items-center space-x-2 sm:space-x-4">
             <Link href="/login" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1.5">
               Log In
             </Link>
