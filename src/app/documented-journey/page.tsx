@@ -491,13 +491,6 @@ export default function DocumentedJourneyPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link 
-              href="/architecture" 
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-orange-600 bg-white border border-slate-200 px-3.5 py-1.5 rounded-full hover:border-orange-300 transition-colors"
-            >
-              <Layers size={13} className="text-orange-500" />
-              <span>7-Layer Architecture</span>
-            </Link>
 
             <a 
               href="/documented-journey.md" 

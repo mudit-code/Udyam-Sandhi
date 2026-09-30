@@ -188,7 +188,7 @@ export default function DemoVideoPage() {
           <span className="text-slate-500 font-medium">Supporting Presentation Materials:</span>
           <div className="flex flex-wrap items-center gap-3">
             <Link 
-              href="/architecture" 
+              href="/architecture.html" 
               className="inline-flex items-center gap-1.5 font-bold text-[#10334A] hover:text-orange-600 bg-white border border-slate-200 px-3.5 py-1.5 rounded-full shadow-2xs hover:border-orange-300 transition-colors"
             >
               <Layers size={14} className="text-orange-500" />

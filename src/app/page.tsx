@@ -106,7 +106,7 @@ export default function LandingPage() {
               {/* Call-to-Action Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
                 <Link
-                  href="/architecture"
+                  href="/architecture.html"
                   className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 bg-[#E07A1F] hover:bg-[#B8611A] text-white px-5 py-3 rounded-full font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-orange-600/30"
                 >
                   <Layers size={16} />
