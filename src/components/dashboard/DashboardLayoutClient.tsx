@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X } from "lucide-react";
+import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -10,12 +10,16 @@ export function DashboardLayoutClient({
   user,
   isGov,
   isStartup,
+  isDeptAdmin = false,
+  isChallengeOwner = false,
   header, 
   children 
 }: { 
   user: { name: string; initial: string; role: string };
   isGov: boolean;
   isStartup: boolean;
+  isDeptAdmin?: boolean;
+  isChallengeOwner?: boolean;
   header: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -98,7 +102,16 @@ export function DashboardLayoutClient({
               
               {isGov && (
                 <>
-                  <NavLink href="/studio" icon={Flag} label="Challenge Studio" />
+                  {/* Dept Admin: Role Governance for CO, PM, PO */}
+                  {isDeptAdmin && (
+                    <NavLink href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
+                  )}
+
+                  {/* Challenge Owner / Other Gov: Challenge Studio (Hidden for Dept Admin) */}
+                  {!isDeptAdmin && (
+                    <NavLink href="/studio" icon={Flag} label="Challenge Studio" />
+                  )}
+
                   <NavLink href="/applications" icon={FileText} label="Applications" />
                   <NavLink href="/evaluations" icon={CheckCircle} label="Evaluations" />
                 </>

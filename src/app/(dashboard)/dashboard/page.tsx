@@ -1,7 +1,7 @@
 import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings } from "lucide-react";
+import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings, UserCog } from "lucide-react";
 
 export default async function DashboardPage() {
   const user = await getSimulationUser();
@@ -10,6 +10,8 @@ export default async function DashboardPage() {
   const isGov = user.roles.some(r => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
   const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
   const isAuditor = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
+  const isDeptAdmin = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
+  const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
@@ -49,7 +51,19 @@ export default async function DashboardPage() {
       <h2 className="text-2xl font-bold text-[#10334A] mt-8 mb-6">Quick Actions</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         
-        {isGov && (
+        {/* Dept Admin: Role Governance */}
+        {isDeptAdmin && (
+          <Link href="/roles" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <UserCog size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Manage Roles (CO, PM, PO)</h3>
+            <p className="text-sm text-slate-500 flex-1">Oversee and assign departmental roles for Challenge Owners, Pilot Managers, and Procurement Officers with SoD compliance.</p>
+          </Link>
+        )}
+
+        {/* Challenge Owner: Create Challenge (Hidden for Dept Admin) */}
+        {!isDeptAdmin && isChallengeOwner && (
           <Link href="/studio/new" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Flag size={24} />

@@ -12,6 +12,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const isGov = user.roles.some((r: any) => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
   const isStartup = user.roles.some((r: any) => ['STARTUP'].includes(r.role.name));
+  const isDeptAdmin = user.roles.some((r: any) => r.role.name === 'DEPARTMENT_ADMIN');
+  const isChallengeOwner = user.roles.some((r: any) => r.role.name === 'CHALLENGE_OWNER');
 
   const header = (
     <div className="flex items-center justify-between w-full">
@@ -28,6 +30,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       }}
       isGov={isGov}
       isStartup={isStartup}
+      isDeptAdmin={isDeptAdmin}
+      isChallengeOwner={isChallengeOwner}
       header={header}
     >
       {children}
