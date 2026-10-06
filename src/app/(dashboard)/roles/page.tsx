@@ -41,6 +41,7 @@ export default async function RolesPage() {
     <RolesManagementClient
       departmentName={department?.name || "Department Administration"}
       users={formattedUsers}
+      currentUserId={user.id}
     />
   );
 }
