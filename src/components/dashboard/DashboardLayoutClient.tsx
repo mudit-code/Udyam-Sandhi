@@ -1,10 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog, ListTodo } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
+
+const NavLink = ({ href, icon: Icon, label, isSidebarOpen, setIsMobileMenuOpen }: any) => (
+  <div className="group relative">
+    <Link 
+      href={href} 
+      onClick={() => setIsMobileMenuOpen(false)}
+      className={`flex items-center text-slate-600 hover:bg-white hover:text-[#F28832] p-3 rounded-xl transition-all shadow-sm hover:shadow ${isSidebarOpen ? 'justify-start' : 'md:justify-center'}`}
+    >
+      <Icon size={20} className="shrink-0" />
+      <span className={`font-bold ml-3 ${!isSidebarOpen && 'md:hidden'}`}>{label}</span>
+    </Link>
+    {!isSidebarOpen && (
+      <div className="hidden md:block absolute left-full ml-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-zinc-900 text-white text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap shadow-md z-50">
+        {label}
+      </div>
+    )}
+  </div>
+);
 
 export function DashboardLayoutClient({ 
   user,
@@ -26,27 +44,35 @@ export function DashboardLayoutClient({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileDetails, setProfileDetails] = useState({
+    name: user.name,
+    email: user.name.toLowerCase().replace(' ', '.') + "@gov.in",
+    phone: "+91 98765 43210"
+  });
 
-  const NavLink = ({ href, icon: Icon, label }: any) => (
-    <div className="group relative">
-      <Link 
-        href={href} 
-        onClick={() => setIsMobileMenuOpen(false)}
-        className={`flex items-center text-slate-600 hover:bg-white hover:text-[#F28832] p-3 rounded-xl transition-all shadow-sm hover:shadow ${isSidebarOpen ? 'justify-start' : 'md:justify-center'}`}
-      >
-        <Icon size={20} className="shrink-0" />
-        <span className={`font-bold ml-3 ${!isSidebarOpen && 'md:hidden'}`}>{label}</span>
-      </Link>
-      {!isSidebarOpen && (
-        <div className="hidden md:block absolute left-full ml-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-zinc-900 text-white text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap shadow-md z-50">
-          {label}
-        </div>
-      )}
-    </div>
-  );
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        profileMenuRef.current && 
+        !profileMenuRef.current.contains(event.target as Node) &&
+        !(event.target as Element).closest?.('#logout-modal')
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    }
+    if (isProfileMenuOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isProfileMenuOpen]);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 overflow-hidden relative">
+    <div className="h-screen flex bg-slate-50 overflow-hidden relative">
       {/* Mobile Backdrop Overlay */}
       {isMobileMenuOpen && (
         <div 
@@ -98,38 +124,41 @@ export function DashboardLayoutClient({
             {isSidebarOpen && <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 px-2">Main Menu</div>}
             
             <nav className="space-y-2">
-              <NavLink href="/dashboard" icon={LayoutDashboard} label="Dashboard" />
+              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard" icon={LayoutDashboard} label="Dashboard" />
               
               {isGov && (
                 <>
                   {/* Dept Admin: Role Governance for CO, PM, PO */}
                   {isDeptAdmin && (
-                    <NavLink href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
+                    <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
                   )}
 
                   {/* Challenge Owner / Other Gov: Challenge Studio (Hidden for Dept Admin) */}
                   {!isDeptAdmin && (
-                    <NavLink href="/studio" icon={Flag} label="Challenge Studio" />
+                    <>
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/tasks" icon={ListTodo} label="Tasks" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={Flag} label="Challenge Studio" />
+                    </>
                   )}
 
-                  <NavLink href="/applications" icon={FileText} label="Applications" />
-                  <NavLink href="/evaluations" icon={CheckCircle} label="Evaluations" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/applications" icon={FileText} label="Applications" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/evaluations" icon={CheckCircle} label="Evaluations" />
                 </>
               )}
 
               {isStartup && (
                 <>
-                  <NavLink href="/discovery" icon={Flag} label="Discover Challenges" />
-                  <NavLink href="/applications" icon={FileText} label="My Applications" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/discovery" icon={Flag} label="Discover Challenges" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/applications" icon={FileText} label="My Applications" />
                 </>
               )}
 
-              <NavLink href="/pilots" icon={Rocket} label="Pilot Workspaces" />
-              <NavLink href="/records" icon={FileBadge} label="Knowledge Base" />
+              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilot Workspaces" />
+              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/records" icon={FileBadge} label="Knowledge Base" />
             </nav>
           </div>
 
-          <div className="relative z-50">
+          <div className="relative z-50 mt-auto" ref={profileMenuRef}>
             <div 
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               className={`bg-white border-t border-slate-200 shrink-0 flex items-center cursor-pointer hover:bg-slate-50 transition-colors ${isSidebarOpen ? 'p-6 justify-start' : 'p-4 justify-center'}`}
@@ -140,7 +169,7 @@ export function DashboardLayoutClient({
                     {user.initial}
                   </div>
                   <div className="overflow-hidden min-w-0 flex-1 group relative">
-                    <div className="text-sm font-bold text-[#10334A] truncate" title={user.name}>{user.name}</div>
+                    <div className="text-sm font-bold text-[#10334A] truncate" title={profileDetails.name}>{profileDetails.name}</div>
                     <div className="text-xs font-semibold text-slate-500 truncate" title={user.role}>{user.role}</div>
                   </div>
                 </div>
@@ -150,7 +179,7 @@ export function DashboardLayoutClient({
                     {user.initial}
                   </div>
                   <div className="absolute left-full ml-4 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-zinc-900 text-white text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap shadow-md z-50">
-                    {user.name}
+                    {profileDetails.name}
                   </div>
                 </div>
               )}
@@ -159,24 +188,20 @@ export function DashboardLayoutClient({
             {/* Profile Dropdown Menu */}
             {isProfileMenuOpen && (
               <>
-                <div 
-                  className="fixed inset-0 z-40" 
-                  onClick={() => setIsProfileMenuOpen(false)}
-                />
                 <div className="absolute bottom-full left-4 mb-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
                   <div className="px-4 py-2 border-b border-slate-100 mb-1">
-                    <p className="text-sm font-bold text-slate-900 truncate">{user.name}</p>
+                    <p className="text-sm font-bold text-slate-900 truncate">{profileDetails.name}</p>
                     <p className="text-xs text-slate-500 truncate">{user.role}</p>
                   </div>
-                  <Link onClick={() => setIsProfileMenuOpen(false)} href="#" className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+                  <button onClick={() => { setIsProfileMenuOpen(false); setIsProfileModalOpen(true); }} className="w-full flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer">
                     <User size={16} className="mr-2 text-slate-400" />
                     My Profile
-                  </Link>
-                  <Link onClick={() => setIsProfileMenuOpen(false)} href="#" className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+                  </button>
+                  <Link onClick={() => setIsProfileMenuOpen(false)} href="/settings" className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors">
                     <Settings size={16} className="mr-2 text-slate-400" />
                     Settings
                   </Link>
-                  <Link onClick={() => setIsProfileMenuOpen(false)} href="#" className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+                  <Link onClick={() => setIsProfileMenuOpen(false)} href="/help" className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors">
                     <HelpCircle size={16} className="mr-2 text-slate-400" />
                     Help & Support
                   </Link>
@@ -190,6 +215,78 @@ export function DashboardLayoutClient({
           </div>
 
       </aside>
+
+      {isProfileModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-[#10334A]">Edit Profile</h3>
+              <button 
+                onClick={() => setIsProfileModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                setIsProfileModalOpen(false);
+              }} 
+              className="p-6 space-y-4"
+            >
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">Full Name</label>
+                <input 
+                  type="text" 
+                  value={profileDetails.name}
+                  onChange={(e) => setProfileDetails({...profileDetails, name: e.target.value})}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">Email Address</label>
+                <input 
+                  type="email" 
+                  value={profileDetails.email}
+                  onChange={(e) => setProfileDetails({...profileDetails, email: e.target.value})}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">Phone Number</label>
+                <input 
+                  type="text" 
+                  value={profileDetails.phone}
+                  onChange={(e) => setProfileDetails({...profileDetails, phone: e.target.value})}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm"
+                />
+              </div>
+
+              <div className="pt-4 flex gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsProfileModalOpen(false)}
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-colors text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold hover:bg-orange-700 transition-colors shadow-sm text-sm cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col h-screen overflow-y-auto w-full min-w-0">

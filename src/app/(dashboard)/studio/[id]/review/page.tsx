@@ -2,6 +2,7 @@ import { getSimulationUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { publishChallengeAction } from "@/app/actions/challenge";
+import { ChallengeDetailView } from "@/components/ChallengeDetailView";
 
 export default async function ChallengeReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSimulationUser();
@@ -39,91 +40,16 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
         </span>
       </div>
 
-      <div className="space-y-8">
-        <section className="bg-card p-6 rounded-xl border">
-          <h2 className="text-xl font-semibold mb-4 border-b pb-2">1. Problem Definition</h2>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div><span className="font-semibold text-muted-foreground">Title:</span><p>{challenge.title}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Domain:</span><p>{challenge.domain}</p></div>
-            <div className="col-span-2"><span className="font-semibold text-muted-foreground">Problem Background:</span><p>{challenge.problemBackground}</p></div>
-            <div className="col-span-2"><span className="font-semibold text-muted-foreground">Current Process:</span><p>{challenge.currentProcess}</p></div>
-            <div className="col-span-2"><span className="font-semibold text-muted-foreground">Affected Stakeholders:</span><p>{challenge.affectedStakeholders}</p></div>
-          </div>
-        </section>
-
-        <section className="bg-card p-6 rounded-xl border">
-          <h2 className="text-xl font-semibold mb-4 border-b pb-2">2. Baseline & Outcome</h2>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div><span className="font-semibold text-muted-foreground">Baseline Metric:</span><p>{challenge.baselineMetric}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Target Metric:</span><p>{challenge.targetMetric}</p></div>
-            <div className="col-span-2"><span className="font-semibold text-muted-foreground">Desired Outcome:</span><p>{challenge.desiredOutcome}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Baseline Method:</span><p>{challenge.baselineMeasurementMethod}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Target Method:</span><p>{challenge.targetMeasurementMethod}</p></div>
-          </div>
-        </section>
-
-        <section className="bg-card p-6 rounded-xl border">
-          <h2 className="text-xl font-semibold mb-4 border-b pb-2">3. Constraints & Eligibility</h2>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div><span className="font-semibold text-muted-foreground">Budget Ceiling:</span><p>INR {challenge.budgetCeiling}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Data Sensitivity:</span><p>{challenge.dataSensitivity}</p></div>
-            <div><span className="font-semibold text-muted-foreground">Startup Type:</span><p>{challenge.startupType}</p></div>
-            <div><span className="font-semibold text-muted-foreground">DPIIT Requirement:</span><p>{challenge.dpiitRequirement}</p></div>
-          </div>
-          
-          {challenge.exemptionSuggested && (
-            <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-sm mt-4">
-              <h4 className="font-semibold text-blue-900">Rule 1: Exemption Action Required</h4>
-              <p className="text-blue-800 mt-1">
-                The Challenge Owner targeted recognized startups. GFR Rule 173(i) exemption (relaxing turnover/experience) is suggested. By publishing, you confirm this exemption.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section className="bg-card p-6 rounded-xl border">
-          <h2 className="text-xl font-semibold mb-4 border-b pb-2">4. Evaluation Criteria</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left"><th className="pb-2">Criterion</th><th className="pb-2">Description</th><th className="pb-2 text-right">Weight</th></tr>
-            </thead>
-            <tbody>
-              {challenge.evaluationCriteria.map(c => (
-                <tr key={c.id} className="border-b last:border-0">
-                  <td className="py-2 font-medium">{c.name}</td>
-                  <td className="py-2 text-muted-foreground">{c.description}</td>
-                  <td className="py-2 text-right">{c.weight}%</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2} className="py-2 text-right font-bold">Total:</td>
-                <td className="py-2 text-right font-bold">100%</td>
-              </tr>
-            </tfoot>
-          </table>
-        </section>
-
-        <section className="bg-card p-6 rounded-xl border">
-          <h2 className="text-xl font-semibold mb-4 border-b pb-2">5. Pilot Milestones</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left"><th className="pb-2">Seq</th><th className="pb-2">Description</th><th className="pb-2">Evidence</th><th className="pb-2 text-right">Payment</th></tr>
-            </thead>
-            <tbody>
-              {challenge.milestoneTemplates.map(m => (
-                <tr key={m.id} className="border-b last:border-0">
-                  <td className="py-2 font-medium">{m.sequence}</td>
-                  <td className="py-2">{m.description}</td>
-                  <td className="py-2 text-muted-foreground">{m.expectedEvidence}</td>
-                  <td className="py-2 text-right">{m.paymentPct}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </div>
+      <ChallengeDetailView challenge={challenge} />
+      
+      {challenge.exemptionSuggested && (
+        <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-sm mt-4">
+          <h4 className="font-semibold text-blue-900">Rule 1: Exemption Action Required</h4>
+          <p className="text-blue-800 mt-1">
+            The Challenge Owner targeted recognized startups. GFR Rule 173(i) exemption (relaxing turnover/experience) is suggested. By publishing, you confirm this exemption.
+          </p>
+        </div>
+      )}
 
       {challenge.status === 'UNDER_REVIEW' && (
         <form action={publishChallengeAction.bind(null, challenge.id)} className="mt-8 flex justify-end">

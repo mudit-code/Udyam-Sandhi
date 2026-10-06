@@ -128,7 +128,8 @@ export async function reviewEligibility(applicationId: string, passed: boolean, 
     throw new Error("Unauthorized");
   }
 
-  const isReviewer = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
+  const reviewerRoles = ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'];
+  const isReviewer = user.roles.some(r => reviewerRoles.includes(r.role.name));
   if (!isReviewer) {
     throw new Error("Unauthorized: Reviewer role required");
   }

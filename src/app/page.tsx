@@ -142,6 +142,9 @@ export default function LandingPage() {
           </Link>
           
           <nav className="flex items-center space-x-2 sm:space-x-4">
+            <Link href="/challenges" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1.5">
+              Challenges
+            </Link>
             <Link href="/login" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1.5">
               Log In
             </Link>

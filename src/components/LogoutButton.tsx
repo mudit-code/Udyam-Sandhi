@@ -33,8 +33,9 @@ export function LogoutButton({ className }: { className?: string }) {
     };
   }, [showModal]);
 
-  const modalContent = showModal && mounted ? (
+  const modalContent = (
     <div 
+      id="logout-modal"
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -74,7 +75,7 @@ export function LogoutButton({ className }: { className?: string }) {
             Log out
           </h3>
           <p className="text-sm text-slate-600 leading-relaxed font-medium">
-            Are you sure you want to log out? Any unsaved progress in your current workspace may be lost.
+            Are you sure you want to log out?
           </p>
         </div>
 
@@ -100,7 +101,7 @@ export function LogoutButton({ className }: { className?: string }) {
         </div>
       </div>
     </div>
-  ) : null;
+  );
 
   return (
     <>
@@ -117,7 +118,7 @@ export function LogoutButton({ className }: { className?: string }) {
         Logout
       </button>
 
-      {mounted && typeof document !== "undefined" && createPortal(modalContent, document.body)}
+      {mounted && showModal && typeof document !== "undefined" && createPortal(modalContent, document.body)}
     </>
   );
 }

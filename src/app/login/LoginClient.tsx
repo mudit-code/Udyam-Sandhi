@@ -10,6 +10,22 @@ import { RoleSelect } from "@/components/RoleSelect";
 export default function LoginClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleRoleSelect = (role: string) => {
+    let newEmail = "";
+    if (role === "STARTUP") newEmail = "startup@example.com";
+    else if (role === "DEPARTMENT_ADMIN") newEmail = "admin@gov.in";
+    else if (role === "CHALLENGE_OWNER") newEmail = "owner@gov.in";
+    else if (role === "PILOT_MANAGER") newEmail = "pilot@gov.in";
+    else if (role === "PROCUREMENT_OFFICER") newEmail = "procurement@gov.in";
+    
+    if (newEmail) {
+      setEmail(newEmail);
+      setPassword("password123");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,7 +50,7 @@ export default function LoginClient() {
         </Link>
       </div>
 
-      <div className="max-w-md w-full bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+      <div className="max-w-md w-full bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100">
         <div className="p-6 sm:p-8">
           <div className="flex justify-center mb-5 sm:mb-6">
             <Logo className="w-12 h-12 sm:w-16 sm:h-16" withText={false} />
@@ -59,6 +75,8 @@ export default function LoginClient() {
                   type="email" 
                   name="email"
                   required 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="name@example.com"
                 />
@@ -75,6 +93,8 @@ export default function LoginClient() {
                   type="password" 
                   name="password"
                   required 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="••••••••"
                 />
@@ -83,7 +103,7 @@ export default function LoginClient() {
 
             <div>
               <label className="block text-sm font-bold text-[#10334A] mb-1">Role</label>
-              <RoleSelect />
+              <RoleSelect onRoleSelect={handleRoleSelect} />
             </div>
 
             <button 
@@ -96,17 +116,6 @@ export default function LoginClient() {
           </form>
         </div>
         
-        {/* Helper for MVP testing */}
-        <div className="bg-slate-50 p-6 border-t border-slate-200">
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">MVP Test Accounts (Any password works)</h3>
-          <ul className="text-xs text-slate-600 space-y-2 font-mono">
-            <li><span className="font-semibold text-slate-900">Startup:</span> startup@example.com</li>
-            <li><span className="font-semibold text-slate-900">Dept Admin:</span> admin@gov.in</li>
-            <li><span className="font-semibold text-slate-900">Challenge Owner:</span> owner@gov.in</li>
-            <li><span className="font-semibold text-slate-900">Pilot Manager:</span> pilot@gov.in</li>
-            <li><span className="font-semibold text-slate-900">Procurement:</span> procurement@gov.in</li>
-          </ul>
-        </div>
       </div>
     </div>
   );

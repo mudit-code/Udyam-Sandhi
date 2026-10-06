@@ -106,3 +106,10 @@ export async function publishChallengeAction(challengeId: string) {
   
   redirect("/studio");
 }
+
+export async function getChallengesByTitlesAction(titles: string[]) {
+  return prisma.challenge.findMany({
+    where: { title: { in: titles } },
+    select: { id: true, title: true, status: true }
+  });
+}

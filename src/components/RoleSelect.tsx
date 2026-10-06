@@ -15,7 +15,7 @@ export const roles = [
   ]}
 ];
 
-export function RoleSelect() {
+export function RoleSelect({ onRoleSelect }: { onRoleSelect?: (role: string) => void } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -71,6 +71,7 @@ export function RoleSelect() {
                   onClick={() => {
                     setSelected(option.value);
                     setIsOpen(false);
+                    if (onRoleSelect) onRoleSelect(option.value);
                   }}
                   className={`px-4 py-2 text-sm cursor-pointer flex items-center justify-between transition-colors mx-1 rounded-lg ${selected === option.value ? 'bg-orange-50 text-orange-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
                 >

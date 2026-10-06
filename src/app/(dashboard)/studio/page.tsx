@@ -57,8 +57,9 @@ export default async function StudioDashboard() {
           challenges.map((challenge) => {
             const statusConfig = getStatusConfig(challenge.status);
             return (
-              <div key={challenge.id} className="group bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col md:flex-row md:items-center justify-between">
-                <div className="mb-4 md:mb-0">
+              <div key={challenge.id} className="relative group bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col md:flex-row md:items-center justify-between">
+                <Link href={`/studio/${challenge.id}`} className="absolute inset-0 z-0 rounded-2xl"></Link>
+                <div className="mb-4 md:mb-0 relative z-10 pointer-events-none">
                   <div className="flex items-center space-x-3 mb-2">
                     <span className={`flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold border ${statusConfig.color}`}>
                       {statusConfig.icon}
@@ -66,13 +67,13 @@ export default async function StudioDashboard() {
                     </span>
                     <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{challenge.domain}</span>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors">{challenge.title}</h2>
+                  <h2 className="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors pointer-events-auto">{challenge.title}</h2>
                   <div className="text-sm text-slate-500 mt-1">
                     Created on {new Date(challenge.createdAt).toLocaleDateString()}
                   </div>
                 </div>
                 
-                <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-3 relative z-10">
                   {isApprover && challenge.status === 'UNDER_REVIEW' && (
                     <Link href={`/studio/${challenge.id}/review`} className="flex items-center space-x-2 bg-amber-100 hover:bg-amber-200 text-amber-800 px-4 py-2 rounded-xl text-sm font-bold transition-colors border border-amber-200">
                       <CheckSquare size={16} />
