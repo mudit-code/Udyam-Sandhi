@@ -84,6 +84,8 @@ function MilestoneCard({ milestone, index, isStartup, isGovReviewer, isPaymentPr
         <span className={`px-2.5 py-1 text-xs rounded-full font-bold border ${
           milestone.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
           milestone.status === 'SUBMITTED' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+          milestone.status === 'CURE_PERIOD' ? 'bg-amber-100 text-amber-900 border-amber-300' :
+          milestone.status === 'CURE_SUBMITTED' ? 'bg-blue-50 text-blue-800 border-blue-200' :
           'bg-slate-100 text-slate-700 border-slate-200'
         }`}>
           {milestone.status}

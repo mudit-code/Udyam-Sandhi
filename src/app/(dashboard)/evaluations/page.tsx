@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle, AlertTriangle, Clock, ChevronRight, FileCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import { FastTrackLonglistButton } from "@/components/demo/FastTrackLonglistButton";
+import { CompareSelectionUI } from "./CompareSelectionUI";
 
 export default async function EvaluationsPage({
   searchParams,
@@ -117,6 +118,9 @@ export default async function EvaluationsPage({
           <strong>Stage 1 Interim Scoring:</strong> Evaluations are scored from Stage 1 proposal content until Stage 2 commercial bids and detailed pilot execution proposals are formally collected.
         </div>
       </div>
+
+      {/* Compare widget — only shown when multiple startups on same challenge */}
+      <CompareSelectionUI assignments={filteredAssignments as any} />
 
       {/* Assignments List */}
       <div className="grid grid-cols-1 gap-4">

@@ -780,3 +780,132 @@ npm run dev
 
 Visit **[http://localhost:3000](http://localhost:3000)** in your browser.
 
+---
+
+## 🌟 Extended Phase 3 Governance & Innovation Features
+
+The platform includes 9 advanced GovTech capabilities integrated from Phase 3:
+
+### 1. AI Profile & TRL Parser
+- **Location:** Startup Dashboard (`/dashboard`)
+- **Engine:** Natural Language Processing (NLP) heuristic parser (`src/lib/trl-parser.ts`)
+- **Capability:** Startups input pitch decks or technical abstracts. The engine extracts Technology Readiness Levels (TRL 1 to 9) with explicit justifications, categorizes technology domains, and generates technology tags (`Computer Vision`, `Drone`, `Edge AI`). Results synchronize directly to the startup profile.
+
+### 2. Algorithmic Matching Engine & AI Smart Shortlist
+- **Location:** Challenge Matching View (`/evaluations/matches/[challengeId]`)
+- **Engine:** Multi-dimensional scoring algorithm (`src/lib/match-engine.ts`)
+- **Capability:** Evaluates all applicants against a 100-point rubric: Domain alignment (30 pts), TRL fit for pilot duration (25 pts), GFR & DPIIT eligibility (20 pts), Keyword & technology overlap (15 pts), and Historical Verified Pilot Records (10 pts). Features Explainable AI bullets providing clear rationale for evaluator transparency.
+
+### 3. Proven Solutions Directory & Citation Adoption
+- **Location:** Solutions Directory (`/solutions` and `/solutions/[id]`)
+- **Engine:** Citation Adoption Workflow (`src/app/actions/createCitationAdoption.ts`)
+- **Capability:** Public repository of validated government pilots. Displays verified performance metrics, SHA-256 evidence seals, and adopting department badges. Government officers can submit formal Citation Adoption requests under CVC Circular 04/04/21 to procure proven solutions without duplicate tendering.
+
+### 4. Audit & Compliance Dossier PDF Export
+- **Location:** Record Dossier View (`/records/[id]/dossier`)
+- **Engine:** Client-side print stylesheet and server-side aggregation (`PrintDossierButton.tsx`)
+- **Capability:** Generates a formal, printable procurement dossier containing:
+  - Section 1: CVC Circular 04/04/21 Compliance Declaration.
+  - Section 2: QCBS Technical Evaluation Scorecard under GFR Rule 192(iv).
+  - Section 3: Cryptographic Milestone Integrity Seals (SHA-256 evidence hashes).
+  - Section 4: Milestone Completion and Payout Timeline.
+  - Section 5: Verified Pilot Record Summary & Independent Validation Verdict.
+
+### 5. Side-by-Side Startup Comparison Matrix
+- **Location:** Comparison Matrix (`/evaluations/compare`)
+- **Engine:** Multi-startup comparative analysis component (`CompareSelectionUI.tsx`)
+- **Capability:** Evaluators select 2 to 3 competing startups for side-by-side evaluation across domain tags, technical stack, aggregate evaluation scores, GFR 170/173 eligibility, past VPR records, and per-criterion scoring breakdowns.
+
+### 6. Field Feedback Module
+- **Location:** Pilot Feedback Portal (`/pilots/[id]/feedback`)
+- **Engine:** Qualitative performance evaluation engine (`src/app/actions/submitFieldFeedback.ts`)
+- **Capability:** Enables pilot managers and field operators to rate active sandbox deployments on a 5-star scale across five categories: Overall, Usability, Reliability, Speed, and Accuracy. Computes real-time category averages and displays operational field notes.
+
+### 7. Cure Period Remediation Hub
+- **Location:** Pilot Milestone Workspace (`/pilots/[id]`)
+- **Engine:** Structured remediation workflow (`src/app/actions/curePeriod.ts`)
+- **Capability:** When a milestone deliverable does not satisfy acceptance criteria, the pilot manager issues a Cure Period Ticket with a 14-day timer and deficiency notes. The startup can upload rectified evidence without incurring contract termination.
+
+### 8. Multilingual Interface
+- **Location:** Global Dashboard Header (`LanguageToggle.tsx`)
+- **Engine:** Client-side localization provider (`src/lib/i18n/LanguageContext.tsx`)
+- **Capability:** Full interface translation across English (`en`), Hindi (`hi`), and Marathi (`mr`). Users can toggle languages instantly across dashboard cards, navigation bars, and operational views.
+
+### 9. System Activity Ledger (Audit Stream)
+- **Location:** System Ledger (`/dashboard/activity`)
+- **Engine:** Real-time database event feed (`src/app/(dashboard)/dashboard/activity/page.tsx`)
+- **Capability:** Displays an immutable chronological feed of platform events (challenge creation, GFR exemptions, evaluation marks, milestone submissions, approvals, payments, and VPR generation) with 30-second live auto-refresh.
+
+---
+
+### 📦 Available Batch Commands
+
+The included `run.bat` supports dedicated sub-commands:
+
+| Command | Action |
+| :--- | :--- |
+| `run.bat` | Complete automated bootstrapper (checks, DB, Prisma, seeds, server) |
+| `run.bat dev` | Launches development server directly |
+| `run.bat db` | Launches PostgreSQL container via Docker Compose |
+| `run.bat push` | Syncs schema changes to database (`prisma db push`) |
+| `run.bat seed` | Re-seeds database with demo personas |
+| `run.bat build` | Builds production application bundle |
+| `run.bat prod` | Starts production server |
+| `run.bat install` | Installs dependencies via npm |
+| `run.bat clean` | Clears `.next` build cache |
+| `run.bat help` | Displays command line assistance |
+
+---
+
+## 🧭 Step-by-Step Evaluator Demo Guide
+
+1. **Step 1: Explore Portal & Multilingual Header (`/`)**
+   - Access `http://localhost:3000`. Toggle the `[EN]`, `[HI]`, and `[MR]` buttons in the header to observe instant interface translation.
+   - Inspect the interactive Dual-Persona user journey in the hero section.
+
+2. **Step 2: Sign In as Startup (`startup@example.com`)**
+   - Navigate to `/login`, select `Startup`, and sign in.
+   - On `/dashboard`, navigate to the **AI Profile & TRL Parser**.
+   - Input pitch deck text describing an autonomous surveillance drone. Click **"Run AI Parse"** to verify automated extraction of TRL 7, technology tags, and sector domain.
+   - Browse `/discovery` and inspect active challenges with statutory DPIIT turnover waivers.
+
+3. **Step 3: Sign In as Challenge Owner (`owner@gov.in`)**
+   - Sign in as `Challenge Owner`.
+   - Open `/evaluations/matches/ch-101` to view the **AI Smart Shortlist**.
+   - Observe algorithmic startup ranking, percentage match bars, and Explainable AI reasoning bullets.
+
+4. **Step 4: Sign In as Department Admin (`admin@gov.in`)**
+   - Sign in as `Department Admin`.
+   - Open `/dashboard/activity` to observe the live **System Activity Ledger** updating with audit events.
+   - Open `/evaluations/compare?ids=demo-startup-1,demo-startup-2` to inspect the **Side-by-Side Comparison Matrix**.
+
+5. **Step 5: Sign In as Pilot Manager (`pilot@gov.in`)**
+   - Open `/pilots/pilot-demo-1/feedback` to inspect the **Field Feedback Module**.
+   - Review 5-star ratings across Usability, Reliability, Speed, and Accuracy.
+   - Inspect the **Cure Period Hub** demonstrating the 14-day grace period on disputed deliverables.
+
+6. **Step 6: Sign In as Procurement Officer (`procurement@gov.in`)**
+   - Open `/records/rec-demo-1/dossier` to inspect the **Audit & Compliance Dossier**.
+   - Review Section 1 (CVC Circular 04/04/21 declaration), Section 2 (QCBS scorecard), and Section 3 (SHA-256 seals). Click **"Download / Print PDF"** to view the clean printable layout.
+   - Open `/solutions` to review the **Proven Solutions Directory** and verify inter-departmental Citation Adoption.
+
+---
+
+## ⚖️ Statutory & Regulatory Compliance Reference
+
+Udyam Sandhi is architected in accordance with Indian procurement law and anti-corruption guidelines:
+
+1. **GFR 2017 Rule 161(iv) — Special Methods of Procurement**: Authorizes trial pilots and sandboxed development contracts for innovative solutions without traditional restrictive credentials.
+2. **GFR 2017 Rule 170 — Earned Money Deposit (EMD) Waiver**: Fully waives bid security and deposit requirements for DPIIT-recognized startups and MSMEs.
+3. **GFR 2017 Rule 173 — Prior Experience & Turnover Relaxation**: Statutory waiver of past turnover and operating years criteria for early-stage innovators.
+4. **GFR 2017 Rule 192(iv) — Quality & Cost Based Selection (QCBS)**: Establishes a weighted formula (up to 80% technical weight and minimum 20% cost weight) to prevent lowest-bidder (L1) bias against superior technology.
+5. **GFR 2017 Rule 194 — Swiss Challenge Method**: Provides a transparent procedural framework for purchasing innovative, unsolicited technological solutions.
+6. **CVC Circular No. 04/04/21 (dated 15 March 2021)**: Central Vigilance Commission circular permitting direct, non-competitive scaling and procurement for products successfully proven through rigorous government pilots.
+7. **Article 14 of the Constitution of India**: Guarantees equality before the law and prevents arbitrary executive discretion through transparent rubrics, open scoring, and immutable audit trails.
+
+---
+
+## License
+
+This project is developed for Smart India Hackathon (SIH 2026). All rights reserved.
+

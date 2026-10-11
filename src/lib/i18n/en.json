@@ -1,0 +1,63 @@
+{
+  "nav.dashboard": "Dashboard",
+  "nav.challenges": "Challenge Studio",
+  "nav.applications": "Applications",
+  "nav.evaluations": "Evaluations",
+  "nav.pilots": "Pilot Workspaces",
+  "nav.records": "Knowledge Base",
+  "nav.discovery": "Discover Challenges",
+  "nav.roles": "Manage Roles",
+  "nav.activity": "Audit Activity",
+  "nav.tasks": "Tasks",
+
+  "hero.tagline": "Startup-Friendly Public Procurement",
+  "hero.title": "Udyam Sandhi",
+  "hero.subtitle": "The GFR-compliant Innovation-to-Procurement Engine for Government Departments and DPIIT-Recognized Startups",
+  "hero.cta.dept": "I am a Government Department",
+  "hero.cta.startup": "I am a Startup",
+
+  "dashboard.welcome": "Welcome",
+  "dashboard.quickactions": "Quick Actions",
+  "dashboard.profile": "Active Profile",
+  "dashboard.context": "Context Binding",
+
+  "common.back": "Back",
+  "common.save": "Save Changes",
+  "common.cancel": "Cancel",
+  "common.submit": "Submit",
+  "common.loading": "Loading...",
+  "common.download": "Download",
+  "common.print": "Print",
+
+  "pilot.milestones": "Milestones & Evidence",
+  "pilot.validation": "Independent Validation",
+  "pilot.scope": "Scope & Design",
+
+  "vpr.title": "Verified Pilot Record",
+  "vpr.metrics": "Metrics & Results",
+  "vpr.validation": "Validation Summary",
+
+  "audit.title": "System Activity Ledger",
+  "audit.subtitle": "Immutable audit trail of all platform actions",
+
+  "compare.title": "Startup Proposal Comparison",
+  "compare.label": "Compare Startup Proposals",
+
+  "match.title": "AI Smart Shortlist",
+  "match.legend.strong": "Strong Match",
+  "match.legend.good": "Good Match",
+
+  "feedback.title": "Field Feedback",
+  "feedback.rating": "Rating",
+  "feedback.submit": "Submit Feedback",
+
+  "citation.title": "Proven Solutions Directory",
+  "citation.adopt": "Adopt by Citation",
+
+  "dossier.title": "Audit & Compliance Dossier",
+  "dossier.section1": "CVC Circular 04/04/21 Compliance",
+  "dossier.section2": "QCBS Evaluation Scorecard",
+  "dossier.section3": "SHA-256 Integrity Report",
+  "dossier.section4": "Milestone Timeline",
+  "dossier.section5": "VPR Summary"
+}

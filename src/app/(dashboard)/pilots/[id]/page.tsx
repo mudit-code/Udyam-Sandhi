@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { MilestoneList, IndependentValidationForm } from "./PilotClientComponents";
 
 export default async function PilotWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
@@ -78,6 +79,17 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
         </div>
 
         <div className="space-y-6">
+          {/* Feature 6: Field Feedback quick link */}
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+            <h3 className="font-semibold text-orange-900 text-sm mb-1">Field Feedback</h3>
+            <p className="text-xs text-orange-700 mb-3">Collect and view field user ratings for this pilot.</p>
+            <Link
+              href={`/pilots/${resolvedParams.id}/feedback`}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-800 border border-orange-300 bg-white px-3 py-1.5 rounded-lg hover:bg-orange-100 transition-colors"
+            >
+              View Field Feedback &rarr;
+            </Link>
+          </div>
           {isValidator && pilot.status === 'PILOT_ACTIVE' && allMilestonesApproved && (
             <IndependentValidationForm pilotId={pilot.id} />
           )}

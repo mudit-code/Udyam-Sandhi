@@ -1,0 +1,63 @@
+{
+  "nav.dashboard": "डैशबोर्ड",
+  "nav.challenges": "चैलेंज स्टूडियो",
+  "nav.applications": "आवेदन",
+  "nav.evaluations": "मूल्यांकन",
+  "nav.pilots": "पायलट कार्यक्षेत्र",
+  "nav.records": "ज्ञानकोश",
+  "nav.discovery": "चैलेंज खोजें",
+  "nav.roles": "भूमिकाएं प्रबंधित करें",
+  "nav.activity": "ऑडिट गतिविधि",
+  "nav.tasks": "कार्य",
+
+  "hero.tagline": "स्टार्टअप-अनुकूल सार्वजनिक खरीद",
+  "hero.title": "उद्यम संधि",
+  "hero.subtitle": "सरकारी विभागों और DPIIT-मान्यता प्राप्त स्टार्टअप के लिए GFR-अनुरूप इनोवेशन-टू-प्रोक्योरमेंट इंजन",
+  "hero.cta.dept": "मैं एक सरकारी विभाग हूं",
+  "hero.cta.startup": "मैं एक स्टार्टअप हूं",
+
+  "dashboard.welcome": "स्वागत है",
+  "dashboard.quickactions": "त्वरित कार्य",
+  "dashboard.profile": "सक्रिय प्रोफाइल",
+  "dashboard.context": "संदर्भ बाइंडिंग",
+
+  "common.back": "वापस",
+  "common.save": "परिवर्तन सहेजें",
+  "common.cancel": "रद्द करें",
+  "common.submit": "जमा करें",
+  "common.loading": "लोड हो रहा है...",
+  "common.download": "डाउनलोड",
+  "common.print": "प्रिंट",
+
+  "pilot.milestones": "माइलस्टोन और साक्ष्य",
+  "pilot.validation": "स्वतंत्र सत्यापन",
+  "pilot.scope": "दायरा और डिजाइन",
+
+  "vpr.title": "सत्यापित पायलट रिकॉर्ड",
+  "vpr.metrics": "मेट्रिक्स और परिणाम",
+  "vpr.validation": "सत्यापन सारांश",
+
+  "audit.title": "सिस्टम गतिविधि लेजर",
+  "audit.subtitle": "सभी प्लेटफॉर्म क्रियाओं का अपरिवर्तनीय ऑडिट ट्रेल",
+
+  "compare.title": "स्टार्टअप प्रस्ताव तुलना",
+  "compare.label": "स्टार्टअप प्रस्तावों की तुलना करें",
+
+  "match.title": "AI स्मार्ट शॉर्टलिस्ट",
+  "match.legend.strong": "मजबूत मिलान",
+  "match.legend.good": "अच्छा मिलान",
+
+  "feedback.title": "फील्ड फीडबैक",
+  "feedback.rating": "रेटिंग",
+  "feedback.submit": "फीडबैक जमा करें",
+
+  "citation.title": "सिद्ध समाधान निर्देशिका",
+  "citation.adopt": "उद्धरण द्वारा अपनाएं",
+
+  "dossier.title": "ऑडिट और अनुपालन डोजियर",
+  "dossier.section1": "CVC सर्कुलर 04/04/21 अनुपालन",
+  "dossier.section2": "QCBS मूल्यांकन स्कोरकार्ड",
+  "dossier.section3": "SHA-256 अखंडता रिपोर्ट",
+  "dossier.section4": "माइलस्टोन टाइमलाइन",
+  "dossier.section5": "VPR सारांश"
+}
