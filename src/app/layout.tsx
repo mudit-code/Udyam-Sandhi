@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
-import { getSimulationUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+
+import { PageLoadingProvider } from "@/components/PageLoadingProvider";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -20,20 +20,17 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const currentUser = await getSimulationUser();
-  const allUsers = await prisma.user.findMany({
-    include: { roles: { include: { role: true } } },
-    orderBy: { name: 'asc' }
-  });
 
   return (
     <html lang="en">
       <body
         className={`${poppins.variable} font-sans antialiased min-h-screen flex flex-col`}
       >
-        <main className="flex-grow bg-background">
-          {children}
-        </main>
+        <PageLoadingProvider>
+          <main className="flex-grow bg-background">
+            {children}
+          </main>
+        </PageLoadingProvider>
       </body>
     </html>
   );
