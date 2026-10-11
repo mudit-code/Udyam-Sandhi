@@ -127,7 +127,15 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
         )}
 
         {record.validationVerdict === 'VALIDATED' && (
-          <ProcurementDossierClient record={record} />
+          <div className="pt-4 border-t flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <ProcurementDossierClient record={record} />
+            <Link
+              href={`/records/${resolvedParams.id}/dossier`}
+              className="inline-flex items-center gap-2 bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-900 transition-colors shadow-sm"
+            >
+              Download Full Audit Dossier (PDF)
+            </Link>
+          </div>
         )}
       </div>
     </div>

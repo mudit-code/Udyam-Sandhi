@@ -2,6 +2,8 @@ import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings, UserCog } from "lucide-react";
+import { AiProfileParserWidget } from "@/components/AiProfileParserWidget";
+import { LanguageToggle } from "@/components/LanguageToggle";
 
 export default async function DashboardPage() {
   const user = await getSimulationUser();
@@ -15,6 +17,10 @@ export default async function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
+      {/* Language Toggle — top right */}
+      <div className="flex justify-end">
+        <LanguageToggle />
+      </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[#10334A] rounded-2xl p-6 text-white shadow-lg shadow-[#10334A]/20 border border-[#184561]">
@@ -110,6 +116,13 @@ export default async function DashboardPage() {
         </Link>
 
       </div>
+
+      {/* AI Profile Parser — only for Startup role */}
+      {isStartup && (user.startupId || user.startup?.id) && (
+        <div className="mt-6">
+          <AiProfileParserWidget startupId={user.startupId || user.startup?.id} />
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Poppins } from "next/font/google";
 import "./globals.css";
 
 import { PageLoadingProvider } from "@/components/PageLoadingProvider";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -26,11 +27,13 @@ export default async function RootLayout({
       <body
         className={`${poppins.variable} font-sans antialiased min-h-screen flex flex-col`}
       >
-        <PageLoadingProvider>
-          <main className="flex-grow bg-background">
-            {children}
-          </main>
-        </PageLoadingProvider>
+        <LanguageProvider>
+          <PageLoadingProvider>
+            <main className="flex-grow bg-background">
+              {children}
+            </main>
+          </PageLoadingProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

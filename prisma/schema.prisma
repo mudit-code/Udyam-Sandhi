@@ -27,6 +27,11 @@ model User {
   processedPayments   PaymentRequest[]   @relation("PaymentProcessedBy")
   validatedPilots     ValidationReview[] @relation("ValidatedBy")
   evaluations         EvaluationAssignment[] @relation("EvaluatedBy")
+  // Phase 3 back-relations
+  fieldFeedbacks      FieldFeedback[]    @relation("FeedbackSubmittedBy")
+  cureTicketsOpened   CurePeriodTicket[] @relation("CureOpenedBy")
+  cureTicketsResolved CurePeriodTicket[] @relation("CureResolvedBy")
+  citationAdoptions   CitationAdoption[] @relation("CitationAdoptedBy")
 }
 
 model Role {
@@ -50,6 +55,8 @@ model Department {
   name       String
   users      User[]
   challenges Challenge[]
+  // Phase 3 back-relation
+  citationAdoptions CitationAdoption[]
 }
 
 model Challenge {
@@ -149,6 +156,12 @@ model Startup {
   publicCompanyInfo  String?
   seededFromReal     Boolean  @default(true)
 
+  // AI-parsed profile fields (Feature 1: TRL Parser)
+  trlLevel         Int?
+  trlJustification String?
+  aiParsedDomain   String?
+  pitchDeckText    String?
+
   users        User[]
   applications Application[]
 }
@@ -224,6 +237,8 @@ model Pilot {
   milestones        PilotMilestone[]
   validationReviews ValidationReview[]
   verifiedRecord    VerifiedPilotRecord?
+  // Phase 3 back-relation
+  fieldFeedback     FieldFeedback[]
 }
 
 model PilotMilestone {
@@ -246,6 +261,8 @@ model PilotMilestone {
   submittedBy    User?           @relation("MilestoneSubmittedBy", fields: [submittedById], references: [id])
   approvedBy     User?           @relation("MilestoneApprovedBy", fields: [approvedById], references: [id])
   paymentRequest PaymentRequest?
+  // Phase 3 back-relation
+  curePeriodTicket CurePeriodTicket?
 }
 
 model PaymentRequest {
@@ -292,6 +309,8 @@ model VerifiedPilotRecord {
 
   pilot             Pilot              @relation(fields: [pilotId], references: [id])
   procurementReview ProcurementReview?
+  // Phase 3 back-relation
+  citationAdoptions CitationAdoption[]
 }
 
 model ProcurementReview {
@@ -315,4 +334,58 @@ model AuditEvent {
   oldValue   String?
   newValue   String?
   timestamp  DateTime @default(now())
+}
+
+// ============================================================
+// PHASE 3 MODELS — Added for new features (Feature 3, 6, 7)
+// All existing models above are UNCHANGED.
+// ============================================================
+
+// Feature 6: Field Feedback Telemetry
+model FieldFeedback {
+  id            String   @id @default(cuid())
+  pilotId       String
+  submittedById String?
+  rating        Int      // 1-5
+  category      String   // Usability | Reliability | Speed | Accuracy | Overall
+  notes         String?
+  submittedAt   DateTime @default(now())
+
+  pilot       Pilot @relation(fields: [pilotId], references: [id])
+  submittedBy User? @relation("FeedbackSubmittedBy", fields: [submittedById], references: [id])
+}
+
+// Feature 7: Cure Period / Grievance Hub
+model CurePeriodTicket {
+  id                    String    @id @default(cuid())
+  milestoneId           String    @unique
+  openedById            String
+  rejectionReason       String
+  cureDeadline          DateTime
+  status                String    // OPEN | CURE_SUBMITTED | ACCEPTED | REJECTED_FINAL
+  correctedEvidence     String?
+  correctedEvidenceHash String?
+  resolvedById          String?
+  resolutionNotes       String?
+  resolvedAt            DateTime?
+  createdAt             DateTime  @default(now())
+
+  milestone  PilotMilestone @relation(fields: [milestoneId], references: [id])
+  openedBy   User           @relation("CureOpenedBy", fields: [openedById], references: [id])
+  resolvedBy User?          @relation("CureResolvedBy", fields: [resolvedById], references: [id])
+}
+
+// Feature 3: Citation Adoption
+model CitationAdoption {
+  id                    String   @id @default(cuid())
+  sourceVprId           String
+  adoptingDepartmentId  String
+  adoptingOfficerUserId String
+  justificationNote     String?
+  status                String   // REQUESTED | APPROVED | REJECTED | CLOSED
+  createdAt             DateTime @default(now())
+
+  sourceVpr          VerifiedPilotRecord @relation(fields: [sourceVprId], references: [id])
+  adoptingDepartment Department          @relation(fields: [adoptingDepartmentId], references: [id])
+  adoptingOfficer    User                @relation("CitationAdoptedBy", fields: [adoptingOfficerUserId], references: [id])
 }

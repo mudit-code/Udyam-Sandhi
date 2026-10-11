@@ -1,0 +1,63 @@
+{
+  "nav.dashboard": "डॅशबोर्ड",
+  "nav.challenges": "आव्हान स्टुडिओ",
+  "nav.applications": "अर्ज",
+  "nav.evaluations": "मूल्यमापन",
+  "nav.pilots":": प्रायोगिक कार्यक्षेत्र",
+  "nav.records": "ज्ञानकोश",
+  "nav.discovery": "आव्हान शोधा",
+  "nav.roles": "भूमिका व्यवस्थापन",
+  "nav.activity": "ऑडिट क्रियाकलाप",
+  "nav.tasks": "कार्ये",
+
+  "hero.tagline": "स्टार्टअप-अनुकूल सार्वजनिक खरेदी",
+  "hero.title": "उद्यम संधी",
+  "hero.subtitle": "सरकारी विभाग आणि DPIIT-मान्यताप्राप्त स्टार्टअपसाठी GFR-अनुरूप इनोव्हेशन-टू-प्रोक्युरमेंट इंजिन",
+  "hero.cta.dept": "मी एक सरकारी विभाग आहे",
+  "hero.cta.startup": "मी एक स्टार्टअप आहे",
+
+  "dashboard.welcome": "स्वागत आहे",
+  "dashboard.quickactions": "जलद क्रिया",
+  "dashboard.profile": "सक्रिय प्रोफाइल",
+  "dashboard.context": "संदर्भ बंधन",
+
+  "common.back": "मागे",
+  "common.save": "बदल जतन करा",
+  "common.cancel": "रद्द करा",
+  "common.submit": "सादर करा",
+  "common.loading": "लोड होत आहे...",
+  "common.download": "डाउनलोड",
+  "common.print": "मुद्रण",
+
+  "pilot.milestones": "मैलाचे दगड आणि पुरावे",
+  "pilot.validation": "स्वतंत्र सत्यापन",
+  "pilot.scope": "व्याप्ती आणि रचना",
+
+  "vpr.title": "सत्यापित पायलट रेकॉर्ड",
+  "vpr.metrics": "मेट्रिक्स आणि निकाल",
+  "vpr.validation": "सत्यापन सारांश",
+
+  "audit.title": "सिस्टम क्रियाकलाप लेजर",
+  "audit.subtitle": "सर्व प्लॅटफॉर्म क्रियांचा अपरिवर्तनीय ऑडिट ट्रेल",
+
+  "compare.title": "स्टार्टअप प्रस्ताव तुलना",
+  "compare.label": "स्टार्टअप प्रस्तावांची तुलना करा",
+
+  "match.title": "AI स्मार्ट शॉर्टलिस्ट",
+  "match.legend.strong": "मजबूत जुळणी",
+  "match.legend.good": "चांगली जुळणी",
+
+  "feedback.title": "क्षेत्र अभिप्राय",
+  "feedback.rating": "रेटिंग",
+  "feedback.submit": "अभिप्राय सादर करा",
+
+  "citation.title": "सिद्ध उपाय निर्देशिका",
+  "citation.adopt": "उद्धरणाद्वारे स्वीकारा",
+
+  "dossier.title": "ऑडिट आणि अनुपालन डोसियर",
+  "dossier.section1": "CVC परिपत्रक 04/04/21 अनुपालन",
+  "dossier.section2": "QCBS मूल्यमापन स्कोरकार्ड",
+  "dossier.section3": "SHA-256 अखंडता अहवाल",
+  "dossier.section4": "मैलाचा दगड कालरेखा",
+  "dossier.section5": "VPR सारांश"
+}

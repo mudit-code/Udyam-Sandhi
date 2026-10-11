@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog, ListTodo } from "lucide-react";
+import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog, ListTodo, BarChart2, Globe } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -130,7 +130,10 @@ export function DashboardLayoutClient({
                 <>
                   {/* Dept Admin: Role Governance for CO, PM, PO */}
                   {isDeptAdmin && (
-                    <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
+                    <>
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard/activity" icon={BarChart2} label="Audit Activity" />
+                    </>
                   )}
 
                   {/* Challenge Owner / Other Gov: Challenge Studio (Hidden for Dept Admin) */}
@@ -155,6 +158,7 @@ export function DashboardLayoutClient({
 
               <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilot Workspaces" />
               <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/records" icon={FileBadge} label="Knowledge Base" />
+              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions Directory" />
             </nav>
           </div>
 
