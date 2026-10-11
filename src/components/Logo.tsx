@@ -1,5 +1,4 @@
 import React from 'react';
-import Image from 'next/image';
 
 export function Logo({ withText = false, lightText = false, className = "w-10 h-10" }: { withText?: boolean, lightText?: boolean, className?: string }) {
   return (

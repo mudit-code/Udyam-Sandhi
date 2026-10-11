@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, ArrowRight, ShieldCheck, Cpu, Zap, Activity } from "lucide-react";
+import { Sparkles, Activity } from "lucide-react";
 
 export function GoogleFlowGraphic() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

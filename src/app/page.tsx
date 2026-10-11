@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { HeroUserJourney } from "@/components/HeroUserJourney";
 import { GoogleFlowGraphic } from "@/components/motion/GoogleFlowGraphic";
 import { HeroBackgroundFlow } from "@/components/motion/HeroBackgroundFlow";
 
@@ -188,68 +189,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right Column: Floating UI Graphic (Responsive on mobile) */}
-          <div className="flex-1 relative w-full max-w-md lg:max-w-none min-h-[360px] sm:min-h-[460px] flex items-center justify-center overflow-visible">
-            {/* Background glowing orbs */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-72 sm:h-72 bg-orange-400/20 rounded-full blur-3xl mix-blend-multiply pointer-events-none"></div>
-            <div className="absolute top-1/4 right-1/4 w-52 h-52 sm:w-64 sm:h-64 bg-blue-400/15 rounded-full blur-3xl mix-blend-multiply pointer-events-none"></div>
-            
-            {/* Floating Cards Container */}
-            <div className="relative w-full max-w-[320px] sm:max-w-[420px] h-[340px] sm:h-[420px]">
-              
-              {/* Card 1: Challenge Card (Background) */}
-              <div className="absolute top-0 right-0 w-[85%] bg-white/70 backdrop-blur-lg border border-white p-4 sm:p-5 rounded-2xl shadow-xl transform rotate-2 sm:rotate-3 translate-x-2 -translate-y-2 sm:translate-x-4 sm:-translate-y-4 hover:rotate-0 hover:translate-x-0 transition-all duration-500 cursor-default">
-                <div className="flex items-center gap-3 mb-2 sm:mb-3">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600"><Search size={15} /></div>
-                  <div>
-                    <div className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">NEW CHALLENGE</div>
-                    <div className="text-xs sm:text-sm font-bold text-[#10334A] truncate">Smart City Traffic AI</div>
-                  </div>
-                </div>
-                <div className="w-full h-1.5 sm:h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
-                  <div className="w-2/3 h-full bg-blue-500"></div>
-                </div>
-                <div className="text-[10px] text-slate-500 font-medium">Closes in 4 days</div>
-              </div>
-
-              {/* Main Application Status (Foreground, Center) */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full bg-white border border-slate-100 p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-xl z-20 hover:scale-[1.02] transition-all duration-500 cursor-default">
-                <div className="flex justify-between items-start mb-4 sm:mb-6">
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-bold text-[#10334A] mb-1">Pilot Validation</h3>
-                    <p className="text-[11px] sm:text-xs font-semibold text-emerald-600 bg-emerald-50 inline-flex items-center gap-1 px-2 py-1 rounded-md">
-                      <ShieldCheck size={13} /> Approved for Procurement
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                    <Rocket size={20} className="text-orange-600" />
-                  </div>
-                </div>
-                
-                <div className="space-y-2.5 sm:space-y-4">
-                  <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                      <span className="text-xs sm:text-sm font-bold text-[#10334A]">Technical Audit</span>
-                    </div>
-                    <span className="text-xs font-bold text-slate-500">100%</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                      <span className="text-xs sm:text-sm font-bold text-[#10334A]">Field Pilot Phase</span>
-                    </div>
-                    <span className="text-xs font-bold text-slate-500">Completed</span>
-                  </div>
-                </div>
-                
-                <div className="mt-4 sm:mt-6 pt-3 sm:pt-5 border-t border-slate-100 flex justify-between items-center">
-                  <div className="text-xs sm:text-sm font-bold text-slate-400">Total Value</div>
-                  <div className="text-xl sm:text-2xl font-extrabold text-[#10334A]">₹2.5 Cr</div>
-                </div>
-              </div>
-
-            </div>
+          {/* Right Column: Interactive Animated User Journey Simulator */}
+          <div className="flex-1 relative w-full max-w-xl lg:max-w-none flex items-center justify-center z-20">
+            <HeroUserJourney />
           </div>
         </section>
 
