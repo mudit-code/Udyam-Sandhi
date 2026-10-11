@@ -1,9 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import { MilestoneList } from "./PilotClientComponents";
-import { submitValidation } from "@/app/actions/pilot";
+import { MilestoneList, IndependentValidationForm } from "./PilotClientComponents";
 
 export default async function PilotWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -13,7 +11,7 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
   const pilot = await prisma.pilot.findUnique({
     where: { id: resolvedParams.id },
     include: {
-      challenge: { include: { department: true } },
+      challenge: { include: { department: true, guardrails: true } },
       application: { include: { startup: true } },
       milestones: {
         include: { paymentRequest: true, approvedBy: true, submittedBy: true },
@@ -37,10 +35,6 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8">
-      <Link href="/pilots" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
-        &larr; Back to Pilots
-      </Link>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
         <div className="md:col-span-2 space-y-6 sm:space-y-8">
           <div className="bg-card border rounded-xl p-4 sm:p-6 shadow-sm">
@@ -54,10 +48,22 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
               <div><strong className="block text-muted-foreground">Challenge</strong> {pilot.challenge.title}</div>
               <div><strong className="block text-muted-foreground">Startup</strong> {pilot.application.startup.name}</div>
               <div className="sm:col-span-2"><strong className="block text-muted-foreground">Pilot Scope</strong> {pilot.challenge.pilotScope || 'N/A'}</div>
-              <div><strong className="block text-muted-foreground">Duration</strong> {pilot.challenge.pilotDuration || 'N/A'}</div>
-              <div><strong className="block text-muted-foreground">Success Criteria</strong> {pilot.challenge.pilotSuccessCriteria || 'N/A'}</div>
-              <div><strong className="block text-muted-foreground">Baseline Metric</strong> {pilot.challenge.baselineMetric || 'N/A'}</div>
-              <div><strong className="block text-muted-foreground">Target Metric</strong> {pilot.challenge.targetMetric || 'N/A'}</div>
+              <div><strong className="block text-muted-foreground">Duration</strong> {pilot.challenge.durationDays ? `${pilot.challenge.durationDays} days` : (pilot.challenge.pilotDuration || 'N/A')}</div>
+              <div><strong className="block text-muted-foreground">Measure</strong> {pilot.challenge.measureName || pilot.challenge.pilotSuccessCriteria || 'N/A'}</div>
+              <div><strong className="block text-muted-foreground">Baseline</strong> {pilot.challenge.baselineValue !== null ? `${pilot.challenge.baselineValue} ${pilot.challenge.measureUnit || ''}` : (pilot.challenge.baselineMetric || 'N/A')}</div>
+              <div><strong className="block text-muted-foreground">Target</strong> {pilot.challenge.targetValue !== null ? `${pilot.challenge.targetValue} ${pilot.challenge.measureUnit || ''}` : (pilot.challenge.targetMetric || 'N/A')}</div>
+              {pilot.challenge.guardrails && pilot.challenge.guardrails.length > 0 && (
+                <div className="sm:col-span-2 border-t pt-2">
+                  <strong className="block text-muted-foreground mb-1">Operational Guardrails</strong>
+                  <ul className="list-disc pl-5 space-y-0.5 text-xs text-slate-700">
+                    {pilot.challenge.guardrails.map((g: any) => (
+                      <li key={g.id}>
+                        {g.name}: {g.direction === 'AT_LEAST' ? '≥' : '≤'} {g.value} {g.unit}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <h2 className="text-lg font-semibold mb-3">Milestones & Evidence</h2>
@@ -73,42 +79,7 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
 
         <div className="space-y-6">
           {isValidator && pilot.status === 'PILOT_ACTIVE' && allMilestonesApproved && (
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-purple-900 mb-4">Independent Validation</h2>
-              <p className="text-sm text-purple-800 mb-6">Review the milestones and evidence to validate the pilot outcome.</p>
-              
-              <form action={async (formData) => {
-                "use server";
-                const verdict = formData.get("verdict") as string;
-                const notes = formData.get("notes") as string;
-                const actualMetric = formData.get("actualMetric") as string;
-                await submitValidation(pilot.id, verdict, notes, actualMetric);
-              }} className="space-y-4">
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1">Verdict</label>
-                  <select name="verdict" required className="w-full border rounded p-2 text-sm bg-white">
-                    <option value="">Select verdict...</option>
-                    <option value="VALIDATED">Validated (Success)</option>
-                    <option value="NOT_VALIDATED">Not Validated (Failed/Inconclusive)</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1">Actual Metric Achieved</label>
-                  <input type="text" name="actualMetric" required className="w-full border rounded p-2 text-sm bg-white" placeholder="E.g. 25% reduction" />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">Validation Findings</label>
-                  <textarea name="notes" required className="w-full border rounded p-2 text-sm bg-white h-24" placeholder="Detailed findings..." />
-                </div>
-
-                <button type="submit" className="w-full bg-purple-600 text-white py-2 rounded font-medium hover:bg-purple-700">
-                  Submit Validation
-                </button>
-              </form>
-            </div>
+            <IndependentValidationForm pilotId={pilot.id} />
           )}
 
           <div className="bg-card border rounded-lg p-6 shadow-sm">

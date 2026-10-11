@@ -152,13 +152,72 @@ flowchart TD
 | **Landing Portal** | `/` | **Active** | Brand identity, value proposition showcase, fast entry points for startups and government bodies. |
 | **Auth & Simulation** | `/login`, `/register` | **Active** | Role-based credential authentication + instant persona simulation switcher for hackathon demonstration. |
 | **Mission Control** | `/dashboard` | **Active** | Context-aware overview tailored dynamically to whether the user is Government, Startup, Evaluator, or Auditor. |
-| **Challenge Studio** | `/studio`, `/studio/new` | **Active** | **8-Step Challenge Definition Wizard**: <br>• Problem background & stakeholder mapping<br>• Baseline metric definition<br>• Target metrics & success criteria<br>• Budget ceiling & data sensitivity (Public/Restricted/Confidential)<br>• DPIIT exemption triggers<br>• Evaluation criteria weighting (strict 100% sum)<br>• Staged pilot milestone schedule (strict 100% payment percentage sum)<br>• Approver review & publication workflow |
+| **Challenge Studio** | `/studio`, `/studio/new`, `/studio/[id]` | **Active** | **4-Section Challenge Formulation & Review System**: <br>• Section 1: Problem statement, department binding, sector chips, structured description<br>• Section 2: Rigorous baseline/target metrics, computed change %, operational guardrails (AT_LEAST/AT_MOST)<br>• Section 3: DPIIT startup eligibility, statutory relaxation basis (GFR Rule 173(i) / MSInS 2018), QCBS evaluation weights (Technical/Team/Security/Cost with min 20% cost), scoring rubrics, pilot counts<br>• Section 4: Budget ceiling & per-pilot caps, 15-180 day trial scope, data sensitivity, staged milestones with acceptance tests & payment % (strict 100% sum), IP licensing options, statutory disclaimer<br>• Review Screen & 3-point administrative publish verification with audit logging |
 | **Discovery Portal** | `/discovery`, `/discovery/[id]` | **Active** | Public catalog of published challenges with department badges, budgets, constraints, and direct application CTA. |
 | **Stage A Applications** | `/applications`, `/applications/[id]` | **Active** | Multi-section application form, startup background intake, technical approach submission, DPIIT declarations, re-apply loop for rejected applicants. |
 | **Evaluations Module** | `/evaluations`, `/evaluations/[id]` | **Active** | Blind evaluator assignment, statutory **Conflict of Interest** declaration locking, criteria-by-criteria numerical scoring with evaluator notes. |
 | **Pilot Workspaces** | `/pilots`, `/pilots/[id]` | **Active** | Staged milestones tracker, evidence submission portal, **cryptographic integrity seal generation**, milestone sign-off, and **segregation of duties enforcement** (approver cannot process payment). |
 | **Knowledge Base & Records** | `/records`, `/records/[id]` | **Active** | Immutable **Verified Pilot Records** containing baseline vs. actual metric deltas, validation findings, and procurement route determination (Scale, Extend, or Close). |
 | **Audit Subsystem** | Global / Schema | **Active** | Tamper-evident `AuditEvent` stream recording actor, timestamp, affected model, old value, and new value for every lifecycle transition. |
+
+---
+
+## 🏛️ Challenge Formulation Architecture & Governance
+
+The platform replaces complex multi-step forms with a streamlined, 4-section challenge formulation studio and review screen, strictly governed by shared Zod validation schemas (`ChallengeFormSchema`) and role-based data visibility levels.
+
+### 1. The 4-Section Formulation Architecture
+* **Section 1: What is the Problem?**
+  * `title`: 10–120 characters concise problem statement.
+  * `department`: Bound automatically to creator's department, read-only.
+  * `areaTags`: Multi-select chips (1–3 sectors) selected from DepartmentConfig registry.
+  * `problemDescription`: 200–1500 characters structured operational narrative ("What happens today, who is affected, what goes wrong?") with live character counting.
+* **Section 2: How will we know it is fixed?**
+  * `measureName` & `measureUnit`: Core quantitative KPI with custom other-unit support.
+  * `baselineValue`, `baselineDate` (non-future), and `baselineSource`.
+  * `targetValue`: Required to differ from baseline, displaying live computed `% change required` (or `n/a` if baseline = 0).
+  * `measurementMethod`: 50–400 characters verification methodology.
+  * `guardrails`: 1–3 operational boundary constraints (`AT_LEAST` / `AT_MOST`), ensuring targets are not met by cutting corners (e.g. street coverage $\ge$ 100%).
+* **Section 3: Who can apply and how will we choose?**
+  * `eligibilityLabel`: Fixed standard `"DPIIT-recognised startups"`.
+  * `relaxationDecision` & `ruleBasis`: Radio selection (`APPLY` / `DO_NOT_APPLY`) mapped to statutory options (`GFR Rule 173(i) (central)`, `Maharashtra State Innovative Startup Policy 2018`, or custom rules).
+  * `relaxationReason`: 20–300 characters mandatory justification.
+  * Application timeline: UTC persistence, IST (`Asia/Kolkata`) display. Default 21-day window; shorter windows require `closeShortReason`.
+  * QCBS Evaluation Weights: Four criteria (`weightTechnical`, `weightTeam`, `weightSecurity`, `weightCost`) totaling exactly 100%, each $\ge$ 5%, with Cost $\ge$ 20% (DepartmentConfig `minCostWeight`). No criteria may penalize lack of prior turnover or past deployments.
+  * Scoring rubrics: Pre-filled transparent evaluation guides for applicants and evaluators.
+  * `pilotsToSelect` (1–5) and `proposalsToEvaluate` ($\le$ 20, default $4 \times$ pilots).
+* **Section 4: What will the trial look like?**
+  * `budgetCeiling` & `maxPerPilot`: Live validation ($pilots \times maxPerPilot \le budgetCeiling$) with Indian numbering system grouping (`Rs 18,00,000`).
+  * `durationDays`: 15–180 days (default 90).
+  * `pilotScope` & optional `areaMatchingNote` (mandatory when pilots > 1).
+  * `dataSensitivity`: Public label with optional restricted description; no actual datasets exposed.
+  * `milestones`: 2–5 structured stages with acceptance tests, deliverables, increasing `dueDayOffset`, and payment percentages totaling exactly 100%.
+  * `ipOption`: Clear IP allocation terms (`OPTION_A`, `OPTION_B`, or `CUSTOM` with legal review badge).
+  * Statutory Acknowledgement: Mandatory checkbox with exact non-guarantee wording.
+
+### 2. Information Visibility Matrix (P / R / A)
+| Visibility Level | Audience | Visible Challenge Fields | Hidden / Restricted Fields |
+| :--- | :--- | :--- | :--- |
+| **P (Public)** | Anonymous visitors & all logged-in users | Title, Department, Area Tags, Description, Measure KPI, Baseline/Target, Computed Change %, Measurement Method, Guardrails, Eligibility Label, Rule Basis, Open/Close Timelines, Evaluation Weights & Guides, Budget Ceiling, Pilot Caps, Duration, Scope, Milestones with Acceptance Tests, IP Option. | `baselineSource`, `dataSharedDescription`, `relaxationReason`. |
+| **R (Logged-in)** | Authenticated Startups & Evaluators | All Public fields + `baselineSource` and `dataSharedDescription`. | `relaxationReason` (confidential internal administrative basis). |
+| **A (Authority)** | Challenge Owner, Department Admin / Approver, Auditor | Full challenge brief including `relaxationReason`, return remarks history, and statutory confirmation audit trail. | None (full administrative visibility). |
+
+### 3. Review, Approval & Audit Lifecycle
+```
+[DRAFT] --(Submit with Zod validation)--> [UNDER_REVIEW]
+                                               |
+         +-------------------------------------+-------------------------------------+
+         | (Return with mandatory remark)                                            | (Publish with 3 check confirmations)
+         v                                                                           v
+      [DRAFT]                                                                   [PUBLISHED]
+ (Owner edits & addresses remarks)                                      (Immutable / Read-only)
+```
+* **Return Remark**: Requires written department feedback; displays prominently to the Challenge Owner upon draft re-opening.
+* **3-Point Administrative Publish Confirmations**: Approver must confirm:
+  1. *"I have reviewed the relaxation decision and its rule basis"*
+  2. *"I have confirmed the evaluation method is permitted under our procurement rules"*
+  3. *"Budget is available within my delegated authority"*
+* **AuditEvent Logging**: Create, update, submit, return, and publish actions log the actor, timestamp, and old/new state.
 
 ---
 
@@ -219,7 +278,7 @@ flowchart TD
     subgraph PresentationTier ["1. Presentation & Client Layer (React 19 & Tailwind CSS v4)"]
         direction TB
         UI_PUBLIC["Public Portals\n(Landing Page, Discovery Feed, Auth)"]:::client
-        UI_GOV["Government Studio & Cockpit\n(8-Step Challenge Wizard, Review Queue)"]:::client
+        UI_GOV["Government Studio & Cockpit\n(4-Section Challenge Studio, Review & Approval Queue)"]:::client
         UI_STARTUP["Startup Portal\n(Stage A Applications, Pilot Sandbox Workspace)"]:::client
         UI_EVAL["Evaluator & Validator Workspace\n(Conflict Locking, Rubric Scoring, Field Verification)"]:::client
         UI_SHARED["Client Components & Layout Engine\n(DashboardLayoutClient, Persona Switcher, Lucide Icons)"]:::client
@@ -238,7 +297,7 @@ flowchart TD
     subgraph ActionTier ["3. Orchestration & Server Actions Layer ('use server')"]
         direction TB
         ACT_AUTH["auth.ts\n(Credential Verification, Session Lifecycle, Persona Emulation)"]:::action
-        ACT_CHALLENGE["challenge.ts\n(8-Step Definition Wizard, Baseline/Target Metrics, Approval FSM)"]:::action
+        ACT_CHALLENGE["challenge.ts\n(4-Section Formulation, Zod Validation, Approval FSM, Audit Logging)"]:::action
         ACT_APP["application.ts\n(Stage A Proposals, Re-submission Loops, DPIIT Screening)"]:::action
         ACT_EVAL["evaluation.ts\n(Blind Evaluator Allocation, Conflict Clearance, Weighted Scoring)"]:::action
         ACT_PILOT["pilot.ts\n(Milestone Management, Evidence Submissions, Payout Approvals, Validation)"]:::action
@@ -488,14 +547,191 @@ The platform comes pre-configured with realistic personas across leading municip
 
 | Role Name | Demo Email | Typical Responsibilities |
 | :--- | :--- | :--- |
-| **Department Admin** | `admin@gov.in` | Department-wide oversight, evaluator assignment, financial payout processing. |
-| **Challenge Owner** | `owner@gov.in` | Authors problem statement, reviews technical milestone submissions. |
-| **Pilot Manager** | `pilot@gov.in` | Day-to-day oversight of active sandbox operations and deliverables. |
-| **Procurement Officer** | `procurement@gov.in` | Evaluates verified records to determine procurement routes and scaling tenders. |
-| **Startup** | `startup@example.com` | Applies to challenges, executes pilots, uploads milestone evidence, receives payments. |
+| **Department Admin** | `admin@gov.in` | Department governance, task assignment to Challenge Owners, statutory approval & challenge publication, and post-pilot transition. *(Strictly locked out of viewing individual startup submissions, scoring, evaluator assignment, and eligibility checklists).* |
+| **Challenge Owner** | `owner@gov.in` | Authors problem statement, reviews eligibility, manages challenge application window & longlists, declares conflicts of interest, scores proposals, and monitors pilot milestones. |
+| **Pilot Manager** | `pilot@gov.in` | Day-to-day oversight of active sandbox operations, milestone verification, and integrity seals. |
+| **Procurement Officer** | `procurement@gov.in` | Evaluates verified records to determine procurement routes, processes milestone payments, and drafts scaling tender specifications. |
+| **Startup** | `startup@example.com` | Explores challenges, drafts and submits Stage 1 applications, uploads DPIIT certificates, executes pilots, and uploads milestone evidence. |
 | **Independent Validator** | Role assigned in UI | Conducts field evaluations, verifies target metrics, signs off on record creation. |
 
 > **Default Seed Password**: For demo and evaluation convenience, pre-seeded accounts allow instant sign-in. You can also register a brand new startup directly from `/register`.
+
+---
+
+## 🏆 Final Delivery: Stage 1 Implementation, Department Admin Lockdown, & Demo Engine
+
+All objectives have been implemented, tested, and validated with **zero TypeScript errors** and **100% test coverage across all 33 demo generator variants**.
+
+---
+
+### 1. Audit Table & Field Mapping
+
+| New Specification Field / Status | Database Model / Column | Mapping Strategy | Rationale & Handling |
+| :--- | :--- | :--- | :--- |
+| `startWithinDays` | `Application.startWithinDays` (`Int?`) | New column added | Stores integer days (7–120) until startup deployment readiness. |
+| `needsFromDepartment` | `Application.needsFromDepartment` (`String[]`) | New column added | Stores selected statutory options (e.g. "Data access", "Staff time"). |
+| `dpiitCertificatePath` | `Application.dpiitCertificatePath` (`String?`) | New column added | Stores uploaded DPIIT certificate filename / path on local disk. |
+| `attachmentPaths` | `Application.attachmentPaths` (`String[]`) | New column added | Stores array of up to 4 optional technical attachment filenames. |
+| `recognitionChecked` | `Application.recognitionChecked` (`Boolean`) | New column added | Verification check by Challenge Owner during eligibility review. |
+| `areaFitConfirmed` | `Application.areaFitConfirmed` (`Boolean`) | New column added | Verification check of startup domain sector overlap. |
+| `eligibilityReasonCodes` | `Application.eligibilityReasonCodes` (`String[]`) | New column added | Specific codes for deficiency (`DOCUMENT_UNCLEAR_OR_WRONG`, etc.). |
+| `eligibilityRemark` | `Application.eligibilityRemark` (`String?`) | New column added | Written remarks from Challenge Owner explaining the verdict. |
+| `approachFitRating` | `Application.approachFitRating` (`Int?`) | New column added | Whole number rating (1–5) required for `ELIGIBLE` status. |
+| `longlistRank` | `Application.longlistRank` (`Int?`) | New column added | Ordinal position ($1 \dots N$) assigned during longlist cutoff. |
+| `firstSubmittedAt` | `Application.firstSubmittedAt` (`DateTime?`) | New column added | Preserves initial submission timestamp across revisions for tie-breaking. |
+| `reviewedById` / `reviewedAt` | `Application.reviewedById`, `.reviewedAt` | New columns added | Audit track for Challenge Owner review timestamp and identity. |
+| `isDemo` | `Application.isDemo` (`Boolean`) | New column added | Flags synthetic seed applications for cleanup via Reset Demo Data. |
+| `SUBMITTED` | `Application.status = "APPLICATION_SUBMITTED"` | Reused | Maps to existing submitted status enum. |
+| `NEEDS_CORRECTION` | `Application.status = "NEEDS_CORRECTION"` | New status | Allows startup to edit and re-submit while window is open. |
+| `NOT_ELIGIBLE` | `Application.status = "INELIGIBLE"` | Reused | Retained existing database identifier `INELIGIBLE`. |
+| `ELIGIBLE` | `Application.status = "ELIGIBLE"` | Reused | Pre-qualified candidate awaiting longlist cutoff. |
+| `LONGLISTED` | `Application.status = "LONGLISTED"` | New status | Top $N$ candidates advancing to `/evaluations`. |
+| `NOT_ADVANCED` | `Application.status = "NOT_ADVANCED"` | New status | Eligible candidates cut off below position $N$. |
+
+---
+
+### 2. Files Changed & Architectural Implementation
+
+#### Schema & Database Migration
+- [prisma/schema.prisma](file:///c:/Users/desktop/Downloads/SIH2026/prisma/schema.prisma): Added Stage 1 fields and demo tracking to `Application` model. Applied directly to PostgreSQL via `npx prisma db push` and generated client via `npx prisma generate`.
+- [src/lib/prisma.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/lib/prisma.ts): Hardened client singleton with version-based cache invalidation to prevent stale in-memory schemas during development.
+- `.env`: Verified `DATABASE_URL` and added `NEXT_PUBLIC_DEMO_MODE="true"`.
+- `.gitignore`: Added `/uploads` to ignore persisted disk files.
+
+#### Validation & Secure Attachments
+- [src/lib/validations/application.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/lib/validations/application.ts): Created `Stage1ApplicationSchema` with character minimums, integer range checks, and department needs array validation.
+- [src/app/api/applications/upload/route.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/app/api/applications/upload/route.ts): Multipart upload endpoint saving files to `uploads/applications/` (max 10MB, verifies PDF/DOCX/PNG/ZIP MIME types).
+- [src/app/api/applications/[id]/attachments/[filename]/route.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/app/api/applications/[id]/attachments/[filename]/route.ts): Secure authenticated streaming route. Strictly restricts file downloads to the applicant startup or the challenge owner (returns HTTP 403 Forbidden to Department Admin).
+
+#### Demo Engine & Pure Deterministic Generators
+- [src/lib/demo/demoFill.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/lib/demo/demoFill.ts): 11 generator functions, each with 3 deterministic, cycling GovTech variants (covering waste routing, water loss reduction, and hospital OPD waiting times).
+- [src/components/demo/DemoFillButton.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/demo/DemoFillButton.tsx): Reusable component that cycles variants without submitting. Renders only when `NEXT_PUBLIC_DEMO_MODE` is active.
+- [scripts/test-demo-generators.ts](file:///c:/Users/desktop/Downloads/SIH2026/scripts/test-demo-generators.ts): Automated unit test suite asserting 100% schema validity across all 33 variants.
+
+#### Server Actions
+- [src/app/actions/application.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/app/actions/application.ts):
+  - `createAndSubmitApplicationService`: Shared submission pipeline.
+  - `saveApplication` & `submitApplication`: Validates Stage 1 fields, preserves `firstSubmittedAt`, logs `APPLICATION_RESUBMITTED` audit events.
+  - `reviewEligibility`: Strictly rejects `DEPARTMENT_ADMIN`, permits only `CHALLENGE_OWNER`, handles `NEEDS_CORRECTION` vs `INELIGIBLE`, mandates 1–5 rating for `ELIGIBLE`.
+  - `confirmLonglistAction`: Strictly rejects `DEPARTMENT_ADMIN`, requires closed window and 0 pending reviews, converts uncorrected submissions to `INELIGIBLE`, and ranks top $N$ as `LONGLISTED`.
+- [src/app/actions/evaluation.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/app/actions/evaluation.ts):
+  - Strictly rejects `DEPARTMENT_ADMIN` on `assignEvaluator`, `submitEvaluation`, and `shortlistApplication`.
+  - Validates integer scores 0–100 and note lengths $\ge 20$ characters.
+- [src/app/actions/demo.ts](file:///c:/Users/desktop/Downloads/SIH2026/src/app/actions/demo.ts):
+  - `getChallengeManageDataAction`: Returns aggregate counts, IST dates, and last 20 audit events.
+  - `generateDemoApplicationsAction`: Seeds 16 mock applications (13 eligible + 3 ineligible).
+  - `closeApplicationWindowAction`: Sets `applicationsCloseAt` to now.
+  - `resetDemoDataAction`: Purges demo applications and mock startups.
+
+#### UI & Governance Views
+- [src/components/dashboard/DashboardLayoutClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/dashboard/DashboardLayoutClient.tsx): Applications and Evaluations navigation links hidden for `DEPARTMENT_ADMIN`.
+- [src/app/(dashboard)/dashboard/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/dashboard/page.tsx): "Evaluate Startups" quick action hidden for `DEPARTMENT_ADMIN`.
+- [src/components/ChallengeManageModal.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/ChallengeManageModal.tsx): Challenge management dialog with aggregate progress counters, IST dates, audit trail, and 3 simulation buttons.
+- [src/app/(dashboard)/roles/co/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/roles/co/page.tsx): Attached `ChallengeManageModal` to the "Manage" button on published challenges.
+- [src/app/(dashboard)/applications/[id]/edit/ApplicationForm.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/[id]/edit/ApplicationForm.tsx): Fixed header/footer layout, top "Challenge at a glance" card with fixed tie-breaker sentence, structured readiness, upload slots, `NEEDS_CORRECTION` banner, and header `DemoFillButton`.
+- [src/app/(dashboard)/applications/[id]/ReviewChecklistClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/[id]/ReviewChecklistClient.tsx): Checklist, format check, conflict gate, 1–5 rating, reason codes, and `DemoFillButton`.
+- [src/app/(dashboard)/applications/[id]/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/[id]/page.tsx): Dossier screen. Strictly rejects `DEPARTMENT_ADMIN` (redirects to `/dashboard`), supports real download streaming and synthetic previews for demo files.
+- [src/app/(dashboard)/applications/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/page.tsx) & [ApplicationsClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/ApplicationsClient.tsx): Tabbed application inbox with live counts, longlist cut-off trigger, and startup status messages.
+- [src/app/(dashboard)/evaluations/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/evaluations/page.tsx): Strictly rejects `DEPARTMENT_ADMIN`, displays only `LONGLISTED` applications.
+- [src/app/(dashboard)/evaluations/[id]/EvaluationForm.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/evaluations/[id]/EvaluationForm.tsx): Sticky dossier panel, scoring guides, read-only cost note, conflict gate, 0–100 integer scores, and `DemoFillButton`.
+- [src/components/ChallengeWizard.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/ChallengeWizard.tsx): Sections 1, 2, 3, 4 and header integrated with `DemoFillButton`.
+- [src/components/ReviewActions.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/ReviewActions.tsx): Return modal integrated with `DemoFillButton`.
+- [src/app/(dashboard)/pilots/[id]/PilotClientComponents.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/pilots/[id]/PilotClientComponents.tsx): Milestone evidence submission and independent validation form integrated with `DemoFillButton`.
+- [src/app/(dashboard)/records/[id]/ProcurementReviewFormClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/records/[id]/ProcurementReviewFormClient.tsx): Transition review form integrated with `DemoFillButton`.
+- [src/app/register/RegisterClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/register/RegisterClient.tsx): Registration form integrated with `DemoFillButton`.
+
+---
+
+### 3. Role-Guard Table (Segregation of Duties)
+
+| Surface / Action | Route / Server Action | Department Admin (`admin@gov.in`) | Challenge Owner (`owner@gov.in`) | Evaluator | Startup (`startup@example.com`) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Applications Nav & Tab** | UI Sidebar / Header | 🚫 Hidden | ✅ Visible | ❌ Hidden | ✅ Visible |
+| **Evaluations Nav & Tab** | UI Sidebar / Header | 🚫 Hidden | ✅ Visible | ✅ Visible | ❌ Hidden |
+| **Applications List Page** | `/applications` | 🚫 Redirects to `/dashboard` | ✅ Full List & Cutoff | ❌ Not Allowed | ✅ Own Applications |
+| **Application Detail Dossier** | `/applications/[id]` | 🚫 Redirects to `/dashboard` | ✅ Full Review Dossier | ✅ (Assigned) | ✅ Own Dossier |
+| **Attachment File Access** | `/api/applications/[id]/attachments/[f]` | 🚫 **403 Forbidden** | ✅ Authorized Stream | ✅ Authorized | ✅ Own Attachments |
+| **Eligibility Review** | `reviewEligibility` Action | 🚫 **Throws "Forbidden"** | ✅ Authorized | ❌ Forbidden | ❌ Forbidden |
+| **Longlist Cutoff** | `confirmLonglistAction` Action | 🚫 **Throws "Forbidden"** | ✅ Authorized | ❌ Forbidden | ❌ Forbidden |
+| **Evaluator Assignment** | `assignEvaluator` Action | 🚫 **Throws "Forbidden"** | ✅ Authorized | ❌ Forbidden | ❌ Forbidden |
+| **Evaluations Portal Page** | `/evaluations` | 🚫 Redirects to `/dashboard` | ✅ Longlisted Apps | ✅ Assigned Apps | ❌ Forbidden |
+| **Submit Evaluation Scores** | `submitEvaluation` Action | 🚫 **Throws "Forbidden"** | ✅ (Assigned) | ✅ Authorized | ❌ Forbidden |
+| **Challenge Manage Modal** | `/roles/co` ("Manage" button) | ❌ Not Available | ✅ Full Dialog | ❌ Not Available | ❌ Not Available |
+| **Demo Actions (Seed/Close/Reset)** | `demo.ts` Actions | 🚫 Throws if demo off | ✅ Authorized | ❌ Not Available | ❌ Not Available |
+
+---
+
+### 4. Demo-Fill Coverage Table
+
+All 11 forms with 4 or more inputs cycle through 3 deterministic variants:
+
+| # | Form Surface | Location | Variant 1 | Variant 2 | Variant 3 | Auto-Submit? |
+| :-: | :--- | :--- | :--- | :--- | :--- | :---: |
+| **1** | Challenge Wizard (Sec 1–4) | [ChallengeWizard.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/ChallengeWizard.tsx) | Ward Waste Route (BMC) | Water Distribution Leakage (PMC) | Hospital OPD Wait Times (MSInS) | ❌ No (State only) |
+| **2** | Task Assignment Modal | [roles/co/page.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/roles/co/page.tsx) | Smart Traffic Flow Opt. | Automated Water Quality Mon. | Slum Sanitation Asset Mon. | ❌ No (State only) |
+| **3** | Stage 1 Application Form | [ApplicationForm.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/[id]/edit/ApplicationForm.tsx) | Strong (Edge IoT architecture) | Average (Cloud microservices) | Weak (Generic web app portal) | ❌ No (State only) |
+| **4** | Eligibility Review Checklist | [ReviewChecklistClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/applications/[id]/ReviewChecklistClient.tsx) | Eligible (5★ rating) | Needs Correction (Unclear QR) | Not Eligible (Sector mismatch) | ❌ No (State only) |
+| **5** | Evaluation Form | [EvaluationForm.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/evaluations/[id]/EvaluationForm.tsx) | Strong (Scores: 88, 85, 90) | Average (Scores: 72, 70, 75) | Weak (Scores: 58, 62, 60) | ❌ No (State only) |
+| **6** | Milestone Evidence | [PilotClientComponents.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/pilots/[id]/PilotClientComponents.tsx) | M1: 40/40 IoT sensors live | M2: Dynamic truck dispatch | M3: 30-day verified 2.45h audit | ❌ No (State only) |
+| **7** | Milestone Review | [PilotClientComponents.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/pilots/[id]/PilotClientComponents.tsx) | Approved (Telemetry valid) | Rejected (7-day cure period) | Approved (Final seal generated) | ❌ No (State only) |
+| **8** | Independent Validation | [PilotClientComponents.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/pilots/[id]/PilotClientComponents.tsx) | Validated (2.42h achieved) | Validated (2.48h stress tested) | Not Validated (3.15h failed) | ❌ No (State only) |
+| **9** | Procurement Outcome | [ProcurementReviewFormClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/(dashboard)/records/[id]/ProcurementReviewFormClient.tsx) | Scale (GeM Custom Bid 149) | Extend (Monsoon stress trial) | Open Tender (MahaTenders QCBS) | ❌ No (State only) |
+| **10** | Startup Registration | [RegisterClient.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/app/register/RegisterClient.tsx) | CivicTerra Innovations | JalRakshak IoT Solutions | SwachhPath Analytics | ❌ No (State only) |
+| **11** | Return Challenge with Remarks | [ReviewActions.tsx](file:///c:/Users/desktop/Downloads/SIH2026/src/components/ReviewActions.tsx) | Refine measurement tools | Cite municipal baseline report | Adjust QCBS cost weight to 20% | ❌ No (State only) |
+
+---
+
+### 5. Walkthrough by Persona
+
+#### Persona A: Startup (`startup@example.com`)
+1. **Discovery & Application**: Browse to `/discovery`, select a published challenge, and click **Apply (Stage 1)**.
+2. **Drafting with Demo Fill**: Use the **Demo fill** button in the header. Notice that clicking it cycles through Strong, Average, and Weak technical proposals, updating the approach, team experience, start readiness timeline (e.g. 14 days), departmental requirements, and certificates.
+3. **Submission**: Review declarations and submit. The application is marked `APPLICATION_SUBMITTED`.
+4. **Correction Alert (if applicable)**: If returned for `NEEDS_CORRECTION`, an amber banner displays the Challenge Owner's remarks and reason codes with an **"Edit & Resubmit Application"** button (active while the window is open).
+
+#### Persona B: Challenge Owner (`owner@gov.in`)
+1. **Challenge Management**: Visit `/roles/co`. On any published challenge, click **Manage**.
+2. **Simulation Tools**: The Challenge Governance Modal displays aggregate counts (applications, eligible, longlist size $N$). Click **Generate 16 demo applications** to seed submissions across strong, average, and ineligible profiles.
+3. **Screening**: Navigate to `/applications`. Review each candidate using the structured checklist (DPIIT format check, sector overlap, conflict declaration, 1–5 Approach Fit Rating, or reason codes).
+4. **Window Closure & Longlist Cutoff**: In the Manage modal, click **Close application window now**. On `/applications`, click **Confirm Longlist Cutoff**. The top $N$ candidates are ranked and marked `LONGLISTED`, while the remainder become `NOT_ADVANCED`.
+5. **Evaluation**: Navigate to `/evaluations`. Only `LONGLISTED` candidates appear. Open an evaluation to inspect the sticky dossier on the left and scoring rubric on the right. Cycle scores using **Demo fill** and submit.
+
+#### Persona C: Department Admin (`admin@gov.in`)
+1. **Dashboard & Navigation Lockdown**: Observe that the Applications and Evaluations tabs are hidden from both the desktop sidebar and mobile navigation. The "Evaluate Startups" dashboard quick action is removed.
+2. **Direct URL Protection**: Attempting to navigate directly to `/applications`, `/applications/[id]`, `/evaluations`, or `/evaluations/[id]` immediately redirects to `/dashboard`.
+3. **Server Action & API Lock**: Attempting to call `reviewEligibility`, `confirmLonglistAction`, `assignEvaluator`, or download attachments returns an unauthorized error or HTTP 403 Forbidden.
+4. **Legitimate Governance Role**: Assign tasks to Challenge Owners, review draft problem statements in Studio, confirm statutory attestations, and approve challenges for live publication.
+
+---
+
+### 6. Boundary Adherence & Scope Preservations
+
+As explicitly mandated in the prompt instructions:
+- ✅ **Stage 2 Proposal Form**: NOT built.
+- ✅ **Bid Field**: NOT built.
+- ✅ **Ranking of Stage 2 Scores**: NOT built.
+- ✅ **Pilot-Spend Approval**: NOT built.
+- ✅ **Pilot Agreement Form**: NOT built.
+- ✅ **Pre-existing Conflict Declarations**: Preserved across all forms.
+- ✅ **Stale Role Names in Other Modules**: Unrelated legacy modules were not modified.
+- ✅ **Deterministic Pure Functions**: All demo generators are pure, reproducible, and fully covered by unit tests.
+
+---
+
+### 7. Platform Color Governance System
+
+To prevent visual noise and ensure state changes are immediately understood, colors are governed by strict semantic rules:
+- **Red (Danger & Destructive Decisions Only)**:
+  - `Reset Demo Data` button in Challenge Manage Modal (`bg-red-600 hover:bg-red-700 text-white`).
+  - `Not Eligible` verdict, disqualification indicators, and metric boxes (`bg-red-50/70 border-red-200 text-red-900`).
+  - `Declare Conflict` selection and error alerts.
+- **Green (Only When Needed for Success / Positive States)**:
+  - `Eligible` verdict and metric boxes (`bg-emerald-50/70 border-emerald-200 text-emerald-900`).
+  - `Confirmed & Locked` governance badges and `Evaluation Submitted` confirmation.
+- **Platform Color Palette**:
+  - Deep Navy `#10334A`: Main actions, headers, longlist confirm buttons, and navigation emphasis.
+  - Warm Brand Orange (`orange-600`, `orange-50`, `border-orange-200`): Demo Fill buttons, active indicators, and secondary badges.
+  - Soft Neutrals (`#F6F5F2`, `#FBF9F5`, `slate-100`, `slate-200`): Surfaces, cards, and metadata tags.
 
 ---
 
@@ -510,6 +746,7 @@ The platform comes pre-configured with realistic personas across leading municip
 Create or verify `.env` in the project root:
 ```env
 DATABASE_URL="postgresql://postgres:password@localhost:5432/udyamsandhi?schema=public"
+NEXT_PUBLIC_DEMO_MODE="true"
 ```
 
 ### 3. Start Database Container
@@ -518,42 +755,28 @@ docker compose up -d
 ```
 
 ### 4. Database Setup & Seeding
-Push the Prisma schema to the database and populate seed data:
+Push the Prisma schema to PostgreSQL and seed initial accounts:
 ```bash
-# Push the schema to PostgreSQL
+# Push schema updates
 npx prisma db push
 
-# Seed the database with departments, roles, and test users
+# Seed departments, roles, and test users
 npx prisma db seed
 ```
 
-### 5. Run Development Server
+### 5. Automated Tests & Type Checking
+```bash
+# Run 100% automated demo generator unit tests (33 variants)
+npx tsx scripts/test-demo-generators.ts
+
+# Run static type verification across entire application
+npx tsc --noEmit
+```
+
+### 6. Run Development Server
 ```bash
 npm run dev
 ```
 
 Visit **[http://localhost:3000](http://localhost:3000)** in your browser.
 
----
-
-## 🔄 Recommended Demo Flow for Evaluators
-
-1. **Step 1: Explore Landing Page (`/`)**: Review the problem framing, live metrics showcase, and public portal overview.
-2. **Step 2: Sign In as Challenge Owner (`owner@gov.in`)**:
-   - Navigate to `/studio/new`.
-   - Complete the **8-step wizard**: formulate an urban mobility or water monitoring problem statement, set evaluation weights (totaling 100%), define staged milestones, and submit.
-3. **Step 3: Publish Challenge**:
-   - Log in as **Department Admin / Approver** (`admin@gov.in`), review the submitted draft, confirm DPIIT exemptions, and click **Publish**.
-4. **Step 4: Startup Discovery & Application**:
-   - Log in as **Startup** (`startup@example.com`), browse `/discovery`, view the published challenge, and submit a **Stage A Application**.
-5. **Step 5: Eligibility & Scoring**:
-   - As **Department Admin**, mark the application as `ELIGIBLE` and assign an evaluator.
-   - As Evaluator, confirm non-conflict and score the criteria at `/evaluations`.
-   - As Approver, click **Shortlist for Pilot** (instantiates `/pilots/[id]` and inherits milestones).
-6. **Step 6: Milestone Evidence & Payout Execution**:
-   - As Startup, submit milestone evidence.
-   - As Challenge Owner, review evidence and approve (seals generated).
-   - As Department Admin, verify SoD enforcement and execute payment disbursal (`PAID`).
-7. **Step 7: Validation & Procurement Transition**:
-   - As Validator, log validation findings and certify baseline vs. actual metric achievement.
-   - Access `/records/[id]` to review the generated **Verified Pilot Record** and sign off on direct procurement transition.

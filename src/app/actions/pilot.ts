@@ -142,7 +142,7 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
   const pilot = await prisma.pilot.findUnique({
     where: { id: pilotId },
     include: { 
-      challenge: { include: { department: true } }, 
+      challenge: { include: { department: true, guardrails: true } }, 
       application: { include: { startup: true } },
       milestones: true
     }
@@ -171,6 +171,18 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
     });
 
     if (verdict === 'VALIDATED') {
+      const guardrailSummary = pilot.challenge.guardrails && pilot.challenge.guardrails.length > 0
+        ? pilot.challenge.guardrails.map((g: any) => `${g.name}: ${g.direction === 'AT_LEAST' ? '≥' : '≤'} ${g.value} ${g.unit}`).join("; ")
+        : null;
+
+      const baselineDisplay = pilot.challenge.baselineValue !== null && pilot.challenge.baselineValue !== undefined
+        ? `${pilot.challenge.baselineValue} ${pilot.challenge.measureUnit || ''} (${pilot.challenge.measureName || 'Baseline'})`
+        : pilot.challenge.baselineMetric;
+
+      const targetDisplay = pilot.challenge.targetValue !== null && pilot.challenge.targetValue !== undefined
+        ? `${pilot.challenge.targetValue} ${pilot.challenge.measureUnit || ''} (${pilot.challenge.measureName || 'Target'})`
+        : pilot.challenge.targetMetric;
+
       await tx.verifiedPilotRecord.create({
         data: {
           pilotId,
@@ -179,8 +191,9 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
           departmentName: pilot.challenge.department?.name || 'Department',
           startupName: pilot.application.startup.name,
           pilotScope: pilot.challenge.pilotScope || 'N/A',
-          baselineMetric: pilot.challenge.baselineMetric,
-          targetMetric: pilot.challenge.targetMetric,
+          baselineMetric: baselineDisplay || 'N/A',
+          targetMetric: targetDisplay || 'N/A',
+          guardrails: guardrailSummary,
           actualMetric,
           validationVerdict: verdict,
           validationFindings: notes

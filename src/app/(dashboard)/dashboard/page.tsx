@@ -1,7 +1,15 @@
 import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings, UserCog } from "lucide-react";
+import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, UserCog, ListTodo } from "lucide-react";
+
+const ROLE_NAMES: Record<string, string> = {
+  DEPARTMENT_ADMIN: "Department Admin",
+  CHALLENGE_OWNER: "Challenge Owner (CO)",
+  PILOT_MANAGER: "Pilot Manager (PM)",
+  PROCUREMENT_OFFICER: "Procurement Officer (PO)",
+  STARTUP: "Startup Admin"
+};
 
 export default async function DashboardPage() {
   const user = await getSimulationUser();
@@ -18,10 +26,7 @@ export default async function DashboardPage() {
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[#10334A] rounded-2xl p-6 text-white shadow-lg shadow-[#10334A]/20 border border-[#184561]">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-medium text-slate-300">Active Profile</h3>
-            <Settings size={20} className="text-slate-400 opacity-50" />
-          </div>
+          <h3 className="font-medium text-slate-300 mb-4">Active Profile</h3>
           <p className="text-2xl font-bold mb-1">{user.name}</p>
           <p className="text-slate-400 text-sm">{user.email}</p>
         </div>
@@ -31,7 +36,7 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap gap-3">
             {user.roles.map((r: any) => (
               <span key={r.roleId} className="px-3 py-1 bg-slate-100 text-[#405C66] text-sm rounded-lg font-bold border border-slate-200 shadow-sm">
-                {r.role.name.replace(/_/g, ' ')}
+                {ROLE_NAMES[r.role.name] || r.role.name.replace(/_/g, ' ')}
               </span>
             ))}
             {user.department && (
@@ -57,8 +62,19 @@ export default async function DashboardPage() {
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <UserCog size={24} />
             </div>
-            <h3 className="font-bold text-[#10334A] mb-2">Manage Roles (CO, PM, PO)</h3>
+            <h3 className="font-bold text-[#10334A] mb-2">Manage Roles</h3>
             <p className="text-sm text-slate-500 flex-1">Oversee and assign departmental roles for Challenge Owners, Pilot Managers, and Procurement Officers with SoD compliance.</p>
+          </Link>
+        )}
+
+        {/* Challenge Owner: Assigned Tasks */}
+        {!isDeptAdmin && isChallengeOwner && (
+          <Link href="/tasks" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <ListTodo size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">My Assigned Tasks</h3>
+            <p className="text-sm text-slate-500 flex-1">View and manage tasks assigned to you by the Department Admin.</p>
           </Link>
         )}
 
@@ -83,7 +99,7 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        {isGov && (
+        {isGov && !isDeptAdmin && (
           <Link href="/evaluations" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <CheckCircle size={24} />

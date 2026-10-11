@@ -5,10 +5,16 @@ import { registerStartupUser } from "../actions/auth";
 import { Lock, Mail, User, Building, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { DemoFillButton } from "@/components/demo/DemoFillButton";
+import { getRegistrationDemoVariant } from "@/lib/demo/demoFill";
 
 export default function RegisterClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [startupName, setStartupName] = useState("");
+  const [password, setPassword] = useState("");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,8 +40,19 @@ export default function RegisterClient() {
 
       <div className="max-w-md w-full bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
         <div className="p-6 sm:p-8">
-          <div className="flex justify-center mb-5 sm:mb-6">
+          <div className="flex justify-between items-center mb-5 sm:mb-6">
+            <div className="w-12"></div>
             <Logo className="w-12 h-12 sm:w-16 sm:h-16" withText={false} />
+            <DemoFillButton
+              onFill={(variantIndex) => {
+                const v = getRegistrationDemoVariant(variantIndex);
+                setName(v.name);
+                setEmail(v.email);
+                setStartupName(v.startupName);
+                setPassword(v.password);
+              }}
+              label="Demo fill"
+            />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-center text-[#10334A] mb-1.5 sm:mb-2">Create an Account</h2>
           <p className="text-center text-slate-500 text-xs sm:text-sm mb-6 sm:mb-8">Register your startup on <span className="font-semibold">Udyam Sandhi</span> to explore and apply to challenges</p>
@@ -56,6 +73,8 @@ export default function RegisterClient() {
                 <input 
                   type="text" 
                   name="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   required 
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Jane Doe"
@@ -72,6 +91,8 @@ export default function RegisterClient() {
                 <input 
                   type="email" 
                   name="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required 
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="jane@startup.com"
@@ -88,6 +109,8 @@ export default function RegisterClient() {
                 <input 
                   type="text" 
                   name="startupName"
+                  value={startupName}
+                  onChange={(e) => setStartupName(e.target.value)}
                   required 
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Acme Innovations"
@@ -104,6 +127,8 @@ export default function RegisterClient() {
                 <input 
                   type="password" 
                   name="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required 
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="••••••••"

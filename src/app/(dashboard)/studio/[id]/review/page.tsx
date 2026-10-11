@@ -1,8 +1,10 @@
 import { getSimulationUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { publishChallengeAction } from "@/app/actions/challenge";
 import { ChallengeDetailView } from "@/components/ChallengeDetailView";
+import { ReviewActions } from "@/components/ReviewActions";
 
 export default async function ChallengeReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSimulationUser();
@@ -17,6 +19,7 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
     include: {
       evaluationCriteria: true,
       milestoneTemplates: true,
+      guardrails: true,
       owner: true,
       department: true
     }
@@ -26,8 +29,34 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
     redirect("/studio");
   }
 
+  const isRevision = challenge.status === 'RECEIVED_FOR_REVISION' || challenge.status.includes('REVISION') || (challenge.status === 'DRAFT' && challenge.returnRemarks);
+  const badgeStyle = isRevision 
+    ? 'bg-amber-50 text-amber-700 border-amber-200' 
+    : challenge.status === 'PUBLISHED' 
+    ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+    : challenge.status === 'UNDER_REVIEW' 
+    ? 'bg-blue-50 text-blue-700 border-blue-200' 
+    : 'bg-slate-50 text-slate-700 border-slate-200';
+  const badgeLabel = isRevision ? 'RECEIVED FOR REVISION' : challenge.status.replace(/_/g, ' ');
+
   return (
     <div className="max-w-4xl mx-auto p-8">
+      <div className="mb-4 flex items-center gap-3">
+        <Link 
+          href="/studio"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
+        >
+          &larr; Back to Challenge Approvals
+        </Link>
+        <span className="text-slate-300">&bull;</span>
+        <Link 
+          href="/roles/co"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
+        >
+          Assigned Tasks (/roles/co)
+        </Link>
+      </div>
+
       <div className="mb-8 flex justify-between items-start">
         <div>
           <h1 className="text-3xl font-bold">Review Challenge Brief</h1>
@@ -35,12 +64,19 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
             Review the drafted innovation challenge before publishing to the registry.
           </p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800`}>
-          {challenge.status}
+        <span className={`px-3 py-1 rounded-full text-xs font-bold border shadow-xs ${badgeStyle}`}>
+          {badgeLabel}
         </span>
       </div>
 
-      <ChallengeDetailView challenge={challenge} />
+      {isRevision && challenge.returnRemarks && (
+        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900">
+          <h4 className="font-bold text-sm mb-1 text-amber-800">Current Revision Guidance / Return Remarks:</h4>
+          <p className="text-sm font-medium leading-relaxed">&ldquo;{challenge.returnRemarks}&rdquo;</p>
+        </div>
+      )}
+
+      <ChallengeDetailView challenge={challenge} user={user} />
       
       {challenge.exemptionSuggested && (
         <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-sm mt-4">
@@ -52,11 +88,7 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
       )}
 
       {challenge.status === 'UNDER_REVIEW' && (
-        <form action={publishChallengeAction.bind(null, challenge.id)} className="mt-8 flex justify-end">
-          <button type="submit" className="px-6 py-2 bg-green-600 text-white rounded-md font-medium hover:bg-green-700">
-            Confirm & Publish Challenge
-          </button>
-        </form>
+        <ReviewActions challengeId={challenge.id} />
       )}
     </div>
   );

@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import { submitProcurementReview } from "@/app/actions/pilot";
 import { ProcurementDossierClient } from "./ProcurementDossierClient";
+import { ProcurementReviewFormClient } from "./ProcurementReviewFormClient";
 
 export default async function RecordDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -24,10 +23,6 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
-      <Link href="/records" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
-        &larr; Back to Records
-      </Link>
-
       <div className="bg-card border rounded-xl p-4 sm:p-8 shadow-sm space-y-6 sm:space-y-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold mb-2">Verified Pilot Record</h1>
@@ -63,6 +58,12 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
               {record.actualMetric || 'N/A'}
             </div>
           </div>
+          {record.guardrails && (
+            <div className="p-4 bg-amber-50/80 rounded-xl border border-amber-200 text-xs text-amber-900">
+              <strong className="block mb-1 font-bold text-amber-950">Operational Guardrails:</strong>
+              <p>{record.guardrails}</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
@@ -83,51 +84,12 @@ export default async function RecordDetailPage({ params }: { params: Promise<{ i
           </div>
         ) : (
           isProcurementOfficer && record.validationVerdict === 'VALIDATED' && (
-            <div className="space-y-4 pt-4 border-t">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">Procurement Transition Review</h2>
-              <p className="text-sm text-gray-600 mb-6">Review the verified record and determine the next steps for procurement or scale-up.</p>
-              
-              <form action={async (formData) => {
-                "use server";
-                const decision = formData.get("decision") as string;
-                const route = formData.get("route") as string;
-                const notes = formData.get("notes") as string;
-                await submitProcurementReview(record.id, decision, notes, route);
-              }} className="bg-gray-50 border p-4 sm:p-6 rounded-lg space-y-4">
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Decision / Final Outcome</label>
-                    <select name="decision" required className="w-full border rounded p-2 text-sm bg-white">
-                      <option value="">Select decision...</option>
-                      <option value="PROCUREMENT_INITIATED">Procurement Initiated</option>
-                      <option value="SCALE">Scale</option>
-                      <option value="EXTEND">Extend Pilot</option>
-                      <option value="CLOSED">Closed (No Procurement)</option>
-                    </select>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Procurement Route Identified</label>
-                    <input type="text" name="route" className="w-full border rounded p-2 text-sm bg-white" placeholder="E.g. GeM PAC, Direct RFP..." />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">Procurement Notes / Next Steps</label>
-                  <textarea name="notes" required className="w-full border rounded p-2 text-sm bg-white h-24" placeholder="Required documentation, legal checks, etc." />
-                </div>
-
-                <button type="submit" className="w-full bg-gray-900 text-white py-2 rounded font-medium hover:bg-black">
-                  Record Procurement Decision
-                </button>
-              </form>
-            </div>
+            <ProcurementReviewFormClient recordId={record.id} />
           )
         )}
 
         {record.validationVerdict === 'VALIDATED' && (
-          <ProcurementDossierClient record={record} />
+          <ProcurementDossierClient record={record as any} />
         )}
       </div>
     </div>

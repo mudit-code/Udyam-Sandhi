@@ -1,13 +1,8 @@
-import { Rocket, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { Rocket } from "lucide-react";
 
 export default function PilotManagerDashboard() {
   return (
     <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-8">
-      <Link href="/roles" className="inline-flex items-center text-slate-500 hover:text-[#10334A] font-bold text-sm transition-colors mb-2">
-        <ArrowLeft size={16} className="mr-2" />
-        Back to Roles
-      </Link>
 
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
         <div className="flex justify-between items-center mb-6">

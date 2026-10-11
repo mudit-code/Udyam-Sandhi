@@ -27,6 +27,7 @@ model User {
   processedPayments   PaymentRequest[]   @relation("PaymentProcessedBy")
   validatedPilots     ValidationReview[] @relation("ValidatedBy")
   evaluations         EvaluationAssignment[] @relation("EvaluatedBy")
+  tasks               Task[]             @relation("UserTasks")
 }
 
 model Role {
@@ -50,6 +51,7 @@ model Department {
   name       String
   users      User[]
   challenges Challenge[]
+  tasks      Task[]
 }
 
 model Challenge {
@@ -57,46 +59,91 @@ model Challenge {
   title        String
   departmentId String
   ownerUserId  String
-  domain       String
+  domain       String?
 
-  // Step 1
-  problemBackground    String
-  affectedStakeholders String?
-  currentProcess       String?
+  // Section 1 - Problem
+  areaTags           String[]  @default([])
+  problemDescription String?
 
-  // Step 2
+  // Section 2 - Metrics & Guardrails
+  measureName         String?
+  measureUnit         String?
+  measureUnitOther    String?
+  baselineValue       Float?
+  baselineDate        DateTime?
+  baselineSource      String?
+  targetValue         Float?
+  measurementMethod   String?
+  guardrails          ChallengeGuardrail[]
+
+  // Section 3 - Eligibility & Evaluation
+  eligibilityLabel       String?   @default("DPIIT-recognised startups")
+  relaxationDecision     String?   // APPLY, DO_NOT_APPLY
+  ruleBasis              String?
+  relaxationReason       String?
+  applicationsOpenAt     DateTime?
+  applicationsCloseAt    DateTime?
+  closeShortReason       String?
+  shortlistAnnounceBy    DateTime?
+  contactEmail           String?
+  evaluationMethod       String?   @default("Weighted quality + cost (QCBS)")
+  evaluationMethodOther  String?
+  weightTechnical        Int?      @default(50)
+  weightTeam             Int?      @default(20)
+  weightSecurity         Int?      @default(10)
+  weightCost             Int?      @default(20)
+  scoringGuideTechnical  String?
+  scoringGuideTeam       String?
+  scoringGuideSecurity   String?
+  scoringGuideCost       String?
+  pilotsToSelect         Int?      @default(1)
+  proposalsToEvaluate    Int?      @default(4)
+
+  // Section 4 - Trial & Budget
+  budgetCeiling          Int?
+  maxPerPilot            Int?
+  durationDays           Int?      @default(90)
+  pilotScope             String?
+  areaMatchingNote       String?
+  dataSensitivity        String?   @default("PUBLIC")
+  dataSharedDescription  String?
+  ipOption               String?   @default("OPTION_A") // OPTION_A, OPTION_B, CUSTOM
+  ipCustomNote           String?
+  acknowledgement        Boolean   @default(false)
+
+  // Approval confirmations
+  confirmRelaxationReviewed Boolean? @default(false)
+  confirmMethodPermitted    Boolean? @default(false)
+  confirmBudgetAvailable    Boolean? @default(false)
+  publishedByUserId         String?
+  publishedAt               DateTime?
+  returnRemarks             String?
+
+  // Legacy columns (kept nullable for backward compatibility)
+  problemBackground         String?
+  affectedStakeholders      String?
+  currentProcess            String?
   currentState              String?
-  baselineMetric            String
+  baselineMetric            String?
   baselineMeasurementMethod String?
   baselineEvidence          String?
-
-  // Step 3
-  desiredOutcome          String?
-  successCriterion        String?
-  targetMetric            String
-  targetMeasurementMethod String?
-
-  // Step 4
-  budgetCeiling          Int?
-  dataSensitivity        String
-  deploymentEnvironment  String?
-  existingIntegrations   String?
-  technicalConstraints   String?
-  operationalConstraints String?
-
-  // Step 5
-  startupType            String?
-  dpiitRequirement       String?
-  experienceRequirement  String?
-  turnoverRequirement    String?
-  sectorEligibility      String?
-  otherMandatoryCriteria String?
-
-  // Step 7
-  pilotScope           String?
-  pilotDuration        String?
-  pilotSuccessCriteria String?
-  pilotExitConditions  String?
+  desiredOutcome            String?
+  successCriterion          String?
+  targetMetric              String?
+  targetMeasurementMethod   String?
+  deploymentEnvironment     String?
+  existingIntegrations      String?
+  technicalConstraints      String?
+  operationalConstraints    String?
+  startupType               String?
+  dpiitRequirement          String?
+  experienceRequirement     String?
+  turnoverRequirement       String?
+  sectorEligibility         String?
+  otherMandatoryCriteria    String?
+  pilotDuration             String?
+  pilotSuccessCriteria      String?
+  pilotExitConditions       String?
 
   exemptionSuggested   Boolean   @default(false)
   exemptionConfirmed   Boolean   @default(false)
@@ -116,6 +163,17 @@ model Challenge {
   pilots       Pilot[]
 }
 
+model ChallengeGuardrail {
+  id          String    @id @default(cuid())
+  challengeId String
+  name        String
+  direction   String    // AT_LEAST, AT_MOST
+  value       Float
+  unit        String
+
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+}
+
 model EvaluationCriterion {
   id          String  @id @default(cuid())
   challengeId String
@@ -131,9 +189,14 @@ model ChallengeMilestoneTemplate {
   id               String  @id @default(cuid())
   challengeId      String
   sequence         Int
-  description      String
+  name             String?
+  deliverable      String?
+  acceptanceTest   String?
+  description      String?
   expectedEvidence String?
-  paymentPct       Int
+  paymentPercent   Int?
+  paymentPct       Int     @default(0)
+  dueDayOffset     Int?
 
   challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 }
@@ -165,6 +228,26 @@ model Application {
   relevantExperience       String?
   pilotReadiness           String?
   declarations             Boolean @default(false)
+
+  // Stage 1 structured readiness & attachments
+  startWithinDays          Int?
+  needsFromDepartment      String[]  @default([])
+  dpiitCertificatePath     String?
+  attachmentPaths          String[]  @default([])
+
+  // Stage 1 Review & Rating
+  recognitionChecked       Boolean   @default(false)
+  areaFitConfirmed         Boolean   @default(false)
+  eligibilityReasonCodes   String[]  @default([])
+  eligibilityRemark        String?
+  approachFitRating        Int?
+  longlistRank             Int?
+  firstSubmittedAt         DateTime?
+  reviewedById             String?
+  reviewedAt               DateTime?
+
+  // Demo mode
+  isDemo                   Boolean   @default(false)
 
   challenge Challenge @relation(fields: [challengeId], references: [id])
   startup   Startup   @relation(fields: [startupId], references: [id])
@@ -227,12 +310,18 @@ model Pilot {
 }
 
 model PilotMilestone {
-  id            String    @id @default(cuid())
-  pilotId       String
-  description   String
-  dueDate       DateTime
-  paymentPct    Int
-  status        String // PENDING, SUBMITTED, APPROVED, REJECTED
+  id             String    @id @default(cuid())
+  pilotId        String
+  sequence       Int?
+  name           String?
+  deliverable    String?
+  acceptanceTest String?
+  description    String?
+  dueDate        DateTime
+  dueDayOffset   Int?
+  paymentPercent Int?
+  paymentPct     Int       @default(0)
+  status         String // PENDING, SUBMITTED, APPROVED, REJECTED
   
   evidenceText  String?
   submittedById String?
@@ -287,6 +376,7 @@ model VerifiedPilotRecord {
   actualMetric       String?
   validationVerdict  String
   validationFindings String?
+  guardrails         String?
 
   generatedAt DateTime @default(now())
 
@@ -315,4 +405,23 @@ model AuditEvent {
   oldValue   String?
   newValue   String?
   timestamp  DateTime @default(now())
+}
+
+model Task {
+  id             String   @id @default(cuid())
+  topic          String
+  description    String
+  priority       String   @default("High")
+  status         String   @default("Just Assigned")
+  attachmentName String?
+  attachmentSize Int?
+  attachmentType String?
+  attachmentUrl  String?
+  createdAt      DateTime @default(now())
+  
+  departmentId   String?
+  department     Department? @relation(fields: [departmentId], references: [id])
+  
+  ownerId        String?
+  owner          User?       @relation("UserTasks", fields: [ownerId], references: [id])
 }

@@ -55,12 +55,12 @@ export default async function PublicChallengesPage() {
                 {challenge.title}
               </h2>
               <p className="text-slate-500 text-sm line-clamp-3 mb-6 flex-1">
-                {challenge.problemBackground}
+                {challenge.problemDescription || challenge.problemBackground}
               </p>
               
               <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-auto">
                 <div className="text-sm font-bold text-[#10334A]">
-                  {challenge.budgetCeiling ? `₹${challenge.budgetCeiling}` : 'Open Budget'}
+                  {challenge.budgetCeiling ? `₹${challenge.budgetCeiling.toLocaleString('en-IN')}` : 'Open Budget'}
                 </div>
                 <div className="flex items-center text-orange-600 text-sm font-bold group-hover:translate-x-1 transition-transform">
                   View Details <ArrowRight size={16} className="ml-1" />

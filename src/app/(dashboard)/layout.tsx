@@ -6,6 +6,14 @@ import { Logo } from "@/components/Logo";
 
 import { DashboardLayoutClient } from "@/components/dashboard/DashboardLayoutClient";
 
+const ROLE_NAMES: Record<string, string> = {
+  DEPARTMENT_ADMIN: "Department Admin",
+  CHALLENGE_OWNER: "Challenge Owner (CO)",
+  PILOT_MANAGER: "Pilot Manager (PM)",
+  PROCUREMENT_OFFICER: "Procurement Officer (PO)",
+  STARTUP: "Startup Admin"
+};
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = (await getSimulationUser()) as any;
   if (!user) redirect("/login");
@@ -26,7 +34,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       user={{
         name: user.name,
         initial: user.name.charAt(0),
-        role: user.roles[0]?.role.name.replace(/_/g, ' ') || 'User'
+        role: ROLE_NAMES[user.roles[0]?.role.name] || user.roles[0]?.role.name.replace(/_/g, ' ') || 'User'
       }}
       isGov={isGov}
       isStartup={isStartup}

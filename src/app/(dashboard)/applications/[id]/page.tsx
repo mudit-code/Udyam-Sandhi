@@ -1,292 +1,442 @@
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
 import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
-import { reviewEligibility, reapplyToChallenge } from "@/app/actions/application";
-import { assignEvaluator, shortlistApplication } from "@/app/actions/evaluation";
+import Link from "next/link";
+import { 
+  Building, 
+  ExternalLink, 
+  ArrowLeft, 
+  Clock, 
+  CheckCircle2, 
+  XCircle, 
+  FileText, 
+  Paperclip, 
+  Download, 
+  Sparkles, 
+  AlertTriangle, 
+  ShieldCheck, 
+  Flag, 
+  Award, 
+  Eye 
+} from "lucide-react";
+import { ReviewChecklistClient } from "./ReviewChecklistClient";
 
-export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
+export default async function ApplicationDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const user = await getSimulationUser();
-  if (!user) redirect("/");
+  if (!user) redirect("/login");
+
+  // PART 1 GUARD: Reject DEPARTMENT_ADMIN
+  const isDeptAdmin = user.roles.some((r: any) => r.role.name === "DEPARTMENT_ADMIN");
+  if (isDeptAdmin) {
+    redirect("/dashboard");
+  }
 
   const application = await prisma.application.findUnique({
-    where: { id: resolvedParams.id },
+    where: { id },
     include: {
-      challenge: { include: { department: true, evaluationCriteria: true } },
+      challenge: {
+        include: {
+          department: true,
+          evaluationCriteria: true,
+          guardrails: true,
+        },
+      },
       startup: true,
-      eligibilityLog: { orderBy: { reviewedAt: 'desc' } },
+      eligibilityLog: { orderBy: { reviewedAt: "desc" } },
       evaluations: {
-        include: { evaluator: true, scores: true }
-      }
-    }
+        include: { evaluator: true, scores: true },
+      },
+    },
   });
 
   if (!application) notFound();
 
-  const isStartup = user.roles.some(r => r.role.name === 'STARTUP');
-  const isGovReviewer = user.roles.some(r => ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER'].includes(r.role.name));
-  const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
+  const isStartup = user.roles.some((r: any) => r.role.name === "STARTUP");
+  const isChallengeOwner = application.challenge.ownerUserId === user.id;
 
   // Authorization check
   if (isStartup && application.startupId !== user.startupId) {
     notFound();
   }
-  if (!isStartup && user.departmentId && application.challenge.departmentId !== user.departmentId && !user.roles.some(r => ['PROCUREMENT_OFFICER', 'PILOT_MANAGER'].includes(r.role.name))) {
-    notFound();
-  }
-  if (isChallengeOwner && !isGovReviewer && application.challenge.ownerUserId !== user.id) {
-    notFound();
-  }
 
-  const potentialEvaluators = await prisma.user.findMany({
-    where: {
-      roles: {
-        some: {
-          role: {
-            name: {
-              in: ['DEPARTMENT_ADMIN', 'CHALLENGE_OWNER', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER']
-            }
-          }
-        }
-      }
-    },
-    include: { roles: { include: { role: true } } }
-  });
+  // System checks for checklist
+  const isSubmittedOnTime = application.challenge.applicationsCloseAt
+    ? new Date(application.firstSubmittedAt || new Date()) <=
+      new Date(application.challenge.applicationsCloseAt)
+    : true;
 
-  const canReview = isGovReviewer && application.status === 'APPLICATION_SUBMITTED';
+  const dpiitNumber = application.startup.dpiitNumber || "";
+  const isFormatPlausible =
+    dpiitNumber.length >= 5 &&
+    /^[A-Za-z0-9-]+$/.test(dpiitNumber) &&
+    (dpiitNumber.toUpperCase().startsWith("DIPP") || dpiitNumber.toUpperCase().startsWith("DEMO"));
+
+  const sectorOverlap = (application.startup.sectorTags || []).filter((tag: string) =>
+    (application.challenge.areaTags || []).some((area: string) =>
+      area.toLowerCase().includes(tag.toLowerCase()) || tag.toLowerCase().includes(area.toLowerCase())
+    )
+  );
+
+  const formatIST = (dateStr?: string | Date | null) => {
+    if (!dateStr) return "N/A";
+    const d = new Date(dateStr);
+    return (
+      d.toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }) + " IST"
+    );
+  };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-8">
-      <Link href="/applications" className="text-sm text-blue-600 hover:underline">
-        &larr; Back to Applications
-      </Link>
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+      
+      {/* Top Navigation Bar */}
+      <div className="flex items-center justify-between">
+        <Link
+          href="/applications"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-orange-600 transition-colors"
+        >
+          <ArrowLeft size={16} />
+          <span>Back to Applications</span>
+        </Link>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="md:col-span-2 space-y-6">
-          <div className="bg-card border rounded-lg p-6 shadow-sm">
-            <div className="flex justify-between items-center mb-4">
-              <h1 className="text-2xl font-bold">Application Details</h1>
-              {isStartup && application.status === 'INELIGIBLE' && (
-                <form action={async () => {
-                  "use server";
-                  await reapplyToChallenge(application.id);
-                  redirect(`/applications/${application.id}/edit`);
-                }}>
-                  <button type="submit" className="px-4 py-2 border border-blue-600 text-blue-600 rounded text-sm hover:bg-blue-100 transition-colors">
-                    Re-apply
-                  </button>
-                </form>
+        <div className="flex items-center gap-2">
+          {application.isDemo && (
+            <span className="text-[10px] uppercase font-black bg-orange-100 text-orange-900 border border-orange-200 px-2 py-0.5 rounded font-mono">
+              DEMO APPLICATION
+            </span>
+          )}
+          <span className="text-xs text-slate-500 font-mono">ID: {application.id.slice(-8)}</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* LEFT COLUMN: Application Content & Attachment Viewer (7 Cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          
+          {/* Header Card */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-orange-100 text-orange-800 px-2 py-0.5 rounded border border-orange-200">
+                  Stage 1 Submission Dossier
+                </span>
+                <h1 className="text-2xl font-black text-[#10334A] mt-1.5">
+                  {application.startup.name}
+                </h1>
+              </div>
+
+              <div className="text-right">
+                <span className="text-xs text-slate-400 block font-medium">Submitted on</span>
+                <span className="text-xs font-bold text-slate-700">
+                  {formatIST(application.firstSubmittedAt || application.reviewedAt || new Date())}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block mb-1">DPIIT Recognition Number</span>
+                <span className="font-bold text-slate-900 font-mono">
+                  {application.startup.dpiitNumber || "Pending"}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block mb-1">Operating Sectors</span>
+                <span className="font-bold text-slate-900">
+                  {application.startup.sectorTags?.join(", ") || "General Innovation"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 1: Proposed Technical Approach */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-black text-[#10334A] uppercase tracking-wider">
+                Proposed Technical Approach
+              </h2>
+              <span className="text-[11px] font-mono text-slate-400">
+                {application.proposedApproach?.length || 0} characters
+              </span>
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-normal">
+              {application.proposedApproach || "No proposed approach provided."}
+            </p>
+          </div>
+
+          {/* Section 2: Team and Delivery Capability */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-black text-[#10334A] uppercase tracking-wider">
+                Team and Delivery Capability
+              </h2>
+              <span className="text-[11px] font-mono text-slate-400">
+                {application.relevantExperience?.length || 0} characters
+              </span>
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-normal">
+              {application.relevantExperience || "No capability statement provided."}
+            </p>
+          </div>
+
+          {/* Section 3: Pilot Deployment Readiness */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+            <h2 className="text-sm font-black text-[#10334A] uppercase tracking-wider border-b border-slate-100 pb-3">
+              Pilot Deployment Readiness
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block mb-1 font-medium">Deployment Latency</span>
+                <span className="font-bold text-slate-900 text-sm">
+                  Ready within {application.startWithinDays || 14} days of authorization
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block mb-1 font-medium">Readiness Notes</span>
+                <span className="font-medium text-slate-700 text-xs">
+                  {application.pilotReadiness || "Standard operational readiness."}
+                </span>
+              </div>
+
+              <div className="sm:col-span-2 p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block mb-1.5 font-medium">Required Department Dependencies</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {application.needsFromDepartment && application.needsFromDepartment.length > 0 ? (
+                    application.needsFromDepartment.map((need: string) => (
+                      <span
+                        key={need}
+                        className="text-[11px] font-bold bg-white text-orange-950 border border-orange-200 px-2.5 py-1 rounded-lg"
+                      >
+                        {need}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-slate-500 italic">None specified</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Attachment Viewer & Demo Document Generator */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+            <h2 className="text-sm font-black text-[#10334A] uppercase tracking-wider border-b border-slate-100 pb-3">
+              Submitted Attachments
+            </h2>
+
+            {/* DPIIT Certificate */}
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                Required DPIIT Recognition Certificate
+              </span>
+
+              {application.isDemo ? (
+                // Generated Preview for Demo Applications
+                <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-xl space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-orange-950 flex items-center gap-1.5">
+                      <Sparkles size={14} className="text-orange-600" />
+                      <span>Demo Document Preview</span>
+                    </span>
+                    <span className="text-[10px] font-mono bg-orange-200 text-orange-900 px-2 py-0.5 rounded font-black">
+                      SYNTHETIC
+                    </span>
+                  </div>
+                  <p className="text-xs text-orange-900 font-medium">
+                    Demo document: DPIIT certificate, number <strong>{application.startup.dpiitNumber}</strong>, startup <strong>{application.startup.name}</strong>.
+                  </p>
+                  <p className="text-[11px] text-orange-700/80">
+                    File: <code>{application.dpiitCertificatePath || "DEMO_CERT.pdf"}</code>
+                  </p>
+                </div>
+              ) : application.dpiitCertificatePath ? (
+                // Real File Link
+                <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText size={16} className="text-orange-600 shrink-0" />
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {application.dpiitCertificatePath}
+                    </span>
+                  </div>
+                  <a
+                    href={`/api/applications/${application.id}/attachments/${encodeURIComponent(application.dpiitCertificatePath)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-200"
+                  >
+                    <Download size={13} />
+                    <span>Download</span>
+                  </a>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 italic">No DPIIT certificate attached.</p>
               )}
             </div>
-            <div className="mb-4">
-              <span className={`px-2 py-1 text-sm rounded-full font-medium ${
-                application.status === 'ELIGIBLE' ? 'bg-green-100 text-green-800' :
-                application.status === 'INELIGIBLE' ? 'bg-red-100 text-red-800' :
-                'bg-yellow-100 text-yellow-800'
-              }`}>
-                Status: {application.status}
+
+            {/* Optional Supporting Files */}
+            {application.attachmentPaths && application.attachmentPaths.length > 0 && (
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  Additional Supporting Files ({application.attachmentPaths.length})
+                </span>
+                <div className="space-y-2">
+                  {application.attachmentPaths.map((path: string, i: number) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Paperclip size={14} className="text-slate-400 shrink-0" />
+                        <span className="font-bold text-slate-700 truncate">{path}</span>
+                      </div>
+                      {!application.isDemo && (
+                        <a
+                          href={`/api/applications/${application.id}/attachments/${encodeURIComponent(path)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-bold text-slate-600 hover:text-slate-900 px-2 py-1"
+                        >
+                          View
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* RIGHT COLUMN: Review Checklist & History (5 Cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          
+          {/* Challenge Reference Card */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-extrabold text-[#10334A] flex items-center gap-2">
+                <Flag size={16} className="text-orange-600" />
+                <span>Challenge Reference</span>
+              </h2>
+              <span className="text-[10px] font-bold uppercase bg-slate-100 text-[#10334A] border border-slate-200 px-2 py-0.5 rounded">
+                Active
               </span>
             </div>
 
-            <div className="space-y-4 pt-4 border-t">
-              <h2 className="text-lg font-semibold">Startup Profile</h2>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="font-semibold text-muted-foreground block">Name</span>
-                  {application.startup.name}
-                </div>
-                <div>
-                  <span className="font-semibold text-muted-foreground block">DPIIT Number</span>
-                  {application.startup.dpiitNumber || 'N/A'}
-                </div>
-                <div className="col-span-2">
-                  <span className="font-semibold text-muted-foreground block">Description</span>
-                  {application.startup.description || 'N/A'}
-                </div>
-                <div className="col-span-2">
-                  <span className="font-semibold text-muted-foreground block">Sectors</span>
-                  {application.startup.sectorTags.join(', ') || 'N/A'}
-                </div>
-                <div className="col-span-2">
-                  <span className="font-semibold text-muted-foreground block">Technology</span>
-                  {application.startup.technologyTags.join(', ') || 'N/A'}
-                </div>
-                <div className="col-span-2">
-                  <span className="font-semibold text-muted-foreground block">Relevant Experience (Registry)</span>
-                  {application.startup.relevantExperience || 'N/A'}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-4 border-t">
-              <h2 className="text-lg font-semibold">Stage A Application Data</h2>
-              <div className="space-y-4 text-sm">
-                <div>
-                  <span className="font-semibold text-muted-foreground block">Proposed Approach</span>
-                  <p className="mt-1 bg-muted/30 p-3 rounded">{application.proposedApproach || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="font-semibold text-muted-foreground block">Relevant Experience (Challenge-specific)</span>
-                  <p className="mt-1 bg-muted/30 p-3 rounded">{application.relevantExperience || 'N/A'}</p>
-                </div>
-                <div>
-                  <span className="font-semibold text-muted-foreground block">Pilot Readiness</span>
-                  <p className="mt-1 bg-muted/30 p-3 rounded">{application.pilotReadiness || 'N/A'}</p>
-                </div>
-                <div className="flex space-x-4">
-                  <span className="font-semibold text-muted-foreground">Eligibility Confirmed:</span>
-                  <span className="text-foreground">{application.eligibilityConfirmations ? 'Yes' : 'No'}</span>
-                </div>
-                <div className="flex space-x-4">
-                  <span className="font-semibold text-muted-foreground">Declarations Accepted:</span>
-                  <span className="text-foreground">{application.declarations ? 'Yes' : 'No'}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {isGovReviewer && application.status === 'ELIGIBLE' && (
-            <div className="bg-card border rounded-lg p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold">Assign Evaluator</h2>
-              <form action={async (formData) => {
-                "use server";
-                const evaluatorId = formData.get("evaluatorId") as string;
-                await assignEvaluator(application.id, evaluatorId);
-              }} className="flex space-x-4">
-                <select name="evaluatorId" required className="border rounded p-2 text-sm flex-1 bg-background">
-                  <option value="">Select Evaluator...</option>
-                  {potentialEvaluators.map((ev: any) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.name} ({ev.roles.map((r: any) => r.role.name.replace(/_/g, ' ')).join(', ')})
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700">Assign</button>
-              </form>
-            </div>
-          )}
-
-          {isGovReviewer && (application.status === 'EVALUATION' || application.status === 'EVALUATION_COMPLETED' || application.status === 'SHORTLISTED_FOR_PILOT' || application.status === 'NOT_SHORTLISTED') && (
-            <div className="bg-card border rounded-lg p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold">Evaluations</h2>
-              {application.evaluations.map(ev => {
-                let totalScore = 0;
-                return (
-                  <div key={ev.id} className="p-4 border rounded bg-muted/30">
-                    <div className="font-semibold">{ev.evaluator.name} {ev.conflictDeclared && <span className="text-red-600 font-normal">(Conflict Declared)</span>}</div>
-                    {ev.submitted ? (
-                      <div className="mt-2 space-y-2 text-sm">
-                        {ev.scores.map(s => {
-                          const c = application.challenge.evaluationCriteria.find(x => x.id === s.criterionId);
-                          if(c) totalScore += s.score * (c.weight/100);
-                          return (
-                            <div key={s.id} className="flex justify-between border-b pb-1">
-                              <span>{c?.name}</span>
-                              <span className="font-medium">{s.score}/100</span>
-                            </div>
-                          );
-                        })}
-                        <div className="pt-2 font-bold text-right text-blue-700">Total: {totalScore.toFixed(1)}</div>
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground mt-2">Pending Submission</div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {application.status === 'EVALUATION_COMPLETED' && (
-                <div className="pt-4 border-t">
-                  <h3 className="font-bold mb-2">Shortlist Decision</h3>
-                  <form action={async (formData) => {
-                    "use server";
-                    const isShortlisted = formData.get("decision") === "yes";
-                    await shortlistApplication(application.id, isShortlisted);
-                  }} className="flex space-x-4">
-                    <button type="submit" name="decision" value="yes" className="px-6 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700">Shortlist for Pilot</button>
-                    <button type="submit" name="decision" value="no" className="px-6 py-2 bg-red-600 text-white rounded font-medium hover:bg-red-700">Do Not Shortlist</button>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="bg-card border rounded-lg p-6 shadow-sm space-y-4">
-            <h2 className="text-lg font-semibold">Challenge Reference</h2>
-            <div className="text-sm">
-              <Link href={`/discovery/${application.challengeId}`} className="text-blue-600 hover:underline font-semibold text-lg block mb-2">
-                {application.challenge.title}
+            <div>
+              <Link
+                href={`/discovery/${application.challengeId}`}
+                target="_blank"
+                className="text-sm font-bold text-[#10334A] hover:text-orange-600 transition-colors flex items-center gap-1 group"
+              >
+                <span className="group-hover:underline">{application.challenge.title}</span>
+                <ExternalLink size={13} className="text-slate-400 group-hover:text-orange-600" />
               </Link>
-              <p className="text-muted-foreground mb-4">{application.challenge.department.name}</p>
-              
-              <h3 className="font-semibold mb-1">Eligibility Criteria</h3>
-              <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                <li>Type: {application.challenge.startupType}</li>
-                <li>DPIIT: {application.challenge.dpiitRequirement}</li>
-                <li>Experience: {application.challenge.experienceRequirement}</li>
-                <li>Turnover: {application.challenge.turnoverRequirement}</li>
-                {application.challenge.sectorEligibility && <li>Sector: {application.challenge.sectorEligibility}</li>}
-                {application.challenge.otherMandatoryCriteria && <li>Other: {application.challenge.otherMandatoryCriteria}</li>}
-              </ul>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {application.challenge.department.name}
+              </p>
+            </div>
+
+            <div className="space-y-2 text-xs pt-2 border-t border-slate-100 text-slate-600">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Target Measure</span>
+                <span className="font-bold text-slate-800">{application.challenge.measureName || "KPI"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Baseline &rarr; Target</span>
+                <span className="font-bold text-slate-800">
+                  {application.challenge.baselineValue ?? "N/A"} &rarr; {application.challenge.targetValue ?? "N/A"}{" "}
+                  {application.challenge.measureUnit}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="space-y-6">
-          {canReview && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-blue-900 mb-4">Eligibility Review</h2>
-              <p className="text-sm text-blue-800 mb-6">Verify the startup's information against the challenge eligibility criteria.</p>
-              
-              <form action={async (formData) => {
-                "use server";
-                const decision = formData.get("decision") as string;
-                const reason = formData.get("reason") as string;
-                await reviewEligibility(application.id, decision === 'ELIGIBLE', reason ? [reason] : []);
-              }} className="space-y-4">
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1">Decision</label>
-                  <select name="decision" required className="w-full border rounded p-2 text-sm bg-white">
-                    <option value="">Select decision...</option>
-                    <option value="ELIGIBLE">Eligible (Proceed to Shortlisting)</option>
-                    <option value="INELIGIBLE">Ineligible</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1">Reason (if ineligible)</label>
-                  <input type="text" name="reason" className="w-full border rounded p-2 text-sm bg-white" placeholder="E.g. Missing DPIIT certificate" />
-                </div>
-
-                <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded font-medium hover:bg-blue-700 transition-colors">
-                  Submit Review
-                </button>
-              </form>
-            </div>
+          {/* Review Checklist (For Challenge Owner) */}
+          {isChallengeOwner && (
+            <ReviewChecklistClient
+              applicationId={application.id}
+              isOwner={isChallengeOwner}
+              status={application.status}
+              submittedOnTime={isSubmittedOnTime}
+              isFormatPlausible={isFormatPlausible}
+              sectorOverlap={sectorOverlap}
+              initialData={{
+                conflictDeclared: application.evaluations?.[0]?.conflictDeclared,
+                conflictNotes: application.evaluations?.[0]?.conflictNotes,
+                recognitionChecked: application.recognitionChecked,
+                areaFitConfirmed: application.areaFitConfirmed,
+                eligibilityReasonCodes: application.eligibilityReasonCodes,
+                eligibilityRemark: application.eligibilityRemark,
+                approachFitRating: application.approachFitRating,
+              }}
+            />
           )}
 
-          <div className="bg-card border rounded-lg p-6 shadow-sm">
-            <h2 className="text-lg font-semibold mb-4">Review History</h2>
+          {/* Review History / Status Timeline */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-extrabold text-[#10334A] flex items-center gap-2 border-b border-slate-100 pb-3">
+              <Clock size={16} className="text-orange-600" />
+              <span>Review Log & Timeline</span>
+            </h2>
+
             {application.eligibilityLog.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No reviews yet.</p>
+              <div className="py-6 text-center space-y-1 text-slate-400">
+                <Clock size={20} className="mx-auto text-slate-300" />
+                <p className="text-xs font-bold text-slate-600">Review Pending</p>
+                <p className="text-[11px] text-slate-400">Queued for statutory verification.</p>
+              </div>
             ) : (
-              <div className="space-y-4">
-                {application.eligibilityLog.map(log => (
-                  <div key={log.id} className="text-sm border-l-2 pl-3 pb-2 border-muted">
-                    <div className="font-semibold">{log.passed ? 'Marked Eligible' : 'Marked Ineligible'}</div>
-                    <div className="text-xs text-muted-foreground">{new Date(log.reviewedAt).toLocaleString()}</div>
+              <div className="space-y-3">
+                {application.eligibilityLog.map((log) => (
+                  <div
+                    key={log.id}
+                    className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`font-bold ${
+                          log.passed ? "text-emerald-700" : "text-red-700"
+                        }`}
+                      >
+                        {log.passed ? "Eligible Decision" : "Ineligible / Correction Decision"}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        {formatIST(log.reviewedAt)}
+                      </span>
+                    </div>
+
                     {log.reasonCodes.length > 0 && (
-                      <div className="mt-1 text-red-600 font-medium">Reason: {log.reasonCodes.join(', ')}</div>
+                      <div className="text-[11px] text-red-700 font-medium bg-red-50 p-2 rounded-lg border border-red-200">
+                        Reasons: {log.reasonCodes.join(", ")}
+                      </div>
                     )}
                   </div>
                 ))}
               </div>
             )}
           </div>
+
         </div>
+
       </div>
+
     </div>
   );
 }

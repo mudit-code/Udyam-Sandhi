@@ -258,8 +258,8 @@ async function runWalkthrough() {
       departmentName: publishedChallenge.departmentId ? (await prisma.department.findUnique({ where: { id: publishedChallenge.departmentId } }))?.name || 'Department' : 'Department',
       startupName: 'TechInnovate Solutions',
       pilotScope: publishedChallenge.pilotScope || 'N/A',
-      baselineMetric: publishedChallenge.baselineMetric,
-      targetMetric: publishedChallenge.targetMetric,
+      baselineMetric: publishedChallenge.baselineMetric || 'N/A',
+      targetMetric: publishedChallenge.targetMetric || 'N/A',
       actualMetric: 'Sub-6h defect detection with 98.4% precision verified on 50km corridor',
       validationVerdict: 'VALIDATED',
       validationFindings: 'Target metrics exceeded. Zero hardware dropouts observed.'

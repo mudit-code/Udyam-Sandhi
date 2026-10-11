@@ -4,22 +4,27 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ChallengeDetailView } from "@/components/ChallengeDetailView";
+import { sanitizeChallengeForViewer } from "@/lib/challengeValidation";
 
 export default async function PublicChallengeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const challenge = await prisma.challenge.findUnique({
+  const rawChallenge = await prisma.challenge.findUnique({
     where: { id, status: "PUBLISHED" },
     include: {
       evaluationCriteria: true,
       milestoneTemplates: true,
+      guardrails: true,
       department: true
     }
   });
 
-  if (!challenge) {
+  if (!rawChallenge) {
     notFound();
   }
+
+  // Strip R and A fields for anonymous public visitors
+  const challenge = sanitizeChallengeForViewer(rawChallenge, null);
 
   return (
     <div className="min-h-screen bg-[#F6EFE9] font-sans flex flex-col">

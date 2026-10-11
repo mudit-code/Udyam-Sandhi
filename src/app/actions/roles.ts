@@ -79,3 +79,9 @@ export async function assignDepartmentRole(targetUserId: string, roleName: 'CHAL
   revalidatePath("/dashboard");
   return { success: true };
 }
+
+export async function getCurrentUserRolesAction() {
+  const currentUser = await getSimulationUser();
+  if (!currentUser) return [];
+  return currentUser.roles.map((r: any) => r.role.name);
+}

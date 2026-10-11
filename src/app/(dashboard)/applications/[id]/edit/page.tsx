@@ -11,34 +11,48 @@ export default async function EditApplicationPage({ params }: { params: Promise<
   const application = await prisma.application.findUnique({
     where: { id: resolvedParams.id },
     include: {
-      challenge: true,
+      challenge: {
+        include: {
+          guardrails: true,
+          department: true,
+        },
+      },
       startup: true,
-    }
+    },
   });
 
   if (!application) notFound();
   if (application.startupId !== user.startupId) notFound();
   
-  if (application.status !== 'DRAFT') {
-    // If it's already submitted, redirect to view
+  // Allow editing for DRAFT and NEEDS_CORRECTION
+  if (application.status !== "DRAFT" && application.status !== "NEEDS_CORRECTION") {
     redirect(`/applications/${application.id}`);
   }
 
+  const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE !== "false" || application.isDemo;
+  const isWindowClosed = !isDemo && application.challenge.applicationsCloseAt
+    ? new Date(application.challenge.applicationsCloseAt) < new Date()
+    : false;
+
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Stage A Application Form</h1>
-        <p className="text-muted-foreground">Challenge: <span className="font-semibold text-foreground">{application.challenge.title}</span></p>
-      </div>
-      
+    <div className="h-[calc(100vh-4rem)] p-2 sm:p-4 md:p-6 flex flex-col max-w-5xl mx-auto w-full min-h-0">
       <ApplicationForm 
         applicationId={application.id} 
         startup={application.startup} 
+        challenge={application.challenge}
+        status={application.status}
+        isReadOnly={isWindowClosed}
+        eligibilityRemark={application.eligibilityRemark}
+        eligibilityReasonCodes={application.eligibilityReasonCodes}
         initialData={{
           eligibilityConfirmations: application.eligibilityConfirmations,
-          proposedApproach: application.proposedApproach || '',
-          relevantExperience: application.relevantExperience || application.startup.relevantExperience || '',
-          pilotReadiness: application.pilotReadiness || '',
+          proposedApproach: application.proposedApproach || "",
+          relevantExperience: application.relevantExperience || "",
+          startWithinDays: application.startWithinDays || 14,
+          needsFromDepartment: application.needsFromDepartment || [],
+          readinessNote: application.pilotReadiness || "",
+          dpiitCertificatePath: application.dpiitCertificatePath || "",
+          attachmentPaths: application.attachmentPaths || [],
           declarations: application.declarations,
         }}
       />

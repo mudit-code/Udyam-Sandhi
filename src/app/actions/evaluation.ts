@@ -6,15 +6,22 @@ import { revalidatePath } from "next/cache";
 
 export async function assignEvaluator(applicationId: string, evaluatorId: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN')) {
-    throw new Error("Unauthorized");
+  if (!user) throw new Error("Unauthorized");
+  if (user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
+    throw new Error("Unauthorized: Department Admins cannot assign evaluators.");
   }
 
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
     include: { challenge: true }
   });
-  if (!app || app.status !== 'ELIGIBLE') throw new Error("Application must be ELIGIBLE to assign evaluators");
+  if (!app) throw new Error("Application not found");
+  if (app.challenge.ownerUserId !== user.id) {
+    throw new Error("Unauthorized: Only the assigned Challenge Owner can perform this action.");
+  }
+  if (app.status !== 'ELIGIBLE' && app.status !== 'LONGLISTED') {
+    throw new Error("Application must be ELIGIBLE or LONGLISTED to assign evaluators");
+  }
 
   const assignment = await prisma.evaluationAssignment.create({
     data: {
@@ -69,13 +76,29 @@ export async function declareConflict(assignmentId: string, notes: string) {
 export async function submitEvaluation(assignmentId: string, scores: Record<string, { score: number, notes: string }>) {
   const user = await getSimulationUser();
   if (!user) throw new Error("Unauthorized");
+  if (user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
+    throw new Error("Unauthorized: Department Admins cannot evaluate applications.");
+  }
 
   const assignment = await prisma.evaluationAssignment.findUnique({ 
     where: { id: assignmentId },
-    include: { application: true }
+    include: { application: { include: { challenge: true } } }
   });
-  if (!assignment || assignment.evaluatorId !== user.id) throw new Error("Unauthorized");
-  if (assignment.conflictDeclared) throw new Error("Cannot submit with conflict");
+  if (!assignment) throw new Error("Assignment not found");
+  if (assignment.evaluatorId !== user.id || assignment.application.challenge.ownerUserId !== user.id) {
+    throw new Error("Unauthorized: Only the assigned Challenge Owner can evaluate this application.");
+  }
+  if (assignment.conflictDeclared) throw new Error("Cannot submit with conflict of interest declared.");
+
+  // Validation: scores must be 0-100 integers, notes must be 20+ chars
+  for (const [criterionId, data] of Object.entries(scores)) {
+    if (typeof data.score !== 'number' || data.score < 0 || data.score > 100 || !Number.isInteger(data.score)) {
+      throw new Error(`Score for criterion must be a whole number between 0 and 100.`);
+    }
+    if (!data.notes || data.notes.trim().length < 20) {
+      throw new Error(`Evaluator note for each scored criterion must be at least 20 characters.`);
+    }
+  }
 
   await prisma.$transaction(async (tx) => {
     for (const [criterionId, data] of Object.entries(scores)) {
@@ -84,7 +107,7 @@ export async function submitEvaluation(assignmentId: string, scores: Record<stri
           assignmentId,
           criterionId,
           score: data.score,
-          notes: data.notes
+          notes: data.notes.trim()
         }
       });
     }
@@ -105,6 +128,7 @@ export async function submitEvaluation(assignmentId: string, scores: Record<stri
         action: 'EVALUATION_SUBMITTED',
         objectType: 'Application',
         objectId: assignment.applicationId,
+        newValue: JSON.stringify(scores),
       }
     });
   });
@@ -116,15 +140,20 @@ export async function submitEvaluation(assignmentId: string, scores: Record<stri
 
 export async function shortlistApplication(applicationId: string, shortlist: boolean) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'DEPARTMENT_ADMIN')) {
-    throw new Error("Unauthorized");
+  if (!user) throw new Error("Unauthorized");
+  if (user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN')) {
+    throw new Error("Unauthorized: Department Admins cannot shortlist applications.");
   }
 
   const app = await prisma.application.findUnique({ 
     where: { id: applicationId }, 
     include: { challenge: { include: { milestoneTemplates: true } } } 
   });
-  if (!app || app.status !== 'EVALUATION_COMPLETED') throw new Error("Invalid state");
+  if (!app) throw new Error("Application not found");
+  if (app.challenge.ownerUserId !== user.id) {
+    throw new Error("Unauthorized: Only the assigned Challenge Owner can shortlist for pilot.");
+  }
+  if (app.status !== 'EVALUATION_COMPLETED') throw new Error("Invalid state: evaluation must be completed");
 
   const newStatus = shortlist ? 'SHORTLISTED_FOR_PILOT' : 'NOT_SHORTLISTED';
 
@@ -143,15 +172,20 @@ export async function shortlistApplication(applicationId: string, shortlist: boo
         }
       });
 
-      // Inherit milestone templates
+      // Inherit milestone templates with new formulation fields
       for (const t of app.challenge.milestoneTemplates) {
+        const offset = t.dueDayOffset || (t.sequence * 30);
         await tx.pilotMilestone.create({
           data: {
             pilotId: pilot.id,
-            description: t.description,
-            // dummy due date for demo
-            dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 * t.sequence),
-            paymentPct: t.paymentPct,
+            name: t.name || t.description?.split(":")[0] || "Milestone",
+            deliverable: t.deliverable || t.description || "",
+            acceptanceTest: t.acceptanceTest || t.expectedEvidence || "",
+            paymentPercent: t.paymentPercent || t.paymentPct || 0,
+            dueDayOffset: offset,
+            description: t.name ? `${t.name}: ${t.deliverable || t.description}` : t.description,
+            dueDate: new Date(Date.now() + offset * 24 * 60 * 60 * 1000),
+            paymentPct: t.paymentPercent || t.paymentPct || 0,
             status: 'PENDING',
           }
         });
