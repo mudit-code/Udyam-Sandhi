@@ -40,7 +40,9 @@ export default async function DashboardPage() {
         <div className="md:col-span-2 bg-white rounded-2xl p-6 border shadow-sm flex flex-col justify-center">
           <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Context Binding</h3>
           <div className="flex flex-wrap gap-3">
-            {user.roles.map((r: any) => (
+            {user.roles
+              .filter((r: any) => !(isDeptAdmin && (r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'PILOT_MANAGER')))
+              .map((r: any) => (
               <span key={r.roleId} className="px-3 py-1 bg-slate-100 text-[#405C66] text-sm rounded-lg font-bold border border-slate-200 shadow-sm">
                 {ROLE_NAMES[r.role.name] || r.role.name.replace(/_/g, ' ')}
               </span>

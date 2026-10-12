@@ -35,7 +35,6 @@ export const MOCK_USERS: Record<string, any> = {
     email: "admin@gov.in",
     roles: [
       { roleId: "r-admin", role: { name: "DEPARTMENT_ADMIN" } },
-      { roleId: "r-owner", role: { name: "CHALLENGE_OWNER" } },
     ],
     department: { id: "demo-dept-id", name: "Ministry of Electronics & IT" },
     startup: null,

@@ -190,7 +190,7 @@ export function DashboardLayoutClient({
                   {/* Dept Admin: Role Governance and Challenge Approvals */}
                   {isDeptAdmin && (
                     <>
-                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles (CO, PM, PO)" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={ShieldCheck} label="Challenge Approvals" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard/activity" icon={BarChart2} label="Audit Activity" />
                     </>
