@@ -8,7 +8,7 @@ export default async function NewChallengePage() {
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] p-2 sm:p-4 flex flex-col max-w-6xl mx-auto">
+    <div className="w-full h-[calc(100vh-4rem)] p-2 sm:p-4 flex flex-col max-w-6xl mx-auto">
       <ChallengeWizard userId={user.id} departmentId={user.departmentId!} />
     </div>
   );

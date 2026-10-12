@@ -47,7 +47,7 @@ export default async function PublicChallengeDetailPage({ params }: { params: Pr
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-12 w-full">
+      <main className="flex-1 w-full max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="mb-8">
           <Link href="/challenges" className="inline-flex items-center text-slate-500 hover:text-orange-600 font-bold text-sm transition-colors">
             <ArrowLeft size={16} className="mr-2" />

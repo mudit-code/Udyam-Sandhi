@@ -1,6 +1,13 @@
 import { User, Palette, Globe, Shield, Bell, ChevronRight } from "lucide-react";
+import { getSimulationUser } from "@/lib/auth";
+import { PlatformDataCleanseCard } from "@/components/settings/PlatformDataCleanseCard";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const user = await getSimulationUser();
+  const isDeptAdmin = user?.roles?.some((r: any) => 
+    ["DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name)
+  ) ?? false;
+
   return (
     <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
       <div>
@@ -40,6 +47,22 @@ export default function SettingsPage() {
           iconBg="bg-teal-50"
         />
       </div>
+
+      {/* Department Admin: Platform Governance & Data Reset */}
+      {isDeptAdmin && (
+        <div className="pt-4 border-t border-slate-200/80 space-y-4">
+          <div>
+            <h2 className="text-lg font-bold text-[#10334A] tracking-tight">
+              Platform Governance & Data Control
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Administrative tools for clearing demo data and maintaining a clean system.
+            </p>
+          </div>
+
+          <PlatformDataCleanseCard />
+        </div>
+      )}
     </div>
   );
 }

@@ -153,10 +153,87 @@ export default function EvaluationForm({
         </div>
 
         {isApplicationPanelOpen && (
-          <div className="p-5 max-h-60 overflow-y-auto space-y-4 text-xs divide-y divide-slate-100">
+          <div className="p-5 max-h-72 overflow-y-auto space-y-4 text-xs divide-y divide-slate-100">
+            {/* Stage 2 Technical Dossier if present */}
+            {(() => {
+              let s2: any = null;
+              if (application.pilotReadiness) {
+                try {
+                  s2 = JSON.parse(application.pilotReadiness);
+                } catch (_) {}
+              }
+              const deckPath = (application.attachmentPaths || []).find((p: string) => p.startsWith("STAGE2_DECK:"))?.replace("STAGE2_DECK:", "") || s2?.deckUrl;
+              const demoUrl = (application.attachmentPaths || []).find((p: string) => p.startsWith("STAGE2_DEMO:"))?.replace("STAGE2_DEMO:", "") || s2?.demoUrl;
+              const specsPath = (application.attachmentPaths || []).find((p: string) => p.startsWith("STAGE2_SPECS:"))?.replace("STAGE2_SPECS:", "") || s2?.specsUrl;
+              const trialPath = (application.attachmentPaths || []).find((p: string) => p.startsWith("STAGE2_TRIAL:"))?.replace("STAGE2_TRIAL:", "") || s2?.trialPlan;
+
+              if (s2 || deckPath || demoUrl) {
+                return (
+                  <div className="pb-3 space-y-2.5 bg-purple-50/60 -mx-5 -mt-5 p-5 border-b border-purple-200/80">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider bg-purple-200 text-purple-900 px-2 py-0.5 rounded font-mono">
+                        Stage 2 Technical Dossier
+                      </span>
+                      {application.status === "STAGE2_SUBMITTED" && (
+                        <span className="text-[10px] font-bold text-purple-800">
+                          &bull; Submitted for Evaluation
+                        </span>
+                      )}
+                    </div>
+
+                    {s2?.executiveSummary && (
+                      <div>
+                        <h5 className="font-bold text-purple-950 text-[10px] uppercase">Executive Summary</h5>
+                        <p className="text-slate-800 leading-relaxed mt-0.5">{s2.executiveSummary}</p>
+                      </div>
+                    )}
+
+                    {s2?.techArchitecture && (
+                      <div>
+                        <h5 className="font-bold text-purple-950 text-[10px] uppercase">Technical Architecture</h5>
+                        <p className="text-slate-800 leading-relaxed mt-0.5">{s2.techArchitecture}</p>
+                      </div>
+                    )}
+
+                    {/* Stage 2 Attachment Links */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {deckPath && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-purple-300 text-purple-900 font-bold text-[11px] shadow-2xs">
+                          <Eye size={12} className="text-purple-600" />
+                          <span>Deck: {deckPath}</span>
+                        </span>
+                      )}
+                      {demoUrl && (
+                        <a
+                          href={demoUrl.startsWith("http") ? demoUrl : "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-[11px] hover:bg-blue-700 transition-colors shadow-2xs"
+                        >
+                          <Eye size={12} />
+                          <span>Live Demo URL &nearr;</span>
+                        </a>
+                      )}
+                      {specsPath && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold text-[11px] shadow-2xs">
+                          <span>Specs: {specsPath}</span>
+                        </span>
+                      )}
+                      {trialPath && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 font-semibold text-[11px] shadow-2xs">
+                          <span>90-Day Trial Plan: {trialPath}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
+
             <div>
               <h4 className="font-bold text-slate-500 uppercase tracking-wider text-[10px] mb-1">
-                Proposed Technical Approach
+                Proposed Technical Approach (Stage 1)
               </h4>
               <p className="text-[#10334A] leading-relaxed whitespace-pre-wrap">
                 {application.proposedApproach || "No proposed approach text."}

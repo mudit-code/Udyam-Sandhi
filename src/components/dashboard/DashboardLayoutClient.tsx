@@ -2,30 +2,45 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, User, Settings, HelpCircle, Menu, X, UserCog, ListTodo, ArrowLeft, ShieldCheck, BarChart2, Globe } from "lucide-react";
+import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, User, Settings, HelpCircle, Menu, X, UserCog, ListTodo, ArrowLeft, ShieldCheck, BarChart2, Globe } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
 import { useLoading } from "@/components/PageLoadingProvider";
 import { UdyamPipelineLoader } from "@/components/UdyamPipelineLoader";
 
-const NavLink = ({ href, icon: Icon, label, isSidebarOpen, setIsMobileMenuOpen }: any) => (
-  <div className="group relative">
-    <Link 
-      href={href} 
-      onClick={() => setIsMobileMenuOpen(false)}
-      className={`flex items-center text-slate-600 hover:bg-white hover:text-[#F28832] p-3 rounded-xl transition-all shadow-sm hover:shadow ${isSidebarOpen ? 'justify-start' : 'md:justify-center'}`}
-    >
-      <Icon size={20} className="shrink-0" />
-      <span className={`font-bold ml-3 ${!isSidebarOpen && 'md:hidden'}`}>{label}</span>
-    </Link>
-    {!isSidebarOpen && (
-      <div className="hidden md:block absolute left-full ml-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-zinc-900 text-white text-sm font-medium px-3 py-1.5 rounded-full whitespace-nowrap shadow-md z-50">
-        {label}
-      </div>
-    )}
-  </div>
-);
+const NavLink = ({ href, icon: Icon, label, isSidebarOpen, setIsMobileMenuOpen }: any) => {
+  const pathname = usePathname();
+  const isActive = href === "/dashboard" 
+    ? pathname === "/dashboard" 
+    : pathname === href || (pathname ? pathname.startsWith(href + "/") : false);
+
+  return (
+    <div className={`group relative ${isSidebarOpen ? 'w-full' : 'w-full flex justify-center'}`}>
+      <Link 
+        href={href} 
+        onClick={() => setIsMobileMenuOpen(false)}
+        className={`flex items-center transition-all bg-white shadow-sm hover:shadow ${
+          isActive 
+            ? 'text-[#F28832] border-2 border-[#F28832] font-bold' 
+            : 'text-[#10334A] hover:text-[#F28832] border-2 border-transparent hover:border-slate-200/80 font-bold'
+        } ${
+          isSidebarOpen 
+            ? 'w-full p-3 rounded-xl justify-start' 
+            : 'w-11 h-11 rounded-xl justify-center'
+        }`}
+      >
+        <Icon size={20} className="shrink-0" />
+        <span className={`font-bold ml-3 text-sm ${!isSidebarOpen && 'hidden'}`}>{label}</span>
+      </Link>
+      {!isSidebarOpen && (
+        <div className="hidden md:block absolute left-full ml-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-zinc-900 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-md z-50">
+          {label}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export function DashboardLayoutClient({ 
   user,
@@ -64,10 +79,15 @@ export function DashboardLayoutClient({
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isResizing) return;
-      let newWidth = e.clientX;
-      if (newWidth < 200) newWidth = 200;
-      if (newWidth > 600) newWidth = 600;
-      setSidebarWidth(newWidth);
+      const clientX = e.clientX;
+      // If limit is touched (< 190px), collapse sidebar to icons only and remove text
+      if (clientX < 190) {
+        setIsSidebarOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+        const newWidth = Math.min(clientX, 550);
+        setSidebarWidth(newWidth);
+      }
     };
     
     const handleMouseUp = () => {
@@ -138,28 +158,33 @@ export function DashboardLayoutClient({
         }}
       >
         {/* Top Header of Sidebar */}
-        <div className={`h-16 md:h-20 flex items-center bg-[#F6F5F2] border-b border-slate-200 shrink-0 px-4 md:px-6 ${isSidebarOpen ? 'justify-between' : 'md:justify-center justify-between'}`}>
-          <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center">
-            <Logo className="w-9 h-9" withText={isSidebarOpen || isMobileMenuOpen} lightText={false} />
+        <div className={`h-16 md:h-20 flex items-center bg-[#F6F5F2] border-b border-slate-200 shrink-0 ${isSidebarOpen ? 'justify-between px-4 md:px-5 gap-3' : 'justify-center px-1.5 gap-1'}`}>
+          <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center shrink-0">
+            <Logo className={isSidebarOpen ? "w-9 h-9" : "w-8 h-8"} withText={isSidebarOpen || isMobileMenuOpen} withEnglish={false} lightText={false} />
           </Link>
           
           {/* Close button on mobile */}
           <button 
             onClick={() => setIsMobileMenuOpen(false)}
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-200 md:hidden"
+            className="p-2 rounded-xl text-slate-500 hover:bg-slate-200 md:hidden shrink-0"
             aria-label="Close menu"
           >
             <X size={20} />
           </button>
 
           {/* Collapse toggle on Desktop */}
-          <div className="hidden md:flex items-center relative z-50">
+          <div className="hidden md:flex items-center relative z-50 shrink-0">
             <button 
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 rounded-xl text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors"
+              onClick={() => {
+                if (!isSidebarOpen && sidebarWidth < 220) {
+                  setSidebarWidth(256);
+                }
+                setIsSidebarOpen(!isSidebarOpen);
+              }}
+              className={`${isSidebarOpen ? 'p-2' : 'p-1'} rounded-xl text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors`}
               title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             >
-              <PanelLeft size={20} />
+              <PanelLeft size={isSidebarOpen ? 20 : 18} />
             </button>
           </div>
         </div>
@@ -169,7 +194,6 @@ export function DashboardLayoutClient({
           onMouseDown={(e) => {
             e.preventDefault();
             setIsResizing(true);
-            setIsSidebarOpen(true);
           }}>
           {/* Edge drag resizer for Desktop */}
           <div 
@@ -182,10 +206,10 @@ export function DashboardLayoutClient({
           </div>
         </div>
 
-          <div className={`flex-1 overflow-visible ${isSidebarOpen ? 'p-6' : 'p-3'} flex flex-col`}>
-            {isSidebarOpen && <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 px-2">Main Menu</div>}
+          <div className={`flex-1 overflow-visible ${isSidebarOpen ? 'p-6' : 'py-5 px-0'} flex flex-col items-center`}>
+            {isSidebarOpen && <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 px-2 w-full">Main Menu</div>}
             
-            <nav className="space-y-2">
+            <nav className={`space-y-2.5 ${isSidebarOpen ? 'w-full' : 'w-full flex flex-col items-center'}`}>
               <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard" icon={LayoutDashboard} label="Dashboard" />
               
               {isGov && (
@@ -194,8 +218,8 @@ export function DashboardLayoutClient({
                   {isDeptAdmin && (
                     <>
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles" icon={UserCog} label="Manage Roles" />
-                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={ShieldCheck} label="Challenge Approvals" />
-                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard/activity" icon={BarChart2} label="Audit Activity" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={ShieldCheck} label="PS Approvals" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard/activity" icon={BarChart2} label="Activity Log" />
                     </>
                   )}
 
@@ -223,16 +247,20 @@ export function DashboardLayoutClient({
                 </>
               )}
 
-              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilot Workspaces" />
-              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/records" icon={FileBadge} label="Knowledge Base" />
-              <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions Directory" />
+              {/* Pilots & Solutions: Visible for Admin, Startups, PM, PO. Hidden ONLY for Challenge Owner (CO) */}
+              {(isDeptAdmin || !isGov || !(isChallengeOwner || user.role?.toLowerCase().includes("challenge owner") || user.role?.includes("(CO)"))) && (
+                <>
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilots" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions" />
+                </>
+              )}
             </nav>
           </div>
 
           <div className="relative z-50 mt-auto" ref={profileMenuRef}>
             <div 
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-              className={`bg-white border-t border-slate-200 shrink-0 flex items-center cursor-pointer hover:bg-slate-50 transition-colors ${isSidebarOpen ? 'p-6 justify-start' : 'p-4 justify-center'}`}
+              className={`bg-white border-t border-slate-200 shrink-0 flex items-center cursor-pointer hover:bg-slate-50 transition-colors ${isSidebarOpen ? 'p-6 justify-start' : 'py-4 justify-center'}`}
             >
               {isSidebarOpen ? (
                 <div className="flex items-center space-x-3 w-full min-w-0">
@@ -382,7 +410,7 @@ export function DashboardLayoutClient({
             )}
 
             <div className="flex-1 min-w-0">
-              {header}
+              {pathname === "/dashboard" && header}
             </div>
           </div>
         </header>

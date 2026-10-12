@@ -132,7 +132,14 @@ export async function generateDemoApplicationsAction(
   checkDemoMode();
 
   const user = await getSimulationUser();
-  if (!user || !user.roles.some((r) => r.role.name === "DEPARTMENT_ADMIN")) {
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
     throw new Error("Unauthorized: Only Department Admin can invoke demo generation.");
   }
 
@@ -313,7 +320,14 @@ export async function closeApplicationWindowAction(challengeId: string) {
   checkDemoMode();
 
   const user = await getSimulationUser();
-  if (!user || !user.roles.some((r) => r.role.name === "DEPARTMENT_ADMIN")) {
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
     throw new Error("Unauthorized: Only Department Admin can execute demo window close.");
   }
 
@@ -356,7 +370,14 @@ export async function reopenApplicationWindowAction(challengeId: string) {
   checkDemoMode();
 
   const user = await getSimulationUser();
-  if (!user || !user.roles.some((r) => r.role.name === "DEPARTMENT_ADMIN" || r.role.name === "CHALLENGE_OWNER")) {
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
     throw new Error("Unauthorized: Only Department Admin or Challenge Owner can reopen application window.");
   }
 
@@ -401,7 +422,14 @@ export async function resetDemoDataAction(challengeId: string) {
   checkDemoMode();
 
   const user = await getSimulationUser();
-  if (!user || !user.roles.some((r) => r.role.name === "DEPARTMENT_ADMIN")) {
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
     throw new Error("Unauthorized: Only Department Admin can reset demo data.");
   }
 
@@ -481,8 +509,15 @@ export async function fastTrackLonglistAction(challengeId: string) {
   checkDemoMode();
 
   const user = await getSimulationUser();
-  if (!user || !user.roles.some((r) => r.role.name === "CHALLENGE_OWNER")) {
-    throw new Error("Unauthorized: Only Challenge Owner can fast-track the longlist.");
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["CHALLENGE_OWNER", "DEPARTMENT_ADMIN", "ADMIN"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
+    throw new Error("Unauthorized: Only Challenge Owner or Admin can fast-track the longlist.");
   }
 
   const challenge = await prisma.challenge.findUnique({
@@ -490,7 +525,12 @@ export async function fastTrackLonglistAction(challengeId: string) {
     include: { applications: true },
   });
   if (!challenge) throw new Error("Challenge not found");
-  if (challenge.ownerUserId !== user.id) {
+
+  const isOwner = challenge.ownerUserId === user.id;
+  const isDeptAdmin = user.roles.some((r) =>
+    ["DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name || (r as any).name || "")
+  );
+  if (!isOwner && !isDeptAdmin) {
     throw new Error("Unauthorized: You do not own this challenge.");
   }
 
@@ -551,19 +591,176 @@ export async function fastTrackLonglistAction(challengeId: string) {
     }
   }
 
-  // 2. Close the application window
-  await prisma.challenge.update({
-    where: { id: challengeId },
-    data: { applicationsCloseAt: new Date(Date.now() - 1000) },
+  // 2. DO NOT close window - keep it OPEN for further submissions until admin explicitly closes it!
+  // If previously expired by previous test bug, restore open deadline (+30 days)
+  if (challenge.applicationsCloseAt && new Date(challenge.applicationsCloseAt) <= new Date()) {
+    await prisma.challenge.update({
+      where: { id: challengeId },
+      data: { applicationsCloseAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
+    });
+  }
+
+  // 3. Confirm Longlist directly for simulation
+  const eligibleApps = await prisma.application.findMany({
+    where: { challengeId, status: "ELIGIBLE" },
+    orderBy: [
+      { approachFitRating: "desc" },
+      { firstSubmittedAt: "asc" },
+    ],
   });
 
-  // 3. Confirm Longlist
-  const res = await confirmLonglistAction(challengeId);
+  const N = challenge.proposalsToEvaluate || 4;
+  let rank = 1;
+  const longlistUpdates = [];
+
+  for (const elApp of eligibleApps) {
+    const isTopN = rank <= N;
+    const newStatus = isTopN ? "LONGLISTED" : "NOT_ADVANCED";
+
+    await prisma.application.update({
+      where: { id: elApp.id },
+      data: {
+        status: newStatus,
+        longlistRank: rank,
+      },
+    });
+
+    longlistUpdates.push({
+      appId: elApp.id,
+      rank,
+      status: newStatus,
+      rating: elApp.approachFitRating,
+    });
+
+    rank++;
+  }
+
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: "LONGLIST_CONFIRMED",
+      objectType: "Challenge",
+      objectId: challengeId,
+      newValue: JSON.stringify({
+        totalEligible: eligibleApps.length,
+        cutoffN: N,
+        longlistedCount: Math.min(eligibleApps.length, N),
+        notAdvancedCount: Math.max(0, eligibleApps.length - N),
+        updates: longlistUpdates,
+      }),
+    },
+  });
 
   revalidatePath(`/applications`);
   revalidatePath(`/evaluations`);
   revalidatePath(`/roles/co`);
 
-  return { success: true, longlisted: res.longlisted };
+  return { success: true, longlisted: Math.min(eligibleApps.length, N) };
+}
+
+/**
+ * Button: Generate Stage 2 Demo Dossiers
+ * Populates realistic Stage 2 attachments (PPT Deck, Demo Video link, Technical Architecture, Field Trial Plan)
+ * for all longlisted proposals, and ensures evaluation assignments exist for the Challenge Owner.
+ */
+export async function generateStage2DemoDataAction(challengeId: string) {
+  checkDemoMode();
+
+  const user = await getSimulationUser();
+  if (
+    !user ||
+    !user.roles.some((r) =>
+      ["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"].includes(
+        r.role?.name || (r as any).name || ""
+      )
+    )
+  ) {
+    throw new Error("Unauthorized: Only Admin or Challenge Owner can generate Stage 2 demo data.");
+  }
+
+  const challenge = await prisma.challenge.findUnique({
+    where: { id: challengeId },
+  });
+  if (!challenge) throw new Error("Challenge not found");
+
+  // Find all longlisted applications
+  const longlistedApps = await prisma.application.findMany({
+    where: {
+      challengeId,
+      status: { in: ["LONGLISTED", "STAGE2_SUBMITTED"] },
+    },
+    include: { startup: true },
+  });
+
+  if (longlistedApps.length === 0) {
+    throw new Error("No longlisted applications found for this challenge. Please confirm longlist first.");
+  }
+
+  for (let i = 0; i < longlistedApps.length; i++) {
+    const app = longlistedApps[i];
+    const sName = app.startup.name.replace(/\s+/g, "_");
+
+    const stage2Attachments = [
+      `STAGE2_DECK:${sName}_Stage2_Technical_Pitch_Deck.pdf`,
+      `STAGE2_DEMO:https://demo.sandbox.gov.in/preview/${app.startupId}`,
+      `STAGE2_SPECS:${sName}_System_Architecture_Specs.pdf`,
+      `STAGE2_TRIAL:${sName}_90Day_Field_Deployment_Plan.pdf`,
+    ];
+
+    // Merge with any existing non-stage2 attachments
+    const existing = (app.attachmentPaths || []).filter((p) => !p.startsWith("STAGE2_"));
+    const mergedAttachments = [...existing, ...stage2Attachments];
+
+    const stage2Summary = JSON.stringify({
+      stage2Submitted: true,
+      submittedAt: new Date().toISOString(),
+      executiveSummary: `Comprehensive Stage 2 Technical Proposal by ${app.startup.name} addressing "${challenge.title}". Features hardened low-latency telemetry pipelines, modular sensor architectures, automated SLA compliance monitoring, and dedicated municipal sandbox staging.`,
+      techArchitecture: `Microservices-based cloud platform with edge-computed inference models, AES-256 encrypted telematics, and direct OpenAPI integration with departmental dispatch systems.`,
+      deckUrl: `${sName}_Stage2_Technical_Pitch_Deck.pdf`,
+      demoUrl: `https://demo.sandbox.gov.in/preview/${app.startupId}`,
+      specsUrl: `${sName}_System_Architecture_Specs.pdf`,
+      trialPlan: `${sName}_90Day_Field_Deployment_Plan.pdf`,
+    });
+
+    await prisma.application.update({
+      where: { id: app.id },
+      data: {
+        status: "STAGE2_SUBMITTED",
+        attachmentPaths: mergedAttachments,
+        pilotReadiness: stage2Summary,
+      },
+    });
+
+    // Ensure evaluation assignment exists
+    const evaluatorId = challenge.ownerUserId || user.id;
+    const existingAssignment = await prisma.evaluationAssignment.findFirst({
+      where: { applicationId: app.id, evaluatorId },
+    });
+
+    if (!existingAssignment) {
+      await prisma.evaluationAssignment.create({
+        data: {
+          applicationId: app.id,
+          evaluatorId,
+        },
+      });
+    }
+  }
+
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: "STAGE2_DEMO_DATA_GENERATED",
+      objectType: "Challenge",
+      objectId: challengeId,
+      newValue: JSON.stringify({ count: longlistedApps.length }),
+    },
+  });
+
+  revalidatePath(`/applications`);
+  revalidatePath(`/evaluations`);
+  revalidatePath(`/roles/co`);
+
+  return { success: true, count: longlistedApps.length };
 }
 

@@ -11,7 +11,6 @@ import {
   Play, 
   Sparkles, 
   Calendar, 
-  History, 
   Loader2,
   ArrowRight
 } from "lucide-react";
@@ -19,22 +18,26 @@ import Link from "next/link";
 import { 
   getChallengeManageDataAction, 
   generateDemoApplicationsAction, 
+  generateStage2DemoDataAction,
   closeApplicationWindowAction, 
   reopenApplicationWindowAction,
-  resetDemoDataAction,
-  fastTrackLonglistAction
+  resetDemoDataAction
 } from "@/app/actions/demo";
 
 interface ChallengeManageModalProps {
   challengeId: string;
-  isOpen: boolean;
+  isOpen?: boolean;
+  userRoles?: string[];
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 export function ChallengeManageModal({
   challengeId,
-  isOpen,
+  isOpen = true,
+  userRoles,
   onClose,
+  onSuccess,
 }: ChallengeManageModalProps) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +69,7 @@ export function ChallengeManageModal({
     }
   }, [isOpen, challengeId]);
 
-  if (!isOpen) return null;
+  if (isOpen === false) return null;
 
   const formatIST = (dateStr: string | null) => {
     if (!dateStr) return "Not specified";
@@ -89,6 +92,7 @@ export function ChallengeManageModal({
       const res = await generateDemoApplicationsAction(challengeId, demoCount);
       setMessage({ type: "success", text: `Successfully generated ${res.count} demo applications.` });
       await loadData();
+      onSuccess?.();
     } catch (err: any) {
       setMessage({ type: "error", text: err.message });
     } finally {
@@ -103,6 +107,7 @@ export function ChallengeManageModal({
       await closeApplicationWindowAction(challengeId);
       setMessage({ type: "success", text: "Application submission window closed successfully." });
       await loadData();
+      onSuccess?.();
     } catch (err: any) {
       setMessage({ type: "error", text: err.message });
     } finally {
@@ -117,6 +122,7 @@ export function ChallengeManageModal({
       await reopenApplicationWindowAction(challengeId);
       setMessage({ type: "success", text: "Application submission window reopened (+21 days)." });
       await loadData();
+      onSuccess?.();
     } catch (err: any) {
       setMessage({ type: "error", text: err.message });
     } finally {
@@ -131,6 +137,7 @@ export function ChallengeManageModal({
       const res = await resetDemoDataAction(challengeId);
       setMessage({ type: "success", text: `Deleted ${res.count} demo application(s) and associated demo startups.` });
       await loadData();
+      onSuccess?.();
     } catch (err: any) {
       setMessage({ type: "error", text: err.message });
     } finally {
@@ -138,16 +145,18 @@ export function ChallengeManageModal({
     }
   };
 
-  const handleFastTrack = async () => {
+
+  const handleGenerateStage2 = async () => {
     setActionLoading(true);
     setMessage(null);
     try {
-      const res = await fastTrackLonglistAction(challengeId);
+      const res = await generateStage2DemoDataAction(challengeId);
       setMessage({
         type: "success",
-        text: `Successfully reviewed submissions, closed window, and longlisted Top ${res.longlisted} proposals for evaluation.`,
+        text: `Successfully generated Stage 2 dossiers (Pitch Decks, Demo Screencasts, Tech Specs) for ${res.count} longlisted startup proposals.`,
       });
       await loadData();
+      onSuccess?.();
     } catch (err: any) {
       setMessage({ type: "error", text: err.message });
     } finally {
@@ -227,23 +236,11 @@ export function ChallengeManageModal({
                     (aggregate counts only • SoD compliant)
                   </span>
                 </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl text-center">
                     <span className="text-[11px] font-semibold text-slate-500 block">Received</span>
                     <span className="text-2xl font-black text-slate-900 mt-1 block">
                       {data?.aggregates?.received ?? 0}
-                    </span>
-                  </div>
-                  <div className="bg-white border border-slate-200 p-3.5 rounded-2xl text-center shadow-2xs">
-                    <span className="text-[11px] font-semibold text-slate-600 block">Pending Review</span>
-                    <span className="text-2xl font-black text-[#10334A] mt-1 block">
-                      {data?.aggregates?.pendingReview ?? 0}
-                    </span>
-                  </div>
-                  <div className="bg-orange-50/70 border border-orange-200 p-3.5 rounded-2xl text-center">
-                    <span className="text-[11px] font-semibold text-orange-700 block">Needs Correction</span>
-                    <span className="text-2xl font-black text-orange-950 mt-1 block">
-                      {data?.aggregates?.needsCorrection ?? 0}
                     </span>
                   </div>
                   <div className="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-2xl text-center">
@@ -256,12 +253,6 @@ export function ChallengeManageModal({
                     <span className="text-[11px] font-semibold text-red-700 block">Not Eligible</span>
                     <span className="text-2xl font-black text-red-900 mt-1 block">
                       {data?.aggregates?.notEligible ?? 0}
-                    </span>
-                  </div>
-                  <div className="bg-slate-100 border border-slate-200 p-3.5 rounded-2xl text-center">
-                    <span className="text-[11px] font-bold text-[#10334A] block">Longlisted</span>
-                    <span className="text-2xl font-black text-[#10334A] mt-1 block">
-                      {data?.aggregates?.longlisted ?? 0}
                     </span>
                   </div>
                 </div>
@@ -289,16 +280,6 @@ export function ChallengeManageModal({
                         <span>Applications Desk</span>
                         <ArrowRight size={12} />
                       </Link>
-                      {isDemoMode && (
-                        <button
-                          onClick={handleFastTrack}
-                          disabled={actionLoading}
-                          className="px-3.5 py-1.5 bg-[#10334A] hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-1 shadow-2xs cursor-pointer disabled:opacity-50"
-                        >
-                          {actionLoading ? <Loader2 size={12} className="animate-spin text-orange-400" /> : <Sparkles size={12} className="text-orange-400" />}
-                          <span>Fast-Track</span>
-                        </button>
-                      )}
                     </div>
                   </div>
                 )}
@@ -356,32 +337,7 @@ export function ChallengeManageModal({
                 </div>
               </div>
 
-              {/* 4. Audit Trail (Last 20 Events) */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <History size={14} className="text-orange-600" />
-                  <span>Audit Trail (Last 20 Events)</span>
-                </h4>
-                {(!data?.auditLogs || data.auditLogs.length === 0) ? (
-                  <p className="text-xs text-slate-400 py-3 text-center">No audit events recorded yet for this challenge.</p>
-                ) : (
-                  <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
-                    {data.auditLogs.map((log: any) => (
-                      <div key={log.id} className="p-2.5 text-xs flex items-center justify-between hover:bg-slate-50">
-                        <div className="min-w-0 pr-3">
-                          <span className="font-bold text-slate-800 mr-2">{log.action}</span>
-                          <span className="text-slate-500 text-[11px]">[{log.objectType}]</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                          {formatIST(log.timestamp)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* 5. Demo Tools (Rendered ONLY when DEMO_MODE is on) */}
+              {/* 4. Demo Tools (Rendered ONLY when DEMO_MODE is on) */}
               {isDemoMode && (
                 <div className="bg-[#FBF9F5] p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
                   <div className="flex items-center justify-between">
@@ -431,21 +387,21 @@ export function ChallengeManageModal({
                       </button>
                     </div>
 
-                    {/* Button 2: Fast-Track to Evaluations */}
+                    {/* Button 2: Generate Stage 2 Demo Dossiers */}
                     <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 flex flex-col justify-between">
                       <div>
-                        <span className="text-xs font-bold text-slate-800 block">2. Fast-Track to Evaluation</span>
+                        <span className="text-xs font-bold text-slate-800 block">2. Generate Stage 2 Dossiers</span>
                         <p className="text-[11px] text-slate-500 mt-1 leading-normal">
-                          Auto-reviews eligibility, closes window, and confirms Top 4 longlist for scoring.
+                          Simulates PPT pitch decks, demo URLs, and specs for longlisted proposals to evaluate.
                         </p>
                       </div>
                       <button
-                        onClick={handleFastTrack}
-                        disabled={actionLoading || (data?.aggregates?.pendingReview === 0 && (data?.aggregates?.longlisted ?? 0) > 0)}
-                        className="w-full mt-2 py-2 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                        onClick={handleGenerateStage2}
+                        disabled={actionLoading || (data?.aggregates?.longlisted ?? 0) === 0}
+                        className="w-full mt-2 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                       >
-                        {actionLoading ? <Loader2 size={13} className="animate-spin text-orange-400" /> : <Sparkles size={13} className="text-orange-400" />}
-                        <span>{(data?.aggregates?.longlisted ?? 0) > 0 ? "Already Longlisted" : "Fast-Track Now"}</span>
+                        {actionLoading ? <Loader2 size={13} className="animate-spin text-purple-200" /> : <Sparkles size={13} className="text-purple-200" />}
+                        <span>Generate Stage 2 Data</span>
                       </button>
                     </div>
 
@@ -463,7 +419,7 @@ export function ChallengeManageModal({
                             <p className="text-[11px] text-slate-500 mt-1 leading-normal">
                               {isWindowClosed
                                 ? "Re-extends the application deadline by 21 days so startups can submit proposals."
-                                : "Instantly expires application deadline so Challenge Owner can run longlist cut-off."}
+                                : "Instantly closes application window to cut off new submissions and forward to evaluations."}
                             </p>
                           </div>
                           {isWindowClosed ? (

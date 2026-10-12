@@ -1,8 +1,7 @@
 import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogOut, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings } from "lucide-react";
-import { Logo } from "@/components/Logo";
+
 
 import { DashboardLayoutClient } from "@/components/dashboard/DashboardLayoutClient";
 

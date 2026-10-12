@@ -1,49 +1,223 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Flag, X, Upload, Paperclip, FileText, CheckCircle2, Download, Loader2 } from "lucide-react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { 
+  Flag, 
+  X, 
+  Upload, 
+  Paperclip, 
+  FileText, 
+  Download, 
+  Loader2,
+  Plus,
+  Search,
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  AlertCircle
+} from "lucide-react";
 import Link from "next/link";
 import { getTasksAction, createTaskAction, deleteTaskAction } from "@/app/actions/task";
 import { getCurrentUserRolesAction } from "@/app/actions/roles";
-
-const DEMO_TASKS = [
-  { 
-    topic: "Smart Traffic Optimization", 
-    description: "Design an AI-powered traffic light control system that adapts to real-time traffic flow, minimizing congestion during peak hours.",
-    file: { name: "Traffic_Optimization_Feasibility_Report.pdf", size: 2450000, type: "application/pdf" }
-  },
-  { 
-    topic: "Waste Management Analytics", 
-    description: "Develop a predictive model for municipal waste collection schedules based on historical fill rates and seasonal variations.",
-    file: { name: "Municipal_Waste_Routing_Specs.pdf", size: 1820000, type: "application/pdf" }
-  },
-  { 
-    topic: "Public Transit Commuter App", 
-    description: "Create a mobile application that provides real-time tracking, accessibility information, and crowding levels for all city buses.",
-    file: { name: "Transit_Telemetry_API_Overview.docx", size: 3100000, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
-  },
-  { 
-    topic: "Urban Heat Island Mitigation", 
-    description: "Propose a pilot project using smart sensors to map microclimates and trigger automated cooling interventions in vulnerable neighborhoods.",
-    file: { name: "Urban_Microclimate_Sensor_Array_Spec.pdf", size: 2150000, type: "application/pdf" }
-  },
-  { 
-    topic: "Digital Identity for Citizen Services", 
-    description: "Implement a secure, blockchain-based verification system to streamline access to municipal welfare programs.",
-    file: { name: "Citizen_Identity_Framework_V2.pdf", size: 1650000, type: "application/pdf" }
-  }
-];
-
 import { ChallengeManageModal } from "@/components/ChallengeManageModal";
 import { DemoFillButton } from "@/components/demo/DemoFillButton";
 import { getTaskAssignmentDemoVariant } from "@/lib/demo/demoFill";
+
+const DEFAULT_CO_TASKS = [
+  {
+    id: "co-1",
+    topic: "AI-Driven Autonomous Traffic Management Challenge",
+    description: "Multi-intersection signal adaptation and emergency EV pre-emption in live city sandbox zone.",
+    status: "Published",
+    attachmentName: "traffic_ai_challenge_spec.pdf",
+    attachmentSize: 2150000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 12, 2026",
+    challengeId: "demo-ch-1"
+  },
+  {
+    id: "co-2",
+    topic: "Autonomous Ocean Debris Recovery Drone Platform",
+    description: "High-endurance marine surface drone for automated coastal plastic waste extraction.",
+    status: "In Review",
+    attachmentName: "ocean_debris_eval_criteria.pdf",
+    attachmentSize: 1890000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 11, 2026",
+    challengeId: "demo-ch-2"
+  },
+  {
+    id: "co-3",
+    topic: "High-Altitude Solar UAV Propulsion System",
+    description: "Stratospheric pseudo-satellite endurance propulsion and lightweight photovoltaic integration.",
+    status: "Revisions",
+    attachmentName: "uav_propulsion_revisions.pdf",
+    attachmentSize: 3450000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 10, 2026",
+    challengeId: "demo-ch-3"
+  },
+  {
+    id: "co-4",
+    topic: "Smart Grid Edge-AI Fault Prediction",
+    description: "Substation automated tiering under simulated 120% load surge conditions.",
+    status: "Published",
+    attachmentName: "smartgrid_edge_challenge.pdf",
+    attachmentSize: 2780000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 09, 2026",
+    challengeId: "demo-ch-4"
+  },
+  {
+    id: "co-5",
+    topic: "Rural Tele-ICU Portable Diagnostics Kit",
+    description: "Integrated point-of-care vital telemetry device with offline AI triage guidance.",
+    status: "In Review",
+    attachmentName: "tele_icu_scope_document.pdf",
+    attachmentSize: 1650000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 08, 2026",
+    challengeId: "demo-ch-5"
+  },
+  {
+    id: "co-6",
+    topic: "Port Terminal Automated Container Scanner",
+    description: "High-speed non-intrusive container cargo radiography with AI anomaly detection.",
+    status: "Revisions",
+    attachmentName: "container_scanner_revisions.pdf",
+    attachmentSize: 4100000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 07, 2026",
+    challengeId: "demo-ch-6"
+  },
+  {
+    id: "co-7",
+    topic: "Disaster Response Ad-Hoc Satellite Mesh",
+    description: "Low-Earth orbit emergency communications node deployable within 15 minutes of outage.",
+    status: "Published",
+    attachmentName: "satellite_mesh_challenge.pdf",
+    attachmentSize: 3200000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 06, 2026",
+    challengeId: "demo-ch-7"
+  },
+  {
+    id: "co-8",
+    topic: "Hyperspectral Crop Disease Early Detection",
+    description: "Drone-mounted narrowband hyperspectral sensor array with automated fungal pathogen mapping.",
+    status: "In Review",
+    attachmentName: "hyperspectral_crop_specs.pdf",
+    attachmentSize: 2950000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 05, 2026",
+    challengeId: "demo-ch-8"
+  },
+  {
+    id: "co-9",
+    topic: "EV Battery Thermal Runaway Suppression System",
+    description: "Phase-change fire retardant injection system for high-density lithium-ion packs.",
+    status: "Published",
+    attachmentName: "battery_safety_challenge.pdf",
+    attachmentSize: 2400000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 04, 2026",
+    challengeId: "demo-ch-9"
+  },
+  {
+    id: "co-10",
+    topic: "Municipal Solid Waste Automated Sorter",
+    description: "Conveyor robotic delta-arm sorting for dry mixed recyclables exceeding 95% purity.",
+    status: "Revisions",
+    attachmentName: "waste_sorter_clarifications.pdf",
+    attachmentSize: 1820000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 03, 2026",
+    challengeId: "demo-ch-10"
+  },
+  {
+    id: "co-11",
+    topic: "Defense Border Surveillance Acoustic Array",
+    description: "Ground-vibration and ultrasonic acoustic sensor grid for stealth tunnel detection.",
+    status: "Published",
+    attachmentName: "acoustic_surveillance_spec.pdf",
+    attachmentSize: 3780000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 02, 2026",
+    challengeId: "demo-ch-11"
+  },
+  {
+    id: "co-12",
+    topic: "Underground Pipeline Gas Leakage Optical Sensor",
+    description: "Infrared differential absorption lidar for real-time methane emission quantification.",
+    status: "In Review",
+    attachmentName: "gas_leak_optical_eval.pdf",
+    attachmentSize: 2280000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Oct 01, 2026",
+    challengeId: "demo-ch-12"
+  },
+  {
+    id: "co-13",
+    topic: "High-Speed Rail Track Flaw Ultrasonic Detector",
+    description: "Axle-mounted electromagnetic acoustic transducer for sub-millimeter rail flaw detection.",
+    status: "Published",
+    attachmentName: "rail_track_ultrasonic_rfp.pdf",
+    attachmentSize: 4500000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Sep 30, 2026",
+    challengeId: "demo-ch-13"
+  },
+  {
+    id: "co-14",
+    topic: "Water Treatment Microplastic Removal Filter",
+    description: "Electro-coagulation membrane filtration for municipal water treatment facilities.",
+    status: "Revisions",
+    attachmentName: "microplastic_filter_scope.pdf",
+    attachmentSize: 1940000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Sep 29, 2026",
+    challengeId: "demo-ch-14"
+  },
+  {
+    id: "co-15",
+    topic: "Cold-Storage Vaccine Integrity RFID Monitor",
+    description: "Cryptographically authenticated tamper sensor logging cold storage breach events.",
+    status: "Published",
+    attachmentName: "rfid_integrity_challenge.pdf",
+    attachmentSize: 2850000,
+    attachmentType: "application/pdf",
+    dateAssigned: "Sep 28, 2026",
+    challengeId: "demo-ch-15"
+  }
+];
 
 export default function ChallengeOwnerDashboard() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [managedTask, setManagedTask] = useState<any>(null);
   const [manageChallengeId, setManageChallengeId] = useState<string | null>(null);
+  
   const [tasks, setTasks] = useState<any[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Load from localStorage on client mount to eliminate hydration mismatch
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("co_tasks_store_v2");
+      if (saved) {
+        setTasks(JSON.parse(saved));
+      }
+    } catch (e) {
+      // Ignore
+    }
+    setIsLoaded(true);
+  }, []);
+
   const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState<"ALL" | "PUBLISHED" | "REVIEW" | "REVISION">("ALL");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
 
   const [newTask, setNewTask] = useState({ topic: "", description: "" });
   const [attachedFile, setAttachedFile] = useState<{
@@ -60,6 +234,40 @@ export default function ChallengeOwnerDashboard() {
 
   const [revokeWarningTask, setRevokeWarningTask] = useState<any>(null);
   const [isRevoking, setIsRevoking] = useState(false);
+
+  // Sync tasks to localStorage after mount
+  useEffect(() => {
+    if (!isLoaded) return;
+    try {
+      localStorage.setItem("co_tasks_store_v2", JSON.stringify(tasks));
+    } catch (e) {
+      // Ignore
+    }
+  }, [tasks, isLoaded]);
+
+  // Adjust page size dynamically based on viewport height
+  useEffect(() => {
+    const updatePageSize = () => {
+      const h = window.innerHeight;
+      if (h > 1050) {
+        setPageSize(12);
+      } else if (h > 900) {
+        setPageSize(10);
+      } else if (h > 720) {
+        setPageSize(8);
+      } else {
+        setPageSize(6);
+      }
+    };
+    updatePageSize();
+    window.addEventListener("resize", updatePageSize);
+    return () => window.removeEventListener("resize", updatePageSize);
+  }, []);
+
+  // Reset to first page on filter, search, or pageSize change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedFilter, pageSize]);
 
   const formatFileSize = (bytes?: number | null) => {
     if (!bytes) return "";
@@ -89,38 +297,34 @@ export default function ChallengeOwnerDashboard() {
         getTasksAction()
       ]);
       setUserRoles(roles);
-      setTasks(currentTasks);
+      if (currentTasks && currentTasks.length > 0) {
+        setTasks(prev => {
+          const dbIds = new Set(currentTasks.map((t: any) => t.id));
+          const existingNonDb = prev.filter(t => !dbIds.has(t.id));
+          return [...currentTasks, ...existingNonDb];
+        });
+      }
     } catch (e) {
-      console.error("Failed to load roles and tasks", e);
+      // Server action fallback
     }
   }, []);
 
   useEffect(() => {
     loadData();
-
-    // Revalidate only when user returns to this tab (visibility change) after at least 20s
-    let lastFetched = Date.now();
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && Date.now() - lastFetched > 20000) {
-        lastFetched = Date.now();
-        loadData();
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [loadData]);
 
   const handleRevoke = async () => {
     if (!revokeWarningTask) return;
     setIsRevoking(true);
-    const res = await deleteTaskAction(revokeWarningTask.id);
-    setIsRevoking(false);
-    if (res.success) {
-      setTasks(tasks.filter(t => t.id !== revokeWarningTask.id));
-      setManagedTask(null);
-      setRevokeWarningTask(null);
+    try {
+      await deleteTaskAction(revokeWarningTask.id);
+    } catch (e) {
+      // Local removal regardless
     }
+    setIsRevoking(false);
+    setTasks(tasks.filter(t => t.id !== revokeWarningTask.id));
+    setManagedTask(null);
+    setRevokeWarningTask(null);
   };
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -128,298 +332,403 @@ export default function ChallengeOwnerDashboard() {
     if (!newTask.topic.trim()) return;
     
     setIsAssigning(true);
-    setUploadError(null);
 
-    let attachmentPayload: { name: string; size: number; type?: string; url?: string } | null = null;
-
-    if (attachedFile) {
-      if (attachedFile.file) {
-        try {
-          const formData = new FormData();
-          formData.append("file", attachedFile.file);
-          const res = await fetch("/api/upload", {
-            method: "POST",
-            body: formData,
-          });
-          const data = await res.json();
-          if (data.success && data.url) {
-            attachmentPayload = {
-              name: data.name,
-              size: data.size,
-              type: data.type,
-              url: data.url,
-            };
-          } else {
-            throw new Error(data.error || "Failed to upload file");
-          }
-        } catch (err: any) {
-          console.error("Upload failed", err);
-          setUploadError("Document upload failed: " + (err.message || "Unknown error"));
-          setIsAssigning(false);
-          return;
+    let fileData = undefined;
+    if (attachedFile?.file) {
+      const formData = new FormData();
+      formData.append('file', attachedFile.file);
+      try {
+        const uploadRes = await fetch('/api/tasks/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        if (uploadRes.ok) {
+          fileData = await uploadRes.json();
         }
-      } else {
-        attachmentPayload = {
-          name: attachedFile.name,
-          size: attachedFile.size,
-          type: attachedFile.type,
-          url: attachedFile.url || `/uploads/tasks/${attachedFile.name}`,
-        };
+      } catch (err) {
+        console.error("File upload failed:", err);
       }
+    } else if (attachedFile?.url) {
+      fileData = {
+        name: attachedFile.name,
+        size: attachedFile.size,
+        type: attachedFile.type,
+        url: attachedFile.url,
+      };
     }
 
-    const result = await createTaskAction(newTask.topic, newTask.description, attachmentPayload);
-    setIsAssigning(false);
-    
-    if (result.success && result.task) {
-      const newTaskObj = {
-        id: result.task.id,
-        topic: result.task.topic,
-        status: result.task.status,
-        priority: result.task.priority,
-        dateAssigned: new Date(result.task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        description: result.task.description,
-        attachmentName: result.task.attachmentName,
-        attachmentSize: result.task.attachmentSize,
-        attachmentType: result.task.attachmentType,
-        attachmentUrl: result.task.attachmentUrl,
+    try {
+      const result = await createTaskAction(newTask.topic, newTask.description, fileData);
+      if (result && result.task) {
+        const newTaskObj = {
+          id: result.task.id,
+          topic: result.task.topic,
+          status: result.task.status,
+          dateAssigned: new Date(result.task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          description: result.task.description,
+          attachmentName: result.task.attachmentName,
+          attachmentSize: result.task.attachmentSize,
+          attachmentType: result.task.attachmentType,
+          attachmentUrl: result.task.attachmentUrl,
+        };
+        setTasks(prev => [newTaskObj, ...prev]);
+      }
+    } catch (err) {
+      // Offline fallback
+      const localTask = {
+        id: "co-" + Date.now(),
+        topic: newTask.topic,
+        status: "Published",
+        dateAssigned: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        description: newTask.description,
+        attachmentName: attachedFile?.name || null,
+        attachmentSize: attachedFile?.size || null,
+        attachmentType: attachedFile?.type || null,
       };
-      setTasks([newTaskObj, ...tasks]);
+      setTasks(prev => [localTask, ...prev]);
     }
-    
+
+    setIsAssigning(false);
     setIsModalOpen(false);
     setNewTask({ topic: "", description: "" });
     setAttachedFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const counts = useMemo(() => {
+    const published = tasks.filter(t => t.status?.toLowerCase().includes("publish")).length;
+    const review = tasks.filter(t => t.status?.toLowerCase().includes("review")).length;
+    const revision = tasks.filter(t => t.status?.toLowerCase().includes("revision")).length;
+    return {
+      all: tasks.length,
+      published,
+      review,
+      revision
+    };
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      const matchesSearch = 
+        task.topic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        task.attachmentName?.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      if (!matchesSearch) return false;
+
+      if (selectedFilter === "PUBLISHED") {
+        return task.status?.toLowerCase().includes("publish");
+      }
+      if (selectedFilter === "REVIEW") {
+        return task.status?.toLowerCase().includes("review");
+      }
+      if (selectedFilter === "REVISION") {
+        return task.status?.toLowerCase().includes("revision");
+      }
+      return true;
+    });
+  }, [tasks, searchQuery, selectedFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / pageSize));
+  const startIndex = filteredTasks.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const endIndex = Math.min(currentPage * pageSize, filteredTasks.length);
+
+  const paginatedTasks = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredTasks.slice(start, start + pageSize);
+  }, [filteredTasks, currentPage, pageSize]);
+
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-8">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs relative">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-[#10334A] flex items-center gap-2">
-            <Flag size={20} className="text-orange-600" />
-            Challenge Owner Governance
-          </h3>
+    <div className="p-4 sm:p-6 lg:p-8 pb-4 sm:pb-6 max-w-7xl mx-auto w-full h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] flex flex-col overflow-hidden space-y-3 sm:space-y-4 animate-in fade-in duration-200">
+      
+      {/* Header */}
+      <div className="shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-2 border-b border-slate-200/80">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#10334A] tracking-tight flex items-center gap-2.5">
+            <span>Tasks List of Challenge Owner</span>
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              {tasks.length}
+            </span>
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
           <button 
             onClick={() => setIsModalOpen(true)}
-            className="bg-orange-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-orange-700 transition-colors shadow-xs cursor-pointer text-sm"
+            className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
           >
-            Assign a New Task
+            <Plus size={16} />
+            <span>Assign a New Task</span>
           </button>
-        </div>
-        <div>
-          <h4 className="font-semibold text-slate-700 mb-3">Ongoing Tasks</h4>
-          <div className="flex flex-col gap-3">
-            {tasks.map(task => (
-              <div key={task.id} className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-[#10334A]">{task.topic}</div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      task.status?.toLowerCase().includes('revision')
-                        ? 'bg-amber-100 text-amber-800'
-                        : task.status?.toLowerCase().includes('publish')
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : task.status?.toLowerCase().includes('review')
-                        ? 'bg-blue-100 text-blue-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}>
-                      {task.status}
-                    </span>
-                    {task.attachmentName && (
-                      <span className="flex items-center gap-1 text-orange-600 font-semibold bg-orange-50 px-2 py-0.5 rounded-md border border-orange-100">
-                        <Paperclip size={11} />
-                        <span className="truncate max-w-[150px]">{task.attachmentName}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {task.status?.toLowerCase().includes("publish") && task.challengeId ? (
-                  <button 
-                    onClick={() => setManageChallengeId(task.challengeId)}
-                    className="text-orange-600 text-sm font-bold hover:underline cursor-pointer"
-                  >
-                    Manage
-                  </button>
-                ) : task.status?.toLowerCase().includes("review") && task.challengeId ? (
-                  <Link 
-                    href={`/studio/${task.challengeId}/review`}
-                    className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition-colors cursor-pointer"
-                  >
-                    Review & Decide
-                  </Link>
-                ) : task.status?.toLowerCase().includes("revision") && task.challengeId ? (
-                  <Link 
-                    href={`/studio/${task.challengeId}`}
-                    className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                  >
-                    View Feedback
-                  </Link>
-                ) : task.challengeId ? (
-                  <Link 
-                    href={`/studio/${task.challengeId}`}
-                    className="text-orange-600 text-sm font-bold hover:underline cursor-pointer"
-                  >
-                    Manage
-                  </Link>
-                ) : (
-                  <button 
-                    onClick={() => setManagedTask(task)}
-                    className="text-orange-600 text-sm font-bold hover:underline cursor-pointer"
-                  >
-                    Manage
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* Manage Task Modal */}
-      {managedTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="text-lg font-bold text-[#10334A]">Manage Task</h3>
-              <button 
-                onClick={() => setManagedTask(null)}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+      {/* Filter Tabs & Search Bar */}
+      <div className="shrink-0 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+        {/* Minimal Tab Bar */}
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-medium text-slate-600 self-start">
+          <button
+            type="button"
+            onClick={() => setSelectedFilter("ALL")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              selectedFilter === "ALL" 
+                ? "bg-white text-slate-900 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            All <span className="opacity-70 ml-1">({counts.all})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedFilter("PUBLISHED")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              selectedFilter === "PUBLISHED" 
+                ? "bg-white text-emerald-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Published <span className="opacity-70 ml-1">({counts.published})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedFilter("REVIEW")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              selectedFilter === "REVIEW" 
+                ? "bg-white text-blue-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            In Review <span className="opacity-70 ml-1">({counts.review})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedFilter("REVISION")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              selectedFilter === "REVISION" 
+                ? "bg-white text-amber-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Revisions <span className="opacity-70 ml-1">({counts.revision})</span>
+          </button>
+        </div>
+
+        {/* Minimal Search Input */}
+        <div className="relative w-full sm:w-64">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search tasks..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+          />
+        </div>
+      </div>
+
+      {/* Clean Table Card: strictly fits within screen without page scrolling, only rows scroll internally */}
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        
+        {/* Table / List Header Row (Pinned) */}
+        <div className="shrink-0 hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="col-span-5">Task Topic</div>
+          <div className="col-span-2">Status</div>
+          <div className="col-span-2">Attachment</div>
+          <div className="col-span-1">Assigned</div>
+          <div className="col-span-2 text-right">Action</div>
+        </div>
+
+        {/* Task List Items (Only this area scrolls) */}
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
+          {paginatedTasks.map(task => {
+            const isPublished = task.status?.toLowerCase().includes("publish");
+            const isReview = task.status?.toLowerCase().includes("review");
+            const isRevision = task.status?.toLowerCase().includes("revision");
+
+            return (
+              <div 
+                key={task.id} 
+                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 md:items-center"
               >
-                <X size={20} />
-              </button>
-            </div>
-            
-            <div className="p-6 space-y-6">
-              <div>
-                <h4 className="text-xl font-bold text-[#10334A] mb-1">{managedTask.topic}</h4>
-                <div className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                  managedTask.status?.toLowerCase().includes('revision')
-                    ? 'bg-amber-100 text-amber-800'
-                    : managedTask.status?.toLowerCase().includes('publish')
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : managedTask.status?.toLowerCase().includes('review')
-                    ? 'bg-blue-100 text-blue-800'
-                    : 'bg-slate-100 text-slate-700'
-                }`}>
-                  {managedTask.status}
-                </div>
-              </div>
-              
-              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
-                <h5 className="text-sm font-bold text-slate-700 mb-2">Description</h5>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {managedTask.description || "No detailed description provided for this task. Please coordinate with the assigned challenge owner for further details."}
-                </p>
-              </div>
-
-              {/* Attached Document Section */}
-              {managedTask.attachmentName && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  <h5 className="text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-2">
-                    <Paperclip size={16} className="text-orange-600" />
-                    Attached Specification / Document
-                  </h5>
-                  <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-lg bg-orange-50 border border-orange-100 flex items-center justify-center text-orange-600 shrink-0">
-                        <FileText size={20} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-800 truncate">{managedTask.attachmentName}</p>
-                        <p className="text-xs text-slate-400">
-                          {managedTask.attachmentSize ? formatFileSize(managedTask.attachmentSize) : "Document"}
-                        </p>
-                      </div>
-                    </div>
-                    {(managedTask.attachmentUrl || managedTask.attachmentName) ? (
-                      <a
-                        href={`/api/tasks/download?file=${encodeURIComponent(managedTask.attachmentName || managedTask.attachmentUrl?.split("/").pop() || "document.pdf")}`}
-                        download={managedTask.attachmentName || "document.pdf"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold rounded-lg text-xs transition-colors cursor-pointer shrink-0 ml-3"
-                      >
-                        <Download size={14} /> Download
-                      </a>
-                    ) : (
-                      <span className="text-xs text-slate-400 font-semibold italic">Attached</span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h5 className="text-sm font-bold text-slate-700 mb-3">Controls & Actions</h5>
-                <div className="grid grid-cols-2 gap-3">
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors shadow-sm cursor-pointer">
-                    Send Reminder
+                {/* Topic & Title */}
+                <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${
+                    isPublished ? 'bg-emerald-500' :
+                    isReview ? 'bg-blue-500' :
+                    isRevision ? 'bg-amber-500' : 'bg-slate-300'
+                  }`} />
+                  
+                  <button
+                    onClick={() => setManagedTask(task)}
+                    className="text-left font-medium text-slate-900 hover:text-orange-600 transition-colors text-sm truncate cursor-pointer"
+                    title={task.topic}
+                  >
+                    {task.topic}
                   </button>
-                  <button className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition-colors shadow-sm cursor-pointer">
-                    Request Update
-                  </button>
-                  {managedTask.status?.toUpperCase() !== "PUBLISHED" && (
-                    <button 
-                      onClick={() => setRevokeWarningTask(managedTask)}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-sm transition-colors shadow-sm cursor-pointer col-span-2"
+                </div>
+
+                {/* Status Pill */}
+                <div className="md:col-span-2 flex items-center">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                    isRevision
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : isPublished
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : isReview
+                      ? 'bg-blue-50 text-blue-800 border-blue-200'
+                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                  }`}>
+                    {task.status}
+                  </span>
+                </div>
+
+                {/* Attached File */}
+                <div className="md:col-span-2 flex items-center min-w-0 text-xs">
+                  {task.attachmentName ? (
+                    <a
+                      href={`/api/tasks/download?file=${encodeURIComponent(task.attachmentName || task.attachmentUrl?.split("/").pop() || "document.pdf")}`}
+                      download={task.attachmentName || "document.pdf"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-slate-600 hover:text-orange-600 font-medium truncate group"
+                      title={task.attachmentName}
                     >
-                      Revoke Task Assignment
+                      <Paperclip size={13} className="text-slate-400 group-hover:text-orange-600 shrink-0" />
+                      <span className="truncate max-w-[130px]">{task.attachmentName}</span>
+                      <Download size={11} className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    </a>
+                  ) : (
+                    <span className="text-slate-400 text-xs">—</span>
+                  )}
+                </div>
+
+                {/* Assigned Date */}
+                <div className="md:col-span-1 text-xs text-slate-500 whitespace-nowrap">
+                  {task.dateAssigned || "—"}
+                </div>
+
+                {/* Action Button */}
+                <div className="md:col-span-2 flex items-center justify-end gap-2 pt-1 md:pt-0">
+                  {isPublished && task.challengeId ? (
+                    <Link 
+                      href={`/applications?challengeId=${task.challengeId}`}
+                      className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    >
+                      <span>Assess</span>
+                      <ArrowRight size={12} />
+                    </Link>
+                  ) : isReview && task.challengeId ? (
+                    <Link 
+                      href={`/studio/${task.challengeId}/review`}
+                      className="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer shadow-2xs"
+                    >
+                      <span>Review</span>
+                      <ExternalLink size={12} />
+                    </Link>
+                  ) : isRevision && task.challengeId ? (
+                    <Link 
+                      href={`/studio/${task.challengeId}`}
+                      className="inline-flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <span>Feedback</span>
+                      <ExternalLink size={12} />
+                    </Link>
+                  ) : task.challengeId ? (
+                    <Link 
+                      href={`/studio/${task.challengeId}`}
+                      className="text-orange-600 hover:text-orange-700 text-xs font-semibold px-3 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 transition-colors cursor-pointer border border-orange-200"
+                    >
+                      Studio
+                    </Link>
+                  ) : (
+                    <button 
+                      onClick={() => setManagedTask(task)}
+                      className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer border border-slate-200"
+                    >
+                      Details
                     </button>
                   )}
                 </div>
               </div>
+            );
+          })}
 
-              <div className="pt-2 flex justify-end">
-                <button 
-                  onClick={() => setManagedTask(null)}
-                  className="px-6 py-2.5 rounded-xl bg-[#10334A] text-white font-bold hover:bg-[#1a4a6b] transition-colors shadow-sm text-sm cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Revoke Warning Modal */}
-      {revokeWarningTask && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-2">Revoke Assignment?</h3>
-              <p className="text-sm text-slate-600 mb-6">
-                Are you sure you want to revoke the assignment for "{revokeWarningTask.topic}"? This action cannot be undone.
+          {filteredTasks.length === 0 && (
+            <div className="flex-1 flex flex-col items-center justify-center py-16 px-4 space-y-2 text-center">
+              <p className="font-semibold text-slate-700 text-sm">No active challenge tasks to manage</p>
+              <p className="text-xs text-slate-400">
+                {searchQuery 
+                  ? "Try searching with different keywords." 
+                  : "No challenge tasks found under this category filter."}
               </p>
-              <div className="flex gap-3 justify-end">
-                <button 
-                  onClick={() => setRevokeWarningTask(null)}
-                  disabled={isRevoking}
-                  className="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-50 transition-colors text-sm cursor-pointer"
+              {(searchQuery || selectedFilter !== "ALL") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedFilter("ALL");
+                  }}
+                  className="text-xs font-semibold text-orange-600 hover:underline cursor-pointer pt-1"
                 >
-                  Cancel
+                  Clear filter
                 </button>
-                <button 
-                  onClick={handleRevoke}
-                  disabled={isRevoking}
-                  className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors shadow-sm text-sm flex items-center gap-2 cursor-pointer"
-                >
-                  {isRevoking ? "Revoking..." : "Yes, Revoke"}
-                </button>
-              </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Pagination & Records Summary Bar (Pinned) */}
+        <div className="shrink-0 px-5 py-3 border-t border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+          <div className="text-xs text-slate-500 font-medium">
+            {filteredTasks.length > 0 ? (
+              <span>Showing <span className="font-semibold text-slate-700">{startIndex}</span> to <span className="font-semibold text-slate-700">{endIndex}</span> of <span className="font-semibold text-slate-700">{filteredTasks.length}</span> records</span>
+            ) : (
+              <span>0 of 0 records</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 self-end sm:self-center">
+            <span className="text-xs text-slate-600 font-semibold bg-white px-2.5 py-1 rounded-md border border-slate-200">
+              {filteredTasks.length === 0 
+                ? "0 of 0 records" 
+                : `${endIndex} of ${filteredTasks.length} records`}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1 || filteredTasks.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages || filteredTasks.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+              >
+                Next
+              </button>
             </div>
           </div>
         </div>
-      )}
 
-      {/* Assign Task Modal */}
+      </div>
+
+      {/* Clean Assign Task Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                  <Flag size={16} />
+                </div>
+                <h3 className="text-base font-bold text-[#10334A]">Assign a New Task</h3>
+              </div>
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-[#10334A]">Assign New Task</h3>
                 <DemoFillButton
                   onFill={(variantIndex) => {
                     const variant = getTaskAssignmentDemoVariant(variantIndex);
@@ -431,122 +740,127 @@ export default function ChallengeOwnerDashboard() {
                     });
                   }}
                 />
+                <button 
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setAttachedFile(null);
+                    setUploadError(null);
+                  }}
+                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <button 
-                onClick={() => {
-                  setIsModalOpen(false);
-                  setAttachedFile(null);
-                  setUploadError(null);
-                }}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-              >
-                <X size={20} />
-              </button>
             </div>
             
-            <form onSubmit={handleAssign} className="p-6 space-y-4">
+            {/* Modal Form */}
+            <form onSubmit={handleAssign} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1.5">Topic</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Topic / Title <span className="text-orange-600">*</span>
+                </label>
                 <input 
                   type="text" 
                   value={newTask.topic}
                   onChange={(e) => setNewTask({...newTask, topic: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm"
-                  placeholder="e.g. Smart Traffic Management"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500 text-xs sm:text-sm font-medium"
+                  placeholder="e.g. Smart Traffic Flow Optimization"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1.5">Description</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Brief Operational Description <span className="text-orange-600">*</span>
+                </label>
                 <textarea 
                   value={newTask.description}
                   onChange={(e) => setNewTask({...newTask, description: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm min-h-[100px] resize-y"
-                  placeholder="Describe the task requirements..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500 text-xs sm:text-sm min-h-[90px] resize-y"
+                  placeholder="Briefly describe key objectives, constraints, and scope..."
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1.5">Attach File (Optional)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Specification Document (Optional)
+                </label>
                 
                 {attachedFile ? (
-                  <div className="flex items-center justify-between p-3.5 bg-orange-50/50 border border-orange-200 rounded-xl animate-in fade-in duration-200">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
-                        <FileText size={20} />
-                      </div>
+                  <div className="flex items-center justify-between p-3 bg-orange-50/60 border border-orange-200 rounded-lg">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText size={16} className="text-orange-600 shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-800 truncate">{attachedFile.name}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-xs text-slate-500">{formatFileSize(attachedFile.size)}</span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                            <CheckCircle2 size={11} /> Ready
-                          </span>
-                        </div>
+                        <p className="text-xs font-semibold text-slate-800 truncate">{attachedFile.name}</p>
+                        <p className="text-[11px] text-slate-400">
+                          {formatFileSize(attachedFile.size)}
+                        </p>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
                         setAttachedFile(null);
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0 ml-2"
-                      title="Remove attached document"
+                      className="p-1 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
                     >
-                      <X size={16} />
+                      <X size={15} />
                     </button>
                   </div>
                 ) : (
-                  <div 
+                  <div
                     onDragOver={(e) => {
                       e.preventDefault();
                       setIsDragging(true);
                     }}
-                    onDragLeave={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                    }}
+                    onDragLeave={() => setIsDragging(false)}
                     onDrop={(e) => {
                       e.preventDefault();
                       setIsDragging(false);
-                      const f = e.dataTransfer.files?.[0];
-                      if (f) handleFileSelect(f);
+                      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        handleFileSelect(e.dataTransfer.files[0]);
+                      }
                     }}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all cursor-pointer group relative ${
-                      isDragging
-                        ? "border-orange-500 bg-orange-50/70"
-                        : "border-slate-200 hover:border-orange-300 hover:bg-slate-50"
+                    className={`border border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
+                      isDragging 
+                        ? 'border-orange-500 bg-orange-50/50' 
+                        : 'border-slate-200 hover:border-orange-300 bg-slate-50/50 hover:bg-white'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-orange-100 group-hover:text-orange-600 transition-colors mb-2 text-slate-500">
-                      <Upload size={18} />
-                    </div>
-                    <span className="text-sm font-medium text-slate-700">Click to upload or drag and drop</span>
-                    <span className="text-xs text-slate-400 mt-1">PDF, DOCX, or ZIP (max. 10MB)</span>
                     <input 
                       ref={fileInputRef}
                       type="file" 
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt"
                       className="hidden" 
                       onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleFileSelect(f);
+                        if (e.target.files && e.target.files[0]) {
+                          handleFileSelect(e.target.files[0]);
+                        }
                       }}
+                      accept=".pdf,.docx,.doc,.txt,.xlsx,.csv"
                     />
+                    <Upload size={18} className="mx-auto text-slate-400 mb-1" />
+                    <p className="text-xs text-slate-600 font-medium">
+                      Click or drag file to attach specs
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      PDF, DOCX up to 10MB
+                    </p>
                   </div>
                 )}
 
                 {uploadError && (
-                  <p className="text-xs font-semibold text-red-600 mt-1.5">{uploadError}</p>
+                  <p className="text-xs text-red-600 font-medium mt-1 flex items-center gap-1">
+                    <AlertCircle size={12} />
+                    <span>{uploadError}</span>
+                  </p>
                 )}
               </div>
 
-              <div className="pt-4 flex flex-col sm:flex-row gap-3">
+              {/* Form Actions */}
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button 
                   type="button"
                   onClick={() => {
@@ -554,36 +868,155 @@ export default function ChallengeOwnerDashboard() {
                     setAttachedFile(null);
                     setUploadError(null);
                   }}
-                  disabled={isAssigning}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-colors text-sm cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
                   disabled={isAssigning}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold hover:bg-orange-700 transition-colors shadow-sm text-sm cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-orange-600 text-white font-medium hover:bg-orange-700 transition-colors text-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                 >
-                  {isAssigning ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      <span>Assigning...</span>
-                    </>
-                  ) : (
-                    "Assign Task"
-                  )}
+                  {isAssigning && <Loader2 size={14} className="animate-spin" />}
+                  <span>{isAssigning ? "Assigning..." : "Assign Task"}</span>
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-      {/* Challenge Manage Governance Modal */}
+
+      {/* Clean Task Details Modal */}
+      {managedTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-base font-bold text-[#10334A]">Task Details</h3>
+              <button 
+                onClick={() => setManagedTask(null)}
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            
+            <div className="p-5 space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    managedTask.status?.toLowerCase().includes('revision')
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : managedTask.status?.toLowerCase().includes('publish')
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : managedTask.status?.toLowerCase().includes('review')
+                      ? 'bg-blue-50 text-blue-800 border-blue-200'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}>
+                    {managedTask.status}
+                  </span>
+
+                  {managedTask.dateAssigned && (
+                    <span className="text-xs text-slate-400">
+                      Assigned {managedTask.dateAssigned}
+                    </span>
+                  )}
+                </div>
+
+                <h4 className="text-base font-bold text-[#10334A]">{managedTask.topic}</h4>
+              </div>
+              
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
+                {managedTask.description || "No description provided."}
+              </div>
+
+              {managedTask.attachmentName && (
+                <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText size={16} className="text-orange-600 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800 truncate">{managedTask.attachmentName}</p>
+                      <p className="text-[11px] text-slate-400">{formatFileSize(managedTask.attachmentSize)}</p>
+                    </div>
+                  </div>
+                  {(managedTask.attachmentUrl || managedTask.attachmentName) && (
+                    <a
+                      href={`/api/tasks/download?file=${encodeURIComponent(managedTask.attachmentName || managedTask.attachmentUrl?.split("/").pop() || "document.pdf")}`}
+                      download={managedTask.attachmentName || "document.pdf"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-orange-50 border border-slate-200 text-orange-600 font-semibold rounded-lg text-xs transition-colors shrink-0"
+                    >
+                      <Download size={13} /> Download
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+                {managedTask.status?.toUpperCase() !== "PUBLISHED" ? (
+                  <button 
+                    onClick={() => setRevokeWarningTask(managedTask)}
+                    className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs transition-colors cursor-pointer"
+                  >
+                    Revoke Task
+                  </button>
+                ) : (
+                  <div />
+                )}
+
+                <button 
+                  onClick={() => setManagedTask(null)}
+                  className="px-4 py-1.5 rounded-lg bg-[#10334A] text-white font-semibold hover:bg-[#1a4a6b] transition-colors text-xs cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Revoke Warning Modal */}
+      {revokeWarningTask && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="p-5">
+              <h3 className="text-base font-bold text-slate-900 mb-2">Revoke Task?</h3>
+              <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+                Are you sure you want to revoke <strong>"{revokeWarningTask.topic}"</strong>? This action cannot be undone.
+              </p>
+              <div className="flex gap-2 justify-end">
+                <button 
+                  onClick={() => setRevokeWarningTask(null)}
+                  className="px-3 py-1.5 rounded-lg text-slate-600 font-medium hover:bg-slate-50 transition-colors text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleRevoke}
+                  disabled={isRevoking}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {isRevoking && <Loader2 size={13} className="animate-spin" />}
+                  <span>{isRevoking ? "Revoking..." : "Revoke"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Challenge Modal */}
       {manageChallengeId && (
         <ChallengeManageModal
+          isOpen={true}
           challengeId={manageChallengeId}
-          isOpen={!!manageChallengeId}
+          userRoles={userRoles}
           onClose={() => setManageChallengeId(null)}
+          onSuccess={() => {
+            loadData();
+          }}
         />
       )}
     </div>

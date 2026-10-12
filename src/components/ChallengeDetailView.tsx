@@ -61,10 +61,10 @@ export function ChallengeDetailView({ challenge, user }: ChallengeDetailViewProp
       : challenge.measureUnit || "";
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="w-full space-y-6 animate-in fade-in duration-200">
       
       {/* SECTION 1: WHAT IS THE PROBLEM? */}
-      <section className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+      <section className="w-full bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-600"></span>
@@ -129,7 +129,7 @@ export function ChallengeDetailView({ challenge, user }: ChallengeDetailViewProp
       </section>
 
       {/* SECTION 2: HOW WILL WE KNOW IT IS FIXED? */}
-      <section className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+      <section className="w-full bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
@@ -238,7 +238,7 @@ export function ChallengeDetailView({ challenge, user }: ChallengeDetailViewProp
       </section>
 
       {/* SECTION 3: WHO CAN APPLY & HOW WILL WE CHOOSE? */}
-      <section className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+      <section className="w-full bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
@@ -386,7 +386,7 @@ export function ChallengeDetailView({ challenge, user }: ChallengeDetailViewProp
       </section>
 
       {/* SECTION 4: WHAT WILL THE TRIAL LOOK LIKE? */}
-      <section className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+      <section className="w-full bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-purple-600"></span>

@@ -775,12 +775,12 @@ export function ChallengeWizard({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#FBF9F5] rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden animate-in fade-in duration-300">
+    <div className="w-full h-full flex flex-col bg-[#FBF9F5] rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden animate-in fade-in duration-300">
       
       {/* ========================================================= */}
       {/* 1. FIXED TOP HEADER */}
       {/* ========================================================= */}
-      <div className="shrink-0 bg-white border-b border-slate-200/90 p-3 sm:px-6 sm:py-3.5 space-y-2.5 z-10 shadow-2xs">
+      <div className="w-full shrink-0 bg-white border-b border-slate-200/90 p-3 sm:px-6 sm:py-3.5 space-y-2.5 z-10 shadow-2xs">
         
         {/* Returned draft alert banner (compact if present) */}
         {initialData?.returnRemarks && (
@@ -883,14 +883,14 @@ export function ChallengeWizard({
       {/* ========================================================= */}
       <div
         ref={contentRef}
-        className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-8 bg-[#FBF9F5] overscroll-contain"
+        className="w-full flex-1 overflow-y-auto [scrollbar-gutter:stable] p-4 sm:p-8 space-y-8 bg-[#FBF9F5] overscroll-contain"
       >
 
       {/* ========================================================= */}
       {/* SECTION 1: WHAT IS THE PROBLEM? */}
       {/* ========================================================= */}
       {currentSection === 1 && (
-        <section className="space-y-6">
+        <section className="w-full space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-[#10334A]">Section 1: Problem Definition</h3>
@@ -999,7 +999,7 @@ export function ChallengeWizard({
       {/* SECTION 2: HOW WILL WE KNOW IT IS FIXED? */}
       {/* ========================================================= */}
       {currentSection === 2 && (
-        <section className="space-y-6">
+        <section className="w-full space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-[#10334A]">Section 2: Metrics & Measurement</h3>
@@ -1259,7 +1259,7 @@ export function ChallengeWizard({
       {/* SECTION 3: WHO CAN APPLY AND HOW WILL WE CHOOSE? */}
       {/* ========================================================= */}
       {currentSection === 3 && (
-        <section className="space-y-6">
+        <section className="w-full space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-[#10334A]">Section 3: Eligibility & Selection Criteria</h3>
@@ -1635,7 +1635,7 @@ export function ChallengeWizard({
       {/* SECTION 4: WHAT WILL THE TRIAL LOOK LIKE? */}
       {/* ========================================================= */}
       {currentSection === 4 && (
-        <section className="space-y-6">
+        <section className="w-full space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-[#10334A]">Section 4: Sandbox Trial & Milestone Design</h3>
@@ -2000,7 +2000,7 @@ export function ChallengeWizard({
       {/* SECTION 5: REVIEW SCREEN AND CHECKLIST */}
       {/* ========================================================= */}
       {currentSection === 5 && (
-        <section className="space-y-6">
+        <section className="w-full space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
             
             {/* Checklist Box */}
@@ -2171,7 +2171,7 @@ export function ChallengeWizard({
       {/* ========================================================= */}
       {/* 3. FIXED BOTTOM FOOTER NAVIGATION */}
       {/* ========================================================= */}
-      <div className="shrink-0 bg-white border-t border-slate-200/90 px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between z-10 shadow-xs">
+      <div className="w-full shrink-0 bg-white border-t border-slate-200/90 px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between z-10 shadow-xs">
         <button
           type="button"
           onClick={prevSection}

@@ -1,9 +1,9 @@
 import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Flag, FileText, CheckCircle, Rocket, FileBadge, Building, Wallet, Settings, UserCog, ListTodo } from "lucide-react";
+import { Flag, FileText, CheckCircle, Rocket, Building, Wallet, Settings, UserCog, ListTodo } from "lucide-react";
 import { AiProfileParserWidget } from "@/components/AiProfileParserWidget";
-import { LanguageToggle } from "@/components/LanguageToggle";
+
 
 const ROLE_NAMES: Record<string, string> = {
   DEPARTMENT_ADMIN: "Department Admin",
@@ -25,11 +25,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
-      {/* Language Toggle — top right */}
-      <div className="flex justify-end">
-        <LanguageToggle />
-      </div>
-      
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[#10334A] rounded-2xl p-6 text-white shadow-lg shadow-[#10334A]/20 border border-[#184561]">
           <h3 className="font-medium text-slate-300 mb-4">Active Profile</h3>
@@ -125,13 +120,7 @@ export default async function DashboardPage() {
           <p className="text-sm text-slate-500 flex-1">Manage milestones, submit evidence, and process payments securely.</p>
         </Link>
 
-        <Link href="/records" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
-          <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <FileBadge size={24} />
-          </div>
-          <h3 className="font-bold text-[#10334A] mb-2">Knowledge Base</h3>
-          <p className="text-sm text-slate-500 flex-1">Review verified pilot records and formal procurement decisions.</p>
-        </Link>
+
 
       </div>
 

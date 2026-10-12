@@ -3,11 +3,11 @@
   "nav.challenges": "Challenge Studio",
   "nav.applications": "Applications",
   "nav.evaluations": "Evaluations",
-  "nav.pilots": "Pilot Workspaces",
+  "nav.pilots": "Pilots",
   "nav.records": "Knowledge Base",
   "nav.discovery": "Discover Challenges",
   "nav.roles": "Manage Roles",
-  "nav.activity": "Audit Activity",
+  "nav.activity": "Activity Log",
   "nav.tasks": "Tasks",
 
   "hero.tagline": "Startup-Friendly Public Procurement",

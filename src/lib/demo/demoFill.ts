@@ -343,6 +343,56 @@ export function getTaskAssignmentDemoVariant(variantIndex: number) {
   return variants[idx];
 }
 
+export function getPilotTaskAssignmentDemoVariant(variantIndex: number) {
+  const idx = variantIndex % 3;
+  const variants = [
+    {
+      topic: "Western Corridor AI Traffic Sandbox Trial",
+      description:
+        "Supervise deployment of adaptive edge sensor pods across Western Corridor junctions. Verify real-time queue latency reduction and certify weekly milestone telemetry.",
+      attachmentName: "Corridor_Pilot_Sandbox_Spec.pdf",
+    },
+    {
+      topic: "Municipal Reservoir Automated Telemetry Pilot",
+      description:
+        "Oversee IoT telemetry sensor installation across 3 elevated service reservoirs in Sector 12. Validate daily chlorine sensor calibration data and approve milestone evidence seal.",
+      attachmentName: "Reservoir_Calibration_Protocol.pdf",
+    },
+    {
+      topic: "Zone 7 Sanitation Edge Camera Pilot",
+      description:
+        "Monitor computer vision pilot in Zone 7 community sanitation units. Verify hardware durability under heavy humidity and generate SHA-256 integrity seal for milestone tranche 1.",
+      attachmentName: "Zone7_Sanitation_Pilot_Scope.pdf",
+    },
+  ];
+  return variants[idx];
+}
+
+export function getProcurementTaskAssignmentDemoVariant(variantIndex: number) {
+  const idx = variantIndex % 3;
+  const variants = [
+    {
+      topic: "GFR 192(iv) Single-Source Direct Procurement Audit",
+      description:
+        "Statutory validation under GFR Rule 192(iv) for verified Western Corridor Traffic AI system. Audit Stage A & B evaluation dossiers and confirm cost justification before direct tender award.",
+      attachmentName: "GFR_192_Single_Source_Audit.pdf",
+    },
+    {
+      topic: "Escrow Milestone 2 Payout Authorization",
+      description:
+        "Inspect cryptographic evidence seal sha256:7f3a... for Reservoir Pilot Milestone 2. Verify deliverable sign-off from Pilot Manager and authorize release of INR 15,00,000 from municipal escrow account.",
+      attachmentName: "Escrow_Disbursement_Form_M2.pdf",
+    },
+    {
+      topic: "Fair Market Value (FMV) & QCBS Audit Review",
+      description:
+        "Audit cost-effectiveness justification and intellectual property licensing terms for Zone 7 sensor deployment. Certify adherence to CVC public procurement transparency guidelines.",
+      attachmentName: "FMV_Benchmarking_Audit_Report.pdf",
+    },
+  ];
+  return variants[idx];
+}
+
 // -------------------------------------------------------------
 // 3. STAGE 1 APPLICATION FORM (Variants: Strong / Average / Weak)
 // -------------------------------------------------------------

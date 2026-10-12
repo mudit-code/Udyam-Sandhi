@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { 
   FileText, 
   ChevronRight, 
@@ -9,19 +10,20 @@ import {
   Clock, 
   XCircle, 
   AlertTriangle, 
-  ShieldAlert, 
-  Filter, 
-  X, 
+  Search, 
   Sparkles, 
-  ListFilter, 
   Award, 
   ArrowRight, 
-  Lock, 
-  Check, 
-  Loader2 
+  RotateCcw,
+  Eye,
+  Loader2,
+  Download,
+  ChevronDown,
+  Presentation
 } from "lucide-react";
-import { confirmLonglistAction } from "@/app/actions/application";
-import { FastTrackLonglistButton } from "@/components/demo/FastTrackLonglistButton";
+import { confirmLonglistAction, forwardToEvaluationsAction } from "@/app/actions/application";
+import { fastTrackLonglistAction } from "@/app/actions/demo";
+import { Stage2SubmissionModal } from "@/components/Stage2SubmissionModal";
 
 interface ApplicationsClientProps {
   applications: any[];
@@ -40,56 +42,159 @@ export function ApplicationsClient({
   challenges,
   filterChallengeId,
 }: ApplicationsClientProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedChallengeId, setSelectedChallengeId] = useState<string>(
-    filterChallengeId || (challenges.length > 0 ? challenges[0].id : "")
+    filterChallengeId ||
+    challenges.find((c) => applications.some((a) => a.challengeId === c.id))?.id ||
+    (challenges.length > 0 ? challenges[0].id : "")
   );
   const [isConfirmingLonglist, setIsConfirmingLonglist] = useState(false);
   const [longlistMessage, setLonglistMessage] = useState<string | null>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [stage2App, setStage2App] = useState<any>(null);
+  const [isAutoChecking, setIsAutoChecking] = useState(false);
+  const [isForwarding, setIsForwarding] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
+
+  // Dynamic pageSize based on viewport height to fit view
+  useEffect(() => {
+    const updatePageSize = () => {
+      const h = window.innerHeight;
+      if (h > 1050) {
+        setPageSize(12);
+      } else if (h > 900) {
+        setPageSize(10);
+      } else if (h > 720) {
+        setPageSize(8);
+      } else {
+        setPageSize(6);
+      }
+    };
+    updatePageSize();
+    window.addEventListener("resize", updatePageSize);
+    return () => window.removeEventListener("resize", updatePageSize);
+  }, []);
+
+  // Reset to first page on search, filter, or challenge change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, activeTab, selectedChallengeId, pageSize]);
 
   const selectedChallenge = challenges.find((c) => c.id === selectedChallengeId);
 
   // Filter applications by selected challenge for Challenge Owner
-  const challengeApps = isChallengeOwner && selectedChallengeId
-    ? applications.filter((a) => a.challengeId === selectedChallengeId)
-    : applications;
+  const challengeApps =
+    isChallengeOwner && selectedChallengeId && selectedChallengeId !== "ALL"
+      ? applications.filter((a) => a.challengeId === selectedChallengeId)
+      : applications;
 
   // Counts for tabs
-  const tabCounts = {
-    ALL: challengeApps.length,
-    PENDING: challengeApps.filter((a) => a.status === "APPLICATION_SUBMITTED").length,
-    NEEDS_CORRECTION: challengeApps.filter((a) => a.status === "NEEDS_CORRECTION").length,
-    NOT_ELIGIBLE: challengeApps.filter((a) => a.status === "INELIGIBLE" || a.status === "NOT_ELIGIBLE").length,
-    ELIGIBLE: challengeApps.filter((a) => a.status === "ELIGIBLE" || a.status === "LONGLISTED" || a.status === "NOT_ADVANCED").length,
-  };
+  const tabCounts = useMemo(() => {
+    return {
+      ALL: challengeApps.length,
+      PENDING: challengeApps.filter((a) => a.status === "APPLICATION_SUBMITTED").length,
+      NEEDS_CORRECTION: challengeApps.filter((a) => a.status === "NEEDS_CORRECTION").length,
+      NOT_ELIGIBLE: challengeApps.filter((a) => a.status === "INELIGIBLE" || a.status === "NOT_ELIGIBLE").length,
+      ELIGIBLE: challengeApps.filter((a) => a.status === "ELIGIBLE" || a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED" || a.status === "NOT_ADVANCED").length,
+    };
+  }, [challengeApps]);
 
-  const filteredApps = challengeApps.filter((app) => {
-    if (activeTab === "ALL") return true;
-    if (activeTab === "PENDING") return app.status === "APPLICATION_SUBMITTED";
-    if (activeTab === "NEEDS_CORRECTION") return app.status === "NEEDS_CORRECTION";
-    if (activeTab === "NOT_ELIGIBLE") return app.status === "INELIGIBLE" || app.status === "NOT_ELIGIBLE";
-    if (activeTab === "ELIGIBLE") return app.status === "ELIGIBLE" || app.status === "LONGLISTED" || app.status === "NOT_ADVANCED";
-    return true;
-  });
+  const longlistedCount = useMemo(
+    () => challengeApps.filter((a) => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED").length,
+    [challengeApps]
+  );
+  const eligibleOnlyCount = useMemo(
+    () => challengeApps.filter((a) => a.status === "ELIGIBLE").length,
+    [challengeApps]
+  );
+  const notEligibleCount = useMemo(
+    () => challengeApps.filter((a) => a.status === "INELIGIBLE" || a.status === "NOT_ELIGIBLE").length,
+    [challengeApps]
+  );
+
+  const filteredApps = useMemo(() => {
+    return challengeApps.filter((app) => {
+      const q = searchQuery.toLowerCase();
+      const startupName = app.startup?.name?.toLowerCase() || "";
+      const challengeTitle = app.challenge?.title?.toLowerCase() || "";
+      const deptName = app.challenge?.department?.name?.toLowerCase() || "";
+      const remark = app.eligibilityRemark?.toLowerCase() || "";
+
+      if (searchQuery && !startupName.includes(q) && !challengeTitle.includes(q) && !deptName.includes(q) && !remark.includes(q)) {
+        return false;
+      }
+
+      if (activeTab === "ALL") return true;
+      if (activeTab === "PENDING") return app.status === "APPLICATION_SUBMITTED";
+      if (activeTab === "NEEDS_CORRECTION") return app.status === "NEEDS_CORRECTION";
+      if (activeTab === "NOT_ELIGIBLE") return app.status === "INELIGIBLE" || app.status === "NOT_ELIGIBLE";
+      if (activeTab === "ELIGIBLE") return app.status === "ELIGIBLE" || app.status === "LONGLISTED" || app.status === "STAGE2_SUBMITTED" || app.status === "NOT_ADVANCED";
+      return true;
+    });
+  }, [challengeApps, searchQuery, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / pageSize));
+  const startIndex = filteredApps.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const endIndex = Math.min(currentPage * pageSize, filteredApps.length);
+
+  const paginatedApps = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredApps.slice(start, start + pageSize);
+  }, [filteredApps, currentPage, pageSize]);
 
   // Longlist Calculations for selected challenge
   const isWindowClosed = selectedChallenge?.applicationsCloseAt
     ? new Date(selectedChallenge.applicationsCloseAt) < new Date()
     : false;
 
-  const hasPendingSubmissions = challengeApps.some((a) => a.status === "APPLICATION_SUBMITTED");
-  const eligibleApps = challengeApps
-    .filter((a) => a.status === "ELIGIBLE" || a.status === "LONGLISTED" || a.status === "NOT_ADVANCED")
-    .sort((a, b) => {
-      const ratingDiff = (b.approachFitRating || 0) - (a.approachFitRating || 0);
-      if (ratingDiff !== 0) return ratingDiff;
-      const dateA = a.firstSubmittedAt ? new Date(a.firstSubmittedAt).getTime() : 0;
-      const dateB = b.firstSubmittedAt ? new Date(b.firstSubmittedAt).getTime() : 0;
-      return dateA - dateB;
-    });
+  const pendingCount = challengeApps.filter((a) => a.status === "APPLICATION_SUBMITTED").length;
+  const hasPendingSubmissions = pendingCount > 0;
+  const eligibleApps = useMemo(() => {
+    return challengeApps
+      .filter((a) => a.status === "ELIGIBLE" || a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED" || a.status === "NOT_ADVANCED")
+      .sort((a, b) => {
+        const ratingDiff = (b.approachFitRating || 0) - (a.approachFitRating || 0);
+        if (ratingDiff !== 0) return ratingDiff;
+        const dateA = a.firstSubmittedAt ? new Date(a.firstSubmittedAt).getTime() : 0;
+        const dateB = b.firstSubmittedAt ? new Date(b.firstSubmittedAt).getTime() : 0;
+        return dateA - dateB;
+      });
+  }, [challengeApps]);
 
   const N = selectedChallenge?.proposalsToEvaluate || 4;
-  const isLonglistAlreadyConfirmed = challengeApps.some((a) => a.status === "LONGLISTED" || a.status === "NOT_ADVANCED");
+  const isLonglistAlreadyConfirmed = challengeApps.some((a) => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED" || a.status === "NOT_ADVANCED");
+
+  const handleAutoCheckLonglist = async () => {
+    if (!selectedChallengeId) return;
+    setIsAutoChecking(true);
+    setLonglistMessage(null);
+    try {
+      const res = await fastTrackLonglistAction(selectedChallengeId);
+      setLonglistMessage(`Submissions auto-reviewed: Longlisted Top ${res.longlisted} proposals. Window remains open for new submissions.`);
+      router.refresh();
+    } catch (err: any) {
+      setLonglistMessage(err.message || "Failed to auto-check submissions");
+    } finally {
+      setIsAutoChecking(false);
+    }
+  };
+
+  const handleForwardToEvaluations = async () => {
+    if (!selectedChallengeId) return;
+    setIsForwarding(true);
+    setLonglistMessage(null);
+    try {
+      await forwardToEvaluationsAction(selectedChallengeId);
+      router.push(`/evaluations?challengeId=${selectedChallengeId}`);
+    } catch (err: any) {
+      setLonglistMessage(err.message || "Failed to forward to evaluations");
+      setIsForwarding(false);
+    }
+  };
 
   const handleConfirmLonglist = async () => {
     if (!selectedChallengeId) return;
@@ -98,68 +203,162 @@ export function ApplicationsClient({
     try {
       const res = await confirmLonglistAction(selectedChallengeId);
       setLonglistMessage(`Longlist confirmed successfully: Top ${res.longlisted} advanced to Stage 2 evaluations.`);
-      window.location.reload();
+      router.refresh();
     } catch (err: any) {
       setLonglistMessage(err.message || "Failed to confirm longlist");
       setIsConfirmingLonglist(false);
     }
   };
 
+  const handleExportCSV = (exportType: "CURRENT" | "LONGLISTED" | "ELIGIBLE" | "NOT_ELIGIBLE" | "ALL") => {
+    let listToExport = challengeApps;
+    if (exportType === "CURRENT") listToExport = filteredApps;
+    else if (exportType === "LONGLISTED") listToExport = challengeApps.filter((a) => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED");
+    else if (exportType === "ELIGIBLE") listToExport = challengeApps.filter((a) => a.status === "ELIGIBLE");
+    else if (exportType === "NOT_ELIGIBLE") listToExport = challengeApps.filter((a) => a.status === "INELIGIBLE" || a.status === "NOT_ELIGIBLE");
+
+    if (listToExport.length === 0) {
+      alert("No application records found matching the selected export criteria.");
+      return;
+    }
+
+    const headers = [
+      "Application ID",
+      "Startup Name",
+      "DPIIT Number",
+      "Status",
+      "Approach Fit Rating",
+      "Submitted Date",
+      "Operating Sectors",
+      "Review Remarks / Reason",
+    ];
+
+    const escapeCsv = (val: any) => {
+      if (val === null || val === undefined) return '""';
+      const str = String(val).replace(/"/g, '""').replace(/\r?\n/g, " ").trim();
+      return `"${str}"`;
+    };
+
+    const formatStatus = (s: string) => {
+      switch (s) {
+        case "LONGLISTED":
+          return "Longlisted";
+        case "ELIGIBLE":
+          return "Eligible";
+        case "NOT_ELIGIBLE":
+        case "INELIGIBLE":
+          return "Not Eligible";
+        case "APPLICATION_SUBMITTED":
+          return "Pending Review";
+        case "NEEDS_CORRECTION":
+          return "Needs Correction";
+        case "STAGE2_SUBMITTED":
+          return "Stage 2 Dossier Ready";
+        case "NOT_ADVANCED":
+          return "Below Cut-off";
+        default:
+          return s ? s.replace(/_/g, " ") : "N/A";
+      }
+    };
+
+    const rows = listToExport.map((app) => [
+      escapeCsv(app.id),
+      escapeCsv(app.startup?.name || "Startup"),
+      escapeCsv(app.startup?.dpiitNumber || "N/A"),
+      escapeCsv(formatStatus(app.status)),
+      escapeCsv(app.approachFitRating ? `${app.approachFitRating}/5` : "Unrated"),
+      escapeCsv(app.firstSubmittedAt ? new Date(app.firstSubmittedAt).toISOString().split("T")[0] : "N/A"),
+      escapeCsv((app.startup?.sectorTags || []).join(", ")),
+      escapeCsv(app.eligibilityRemark || (app.eligibilityReasonCodes || []).join("; ") || "Verified"),
+    ]);
+
+    // Use UTF-8 BOM (\uFEFF) for Microsoft Excel compatibility and CRLF line endings
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const challengeSlug = selectedChallenge?.title
+      ? selectedChallenge.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 25)
+      : "applications";
+    const filename = `${challengeSlug}_${exportType.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const startupLonglistedApp = isStartup ? applications.find(a => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED") : null;
+
   const getStatusBadge = (app: any) => {
     if (isStartup) {
       switch (app.status) {
         case "APPLICATION_SUBMITTED":
           return {
-            label: "Under review",
+            label: "Under Review",
             color: "bg-blue-50 text-blue-700 border-blue-200",
-            icon: <Clock size={14} className="text-blue-500" />,
+            dot: "bg-blue-500",
+            icon: <Clock size={12} className="text-blue-500" />,
             desc: "Your proposal is queued for eligibility verification by the Challenge Owner.",
           };
         case "NEEDS_CORRECTION":
           return {
-            label: "Needs correction",
+            label: "Needs Correction",
             color: "bg-amber-50 text-amber-800 border-amber-300",
-            icon: <AlertTriangle size={14} className="text-amber-600" />,
+            dot: "bg-amber-500",
+            icon: <AlertTriangle size={12} className="text-amber-600" />,
             desc: app.eligibilityRemark
-              ? `Reviewer feedback: "${app.eligibilityRemark}". Please click to edit and resubmit before close.`
+              ? `Reviewer feedback: "${app.eligibilityRemark}". Please click to edit and resubmit.`
               : "Reviewer requested documentation correction. Click to resubmit.",
           };
         case "INELIGIBLE":
         case "NOT_ELIGIBLE":
           return {
-            label: "Not eligible",
+            label: "Not Eligible",
             color: "bg-red-50 text-red-700 border-red-200",
-            icon: <XCircle size={14} className="text-red-500" />,
-            desc: app.eligibilityRemark
-              ? `Reason: ${app.eligibilityRemark}`
-              : "Does not meet published DPIIT or sector criteria.",
+            dot: "bg-red-500",
+            icon: <XCircle size={12} className="text-red-500" />,
+            desc: app.eligibilityRemark ? `Reason: ${app.eligibilityRemark}` : "Does not meet criteria.",
           };
         case "ELIGIBLE":
           return {
-            label: "Eligible, waiting for the longlist",
+            label: "Eligible (Pending Longlist)",
             color: "bg-emerald-50 text-emerald-800 border-emerald-200",
-            icon: <CheckCircle2 size={14} className="text-emerald-600" />,
-            desc: "Eligibility verified. Awaiting final ranking and longlist selection after window closes.",
+            dot: "bg-emerald-500",
+            icon: <CheckCircle2 size={12} className="text-emerald-600" />,
+            desc: "Eligibility verified. Awaiting longlist cut-off selection.",
+          };
+        case "STAGE2_SUBMITTED":
+          return {
+            label: "Stage 2 Submitted",
+            color: "bg-purple-100 text-purple-900 border-purple-300",
+            dot: "bg-purple-600",
+            icon: <Presentation size={12} className="text-purple-700" />,
+            desc: "Stage 2 technical proposal and attachments submitted for scoring.",
           };
         case "LONGLISTED":
           return {
             label: "Invited to Stage 2",
-            color: "bg-slate-100 text-[#10334A] border-slate-300",
-            icon: <Award size={14} className="text-[#10334A]" />,
-            desc: "Ranked above the cut-off. Stage 2 submission opens soon.",
+            color: "bg-purple-50 text-purple-800 border-purple-200",
+            dot: "bg-purple-500",
+            icon: <Award size={12} className="text-purple-600" />,
+            desc: "Ranked above cut-off. Invited to Stage 2 evaluations.",
           };
         case "NOT_ADVANCED":
           return {
-            label: "Eligible but not advanced",
+            label: "Below Cut-Off",
             color: "bg-slate-100 text-slate-700 border-slate-300",
-            icon: <Clock size={14} className="text-slate-500" />,
-            desc: "Qualified as eligible, but ranked below the longlist cut-off limit.",
+            dot: "bg-slate-400",
+            icon: <Clock size={12} className="text-slate-500" />,
+            desc: "Eligible, but ranked below the longlist cut-off.",
           };
         default:
           return {
             label: app.status.replace(/_/g, " "),
             color: "bg-slate-50 text-slate-700 border-slate-200",
-            icon: <Clock size={14} className="text-slate-500" />,
+            dot: "bg-slate-400",
+            icon: <Clock size={12} className="text-slate-500" />,
             desc: "",
           };
       }
@@ -170,62 +369,79 @@ export function ApplicationsClient({
       case "APPLICATION_SUBMITTED":
         return {
           label: "Pending Review",
-          color: "bg-slate-100 text-slate-700 border-slate-200",
-          icon: <Clock size={14} className="text-slate-500" />,
+          color: "bg-blue-50 text-blue-700 border-blue-200",
+          dot: "bg-blue-500",
+          icon: <Clock size={12} className="text-blue-500" />,
         };
       case "NEEDS_CORRECTION":
         return {
           label: "Needs Correction",
           color: "bg-amber-50 text-amber-800 border-amber-300",
-          icon: <AlertTriangle size={14} className="text-amber-600" />,
+          dot: "bg-amber-500",
+          icon: <AlertTriangle size={12} className="text-amber-600" />,
         };
       case "INELIGIBLE":
       case "NOT_ELIGIBLE":
         return {
           label: "Not Eligible",
           color: "bg-red-50 text-red-700 border-red-200",
-          icon: <XCircle size={14} className="text-red-500" />,
+          dot: "bg-red-500",
+          icon: <XCircle size={12} className="text-red-500" />,
         };
       case "ELIGIBLE":
         return {
           label: "Eligible",
-          color: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          icon: <CheckCircle2 size={14} className="text-emerald-600" />,
+          color: "bg-emerald-50 text-emerald-800 border-emerald-200",
+          dot: "bg-emerald-500",
+          icon: <CheckCircle2 size={12} className="text-emerald-600" />,
         };
       case "LONGLISTED":
         return {
           label: "Longlisted",
-          color: "bg-slate-100 text-[#10334A] border-slate-300",
-          icon: <Award size={14} className="text-[#10334A]" />,
+          color: "bg-purple-50 text-purple-800 border-purple-200",
+          dot: "bg-purple-500",
+          icon: <Award size={12} className="text-purple-600" />,
+        };
+      case "STAGE2_SUBMITTED":
+        return {
+          label: "Stage 2 Dossier Ready",
+          color: "bg-purple-100 text-purple-900 border-purple-300",
+          dot: "bg-purple-600",
+          icon: <Presentation size={12} className="text-purple-700" />,
         };
       case "NOT_ADVANCED":
         return {
-          label: "Not Advanced",
+          label: "Below Cut-off",
           color: "bg-slate-100 text-slate-700 border-slate-300",
-          icon: <Clock size={14} className="text-slate-500" />,
+          dot: "bg-slate-400",
+          icon: <Clock size={12} className="text-slate-500" />,
         };
       default:
         return {
           label: app.status.replace(/_/g, " "),
           color: "bg-slate-50 text-slate-700 border-slate-200",
-          icon: <Clock size={14} className="text-slate-500" />,
+          dot: "bg-slate-400",
+          icon: <Clock size={12} className="text-slate-500" />,
         };
     }
   };
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div className="p-4 sm:p-6 lg:p-8 pb-4 sm:pb-6 max-w-7xl mx-auto w-full h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] flex flex-col overflow-hidden space-y-3 sm:space-y-4 animate-in fade-in duration-200">
       
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs gap-4">
+      {/* Pinned Top Header */}
+      <div className="shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-2 border-b border-slate-200/80">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#10334A] flex items-center space-x-3">
-            <div className="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-600 border border-orange-100">
-              <FileText size={24} />
-            </div>
-            <span>{isStartup ? "My Proposals & Status" : "Stage 1 Applications Inbox"}</span>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#10334A] tracking-tight flex items-center gap-2.5">
+            <span className="flex items-center gap-2">
+              <FileText size={22} className="text-[#F28832]" />
+              <span>Applications Inbox (Stage 1)</span>
+            </span>
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              {challengeApps.length}
+            </span>
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1.5 ml-15">
+          <p className="text-xs text-slate-500 mt-1">
             {isStartup
               ? "Track Stage 1 proposal review verdicts, requested corrections, and longlist selections."
               : "Review eligibility, assign 1–5 approach fit ratings, and confirm the Top-N longlist cut-off."}
@@ -233,14 +449,17 @@ export function ApplicationsClient({
         </div>
 
         {/* Challenge selector for Challenge Owner if multiple challenges */}
-        {isChallengeOwner && challenges.length > 1 && (
-          <div className="flex items-center gap-2">
+        {isChallengeOwner && challenges.length > 0 && (
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <label className="text-xs font-bold text-slate-500 whitespace-nowrap">Challenge:</label>
             <select
               value={selectedChallengeId}
               onChange={(e) => setSelectedChallengeId(e.target.value)}
-              className="text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none"
+              className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-200 rounded-xl focus:ring-1 focus:ring-orange-500 focus:border-orange-500 outline-none text-slate-800 shadow-2xs max-w-[240px] truncate"
             >
+              {challenges.length > 1 && (
+                <option value="ALL">All Challenges ({applications.length})</option>
+              )}
               {challenges.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
@@ -251,292 +470,568 @@ export function ApplicationsClient({
         )}
       </div>
 
-      {/* Challenge Owner: Longlist Governance Panel */}
-      {isChallengeOwner && selectedChallenge && (
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-[#10334A] px-2 py-0.5 rounded border border-slate-200">
-                  Stage 1 Longlist Governance
-                </span>
-                {isLonglistAlreadyConfirmed && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
-                    Confirmed & Locked
-                  </span>
-                )}
-              </div>
-              <h2 className="text-base font-bold text-[#10334A] mt-1">
-                {selectedChallenge.title}
-              </h2>
-            </div>
+      {/* Dismissible Feedback Message */}
+      {longlistMessage && (
+        <div className="shrink-0 p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-between gap-2 shadow-2xs animate-in fade-in duration-150">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+            <span>{longlistMessage}</span>
+          </div>
+          <button
+            onClick={() => setLonglistMessage(null)}
+            className="text-emerald-700 hover:text-emerald-900 text-xs px-2 py-0.5 rounded cursor-pointer font-bold"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
-            <div className="text-xs text-slate-500">
-              Cut-off places (N): <strong className="text-slate-900">{N}</strong> • Window:{" "}
+      {/* Challenge Owner: Compact Longlist Governance Strip */}
+      {isChallengeOwner && selectedChallenge && (
+        <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-[#10334A] px-2 py-0.5 rounded border border-slate-200 shrink-0">
+              Governance
+            </span>
+            <span className="text-slate-600 truncate">
+              <strong>{selectedChallenge.title}</strong>: Cut-off places (Top N): <strong className="text-slate-900">{N}</strong> • Window:{" "}
               <strong className={isWindowClosed ? "text-red-700" : "text-emerald-700"}>
                 {isWindowClosed ? "Closed" : "Open"}
               </strong>
-            </div>
+            </span>
           </div>
 
-          {longlistMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-900 flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-              <span>{longlistMessage}</span>
-            </div>
-          )}
-
-          {/* Longlist Ranking & Cut-Off Table Preview */}
-          {!isWindowClosed ? (
-            <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Clock size={18} className="text-amber-700 shrink-0" />
-                <div>
-                  <strong>Application Window Still Open.</strong> Longlist confirmation unlocks automatically once the application window closes.
-                </div>
-              </div>
-              <FastTrackLonglistButton challengeId={selectedChallengeId} />
-            </div>
-          ) : isLonglistAlreadyConfirmed ? (
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 size={18} className="text-emerald-700 shrink-0" />
-                <div>
-                  <strong>Longlist Confirmed.</strong> Top {Math.min(eligibleApps.length, N)} startups are locked in status <code>LONGLISTED</code> and ready for QCBS evaluation.
-                </div>
-              </div>
-              <Link
-                href={`/evaluations?challengeId=${selectedChallengeId}`}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-colors shrink-0 flex items-center gap-1.5 shadow-2xs"
-              >
-                <span>Go to Evaluation Desk</span>
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="text-xs text-slate-600 leading-relaxed">
-                Review all submitted applications. Applications are sorted by <strong>Approach Fit Rating</strong> (descending), ties broken by <strong>earlier submission date</strong>.
-                {hasPendingSubmissions && (
-                  <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="font-bold text-red-600">
-                      Warning: There are still {tabCounts.PENDING} application(s) pending review. You must decide all applications before confirming.
-                    </span>
-                    <FastTrackLonglistButton challengeId={selectedChallengeId} />
-                  </div>
-                )}
-              </div>
-
-              {eligibleApps.length > 0 && (
-                <div className="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 text-xs">
-                  <div className="bg-slate-50 p-3 font-bold text-slate-700 grid grid-cols-12 gap-2">
-                    <span className="col-span-1">Rank</span>
-                    <span className="col-span-5">Startup</span>
-                    <span className="col-span-2 text-center">Fit Rating</span>
-                    <span className="col-span-4 text-right">Cut-off Status</span>
-                  </div>
-                  {eligibleApps.map((app, index) => {
-                    const isAboveCutoff = index < N;
-                    const isCutoffLine = index === N - 1 && eligibleApps.length > N;
-                    return (
-                      <div key={app.id}>
-                        <div
-                          className={`p-3 grid grid-cols-12 gap-2 items-center ${
-                            isAboveCutoff ? "bg-orange-50/40 font-semibold" : "bg-white text-slate-500"
-                          }`}
-                        >
-                          <span className="col-span-1 font-mono">{index + 1}</span>
-                          <span className="col-span-5 truncate text-slate-900">{app.startup.name}</span>
-                          <span className="col-span-2 text-center">
-                            <span className="bg-orange-100 text-orange-800 px-2 py-0.5 rounded font-black">
-                              {app.approachFitRating ? `${app.approachFitRating}/5` : "Unrated"}
-                            </span>
-                          </span>
-                          <span className="col-span-4 text-right">
-                            {isAboveCutoff ? (
-                              <span className="text-[#10334A] font-bold bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-                                Qualifies (Top {N})
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">Below Cut-off</span>
-                            )}
-                          </span>
-                        </div>
-                        {isCutoffLine && (
-                          <div className="bg-red-500 text-white text-[10px] uppercase font-black tracking-widest text-center py-1">
-                            --- Longlist Cut-Off Line (Max {N} Proposals) ---
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="flex justify-end pt-2">
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            {!isWindowClosed ? (
+              pendingCount > 0 ? (
                 <button
-                  onClick={handleConfirmLonglist}
-                  disabled={hasPendingSubmissions || isConfirmingLonglist}
-                  className="px-6 py-2.5 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer flex items-center gap-2"
+                  type="button"
+                  onClick={handleAutoCheckLonglist}
+                  disabled={isAutoChecking}
+                  className="px-3.5 py-1.5 bg-[#F28832] hover:bg-[#e07722] disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
                 >
-                  {isConfirmingLonglist ? (
+                  {isAutoChecking ? (
                     <>
-                      <Loader2 size={14} className="animate-spin" />
-                      <span>Confirming Longlist...</span>
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>Reviewing Submissions...</span>
                     </>
                   ) : (
                     <>
-                      <Award size={14} />
-                      <span>Confirm Top-{N} Longlist & Lock Ratings</span>
+                      <Sparkles size={13} />
+                      <span>Auto-Check &amp; Longlist ({pendingCount})</span>
                     </>
                   )}
                 </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Filter Tabs for Challenge Owner */}
-      {isChallengeOwner && (
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-          {[
-            { id: "ALL", label: "All", count: tabCounts.ALL },
-            { id: "PENDING", label: "Pending", count: tabCounts.PENDING },
-            { id: "NEEDS_CORRECTION", label: "Needs Correction", count: tabCounts.NEEDS_CORRECTION },
-            { id: "NOT_ELIGIBLE", label: "Not Eligible", count: tabCounts.NOT_ELIGIBLE },
-            { id: "ELIGIBLE", label: "Eligible", count: tabCounts.ELIGIBLE },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-[#10334A] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                  activeTab === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Applications List */}
-      <div className="grid grid-cols-1 gap-4">
-        {filteredApps.length === 0 ? (
-          <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-12 flex flex-col items-center justify-center text-slate-400">
-            <FileText size={48} className="mb-4 opacity-40 text-slate-400" />
-            <p className="text-base font-bold text-slate-700">No applications in this view</p>
-            <p className="text-xs text-slate-400 mt-1">
-              {isStartup
-                ? "You haven't submitted any Stage 1 proposals yet."
-                : "No applications match the current filter selection."}
-            </p>
-          </div>
-        ) : (
-          filteredApps.map((app) => {
-            const badge = getStatusBadge(app);
-            const isCorrection = app.status === "NEEDS_CORRECTION";
-            const targetUrl =
-              isStartup && (app.status === "DRAFT" || isCorrection)
-                ? `/applications/${app.id}/edit`
-                : `/applications/${app.id}`;
-
-            return (
-              <div
-                key={app.id}
-                className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-orange-300 transition-all p-6 space-y-4"
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold border ${badge.color}`}
-                      >
-                        {badge.icon}
-                        <span>{badge.label}</span>
-                      </span>
-
-                      {app.isDemo && (
-                        <span className="text-[10px] uppercase font-black bg-orange-100 text-orange-900 border border-orange-200 px-2 py-0.5 rounded font-mono">
-                          DEMO
-                        </span>
-                      )}
-
-                      {!isStartup && (
-                        <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200">
-                          {app.startup?.name}
-                        </span>
-                      )}
-
-                      {isChallengeOwner && app.approachFitRating && (
-                        <span className="text-xs font-bold text-orange-800 bg-orange-50 px-2.5 py-0.5 rounded-lg border border-orange-200">
-                          Rating: {app.approachFitRating}/5
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="text-lg font-black text-[#10334A] truncate">
-                      {app.challenge?.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 font-medium">
-                      {app.challenge?.department?.name}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <Link
-                      href={targetUrl}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs"
-                    >
-                      <span>
-                        {isStartup && isCorrection
-                          ? "Edit and Resubmit"
-                          : isStartup && app.status === "DRAFT"
-                          ? "Continue Draft"
-                          : isChallengeOwner && app.status === "APPLICATION_SUBMITTED"
-                          ? "Review Proposal"
-                          : "View Proposal"}
-                      </span>
-                      <ChevronRight size={14} />
-                    </Link>
-                  </div>
+              ) : isLonglistAlreadyConfirmed ? (
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <CheckCircle2 size={12} className="text-emerald-600" />
+                    <span>Top-{N} Longlisted (Intake Open)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAutoCheckLonglist}
+                    disabled={isAutoChecking}
+                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium border border-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Re-run auto check"
+                  >
+                    {isAutoChecking ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
+                    <span>Re-check</span>
+                  </button>
                 </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAutoCheckLonglist}
+                  disabled={isAutoChecking || challengeApps.length === 0}
+                  className="px-3 py-1.5 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
+                >
+                  {isAutoChecking ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" />
+                      <span>Checking...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={12} className="text-orange-400" />
+                      <span>Auto-Check Applications</span>
+                    </>
+                  )}
+                </button>
+              )
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleForwardToEvaluations}
+                  disabled={isForwarding}
+                  className="px-3.5 py-1.5 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
+                >
+                  {isForwarding ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" />
+                      <span>Forwarding...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ArrowRight size={12} />
+                      <span>Forward to Evaluations (Stage 2)</span>
+                    </>
+                  )}
+                </button>
+                <Link
+                  href={`/evaluations?challengeId=${selectedChallengeId}`}
+                  className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-2xs"
+                >
+                  <span>Evaluation Desk</span>
+                  <ChevronRight size={12} />
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
-                {/* Startup-Side Descriptive Status Message */}
-                {isStartup && badge.desc && (
-                  <div
-                    className={`p-3.5 rounded-2xl text-xs ${
-                      isCorrection
-                        ? "bg-amber-50 border border-amber-300 text-amber-950"
-                        : app.status === "LONGLISTED"
-                        ? "bg-slate-100 border border-slate-200 text-[#10334A] font-bold"
-                        : "bg-slate-50 border border-slate-200/80 text-slate-600"
+      {/* Startup: Stage 2 Technical Proposal Announcement Banner */}
+      {isStartup && startupLonglistedApp && (
+        <div className="shrink-0 bg-gradient-to-r from-purple-50 via-indigo-50/70 to-purple-50 border border-purple-200 rounded-xl p-3 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-200">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+              <Presentation size={16} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-purple-950 text-sm">
+                  🎉 Stage 2 Qualified: {startupLonglistedApp.startup?.name}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-900">
+                  {startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "Dossier Submitted" : "Action Required"}
+                </span>
+              </div>
+              <p className="text-slate-600 text-xs mt-0.5 leading-snug">
+                {startupLonglistedApp.status === "STAGE2_SUBMITTED"
+                  ? `Your Stage 2 technical presentation deck, prototype demo video, and 90-day trial plan have been submitted to the Challenge Owner's Evaluation Desk.`
+                  : `Your Stage 1 proposal has been longlisted! Please submit your Stage 2 Pitch Deck (PPT/PDF), Prototype Demo link, and Technical Specs to proceed to scoring.`}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStage2App(startupLonglistedApp)}
+            className="shrink-0 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Presentation size={13} />
+            <span>{startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "View / Edit Stage 2 Dossier" : "Fill Stage 2 Form"}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Filter Tabs & Search Bar */}
+      <div className="shrink-0 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+        {/* Minimal Tab Bar */}
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-medium text-slate-600 self-start overflow-x-auto max-w-full">
+          <button
+            type="button"
+            onClick={() => setActiveTab("ALL")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "ALL" 
+                ? "bg-white text-slate-900 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            All <span className="opacity-70 ml-1">({tabCounts.ALL})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("PENDING")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "PENDING" 
+                ? "bg-white text-blue-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Pending <span className="opacity-70 ml-1">({tabCounts.PENDING})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("NEEDS_CORRECTION")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "NEEDS_CORRECTION" 
+                ? "bg-white text-amber-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Needs Correction <span className="opacity-70 ml-1">({tabCounts.NEEDS_CORRECTION})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("NOT_ELIGIBLE")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "NOT_ELIGIBLE" 
+                ? "bg-white text-red-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Not Eligible <span className="opacity-70 ml-1">({tabCounts.NOT_ELIGIBLE})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("ELIGIBLE")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "ELIGIBLE" 
+                ? "bg-white text-emerald-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Eligible <span className="opacity-70 ml-1">({tabCounts.ELIGIBLE})</span>
+          </button>
+        </div>
+
+        {/* Right Controls: Search & CSV Export */}
+        <div className="flex items-center gap-2">
+          {/* CSV Export Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer transition-colors"
+            >
+              <Download size={13} className="text-slate-500" />
+              <span>Export CSV</span>
+              <ChevronDown size={12} className="text-slate-400" />
+            </button>
+
+            {showExportMenu && (
+              <>
+                <div 
+                  className="fixed inset-0 z-20" 
+                  onClick={() => setShowExportMenu(false)} 
+                />
+                <div className="absolute right-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1.5 text-xs text-slate-700 divide-y divide-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleExportCSV("ALL");
+                      setShowExportMenu(false);
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between font-bold text-slate-900 cursor-pointer"
+                  >
+                    <span>All Applications</span>
+                    <span className="text-[10px] bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-bold">
+                      {challengeApps.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={filteredApps.length === 0}
+                    onClick={() => {
+                      if (filteredApps.length > 0) {
+                        handleExportCSV("CURRENT");
+                        setShowExportMenu(false);
+                      }
+                    }}
+                    className={`w-full text-left px-3.5 py-2 flex items-center justify-between font-medium ${
+                      filteredApps.length === 0 
+                        ? "text-slate-400 opacity-50 cursor-not-allowed" 
+                        : "hover:bg-slate-50 cursor-pointer"
                     }`}
                   >
-                    <p className="leading-relaxed">{badge.desc}</p>
-                    {app.status === "LONGLISTED" && (
-                      <div className="mt-2 pt-2 border-t border-slate-200 text-[#10334A] text-[11px] font-semibold flex items-center gap-1.5">
-                        <Sparkles size={14} className="text-orange-600" />
-                        <span>Stage 2 submission opens soon. You will receive notification when the bid form is active.</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
+                    <span>Current Filtered View</span>
+                    <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-bold">
+                      {filteredApps.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={longlistedCount === 0}
+                    onClick={() => {
+                      if (longlistedCount > 0) {
+                        handleExportCSV("LONGLISTED");
+                        setShowExportMenu(false);
+                      }
+                    }}
+                    className={`w-full text-left px-3.5 py-2 flex items-center justify-between font-medium ${
+                      longlistedCount === 0 
+                        ? "text-slate-400 opacity-50 cursor-not-allowed" 
+                        : "hover:bg-purple-50 hover:text-purple-900 cursor-pointer"
+                    }`}
+                  >
+                    <span>Longlisted Startups</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                      longlistedCount === 0 ? "bg-slate-100 text-slate-400" : "bg-purple-100 text-purple-800"
+                    }`}>
+                      {longlistedCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={eligibleOnlyCount === 0}
+                    onClick={() => {
+                      if (eligibleOnlyCount > 0) {
+                        handleExportCSV("ELIGIBLE");
+                        setShowExportMenu(false);
+                      }
+                    }}
+                    className={`w-full text-left px-3.5 py-2 flex items-center justify-between font-medium ${
+                      eligibleOnlyCount === 0 
+                        ? "text-slate-400 opacity-50 cursor-not-allowed" 
+                        : "hover:bg-emerald-50 hover:text-emerald-900 cursor-pointer"
+                    }`}
+                  >
+                    <span>Eligible Startups</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                      eligibleOnlyCount === 0 ? "bg-slate-100 text-slate-400" : "bg-emerald-100 text-emerald-800"
+                    }`}>
+                      {eligibleOnlyCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={notEligibleCount === 0}
+                    onClick={() => {
+                      if (notEligibleCount > 0) {
+                        handleExportCSV("NOT_ELIGIBLE");
+                        setShowExportMenu(false);
+                      }
+                    }}
+                    className={`w-full text-left px-3.5 py-2 flex items-center justify-between font-medium ${
+                      notEligibleCount === 0 
+                        ? "text-slate-400 opacity-50 cursor-not-allowed" 
+                        : "hover:bg-red-50 hover:text-red-900 cursor-pointer"
+                    }`}
+                  >
+                    <span>Not Eligible Startups</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                      notEligibleCount === 0 ? "bg-slate-100 text-slate-400" : "bg-red-100 text-red-800"
+                    }`}>
+                      {notEligibleCount}
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Minimal Search Input */}
+          <div className="relative w-full sm:w-60">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search proposals, startups..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+            />
+          </div>
+        </div>
       </div>
 
+      {/* Clean Table Card: strictly fits within screen without page scrolling, only rows scroll internally */}
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        
+        {/* Table / List Header Row (Pinned) */}
+        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.8fr)_150px_140px_100px_110px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+          <div>Startup &amp; Proposal</div>
+          <div>Status</div>
+          <div>Challenge / Dept</div>
+          <div>Fit Rating</div>
+          <div>Submitted</div>
+          <div className="text-right">Action</div>
+        </div>
+
+        {/* Applications Scroll Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
+          {filteredApps.length === 0 ? (
+            <div className="p-12 text-center flex flex-col items-center justify-center text-slate-400 my-auto">
+              <FileText size={36} className="mb-3 text-slate-300 stroke-[1.5]" />
+              <p className="text-sm font-semibold text-slate-600">No applications in this view</p>
+              <p className="text-xs text-slate-400 mt-1">
+                {isStartup
+                  ? "You haven't submitted any Stage 1 proposals yet."
+                  : "No applications match the current filter selection."}
+              </p>
+            </div>
+          ) : (
+            paginatedApps.map((app) => {
+              const badge = getStatusBadge(app);
+              const isCorrection = app.status === "NEEDS_CORRECTION";
+              const targetUrl =
+                isStartup && (app.status === "DRAFT" || isCorrection)
+                  ? `/applications/${app.id}/edit`
+                  : `/applications/${app.id}`;
+
+              return (
+                <div 
+                  key={app.id} 
+                  className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.8fr)_150px_140px_100px_110px_120px] gap-2 md:gap-4 md:items-center"
+                >
+                  {/* Startup & Proposal Title */}
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${badge.dot}`} />
+                    
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={targetUrl}
+                          className="font-bold text-slate-900 hover:text-orange-600 transition-colors text-sm truncate"
+                          title={app.startup?.name || "Startup Proposal"}
+                        >
+                          {app.startup?.name || "Startup Proposal"}
+                        </Link>
+                        {app.isDemo && (
+                          <span className="text-[9px] uppercase font-bold bg-orange-100 text-orange-800 border border-orange-200 px-1.5 py-0.2 rounded font-mono shrink-0">
+                            DEMO
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-xs text-slate-500 truncate mt-0.5" title={app.challenge?.title}>
+                        {app.challenge?.title || "Challenge Statement"}
+                      </div>
+
+                      {app.eligibilityRemark && (
+                        <div className="mt-1 flex items-center gap-1 text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded max-w-full truncate" title={app.eligibilityRemark}>
+                          <AlertTriangle size={11} className="text-amber-600 shrink-0" />
+                          <span className="truncate">&ldquo;{app.eligibilityRemark}&rdquo;</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Status Pill */}
+                  <div className="flex items-center">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${badge.color}`}>
+                      {badge.icon}
+                      <span>{badge.label}</span>
+                    </span>
+                  </div>
+
+                  {/* Challenge / Department */}
+                  <div className="flex flex-col min-w-0 text-xs">
+                    <span className="text-slate-700 font-medium truncate" title={app.challenge?.department?.name}>
+                      {app.challenge?.department?.name || "Municipal Corp"}
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      ID: {app.id.slice(0, 8)}...
+                    </span>
+                  </div>
+
+                  {/* Approach Fit Rating */}
+                  <div className="flex items-center text-xs">
+                    {app.approachFitRating ? (
+                      <span className="inline-flex items-center gap-1 font-bold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-md">
+                        ★ {app.approachFitRating}/5
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 text-xs">—</span>
+                    )}
+                  </div>
+
+                  {/* Submitted Date */}
+                  <div className="text-xs text-slate-500 whitespace-nowrap">
+                    {app.firstSubmittedAt
+                      ? new Date(app.firstSubmittedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                      : "Draft"}
+                  </div>
+
+                  {/* Action Button */}
+                  <div className="flex items-center justify-end pt-1 md:pt-0">
+                    {isStartup && isCorrection ? (
+                      <Link 
+                        href={targetUrl} 
+                        className="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                      >
+                        <RotateCcw size={12} />
+                        <span>Resubmit</span>
+                      </Link>
+                    ) : isStartup && (app.status === "LONGLISTED" || app.status === "STAGE2_SUBMITTED") ? (
+                      <button 
+                        type="button"
+                        onClick={() => setStage2App(app)} 
+                        className="inline-flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                      >
+                        <Presentation size={12} />
+                        <span>{app.status === "STAGE2_SUBMITTED" ? "Stage 2 Dossier" : "Stage 2 Form"}</span>
+                      </button>
+                    ) : isStartup && app.status === "DRAFT" ? (
+                      <Link 
+                        href={targetUrl} 
+                        className="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                      >
+                        <span>Resume</span>
+                        <ChevronRight size={12} />
+                      </Link>
+                    ) : isChallengeOwner && app.status === "APPLICATION_SUBMITTED" ? (
+                      <Link 
+                        href={targetUrl} 
+                        className="inline-flex items-center gap-1 bg-[#F28832] hover:bg-[#e07722] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                      >
+                        <span>Review</span>
+                        <ChevronRight size={12} />
+                      </Link>
+                    ) : (
+                      <Link 
+                        href={targetUrl} 
+                        className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
+                      >
+                        <Eye size={12} />
+                        <span>View</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Pinned Pagination Footer */}
+        <div className="shrink-0 px-5 py-3 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div>
+            Showing <span className="font-semibold text-slate-700">{startIndex}</span> to{" "}
+            <span className="font-semibold text-slate-700">{endIndex}</span> of{" "}
+            <span className="font-semibold text-slate-700">{filteredApps.length}</span> applications
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer"
+            >
+              Previous
+            </button>
+            
+            <div className="px-2 text-slate-600 font-semibold">
+              Page {currentPage} of {totalPages}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Stage 2 Technical Proposal Modal */}
+      {stage2App && (
+        <Stage2SubmissionModal
+          application={stage2App}
+          isOpen={Boolean(stage2App)}
+          onClose={() => setStage2App(null)}
+          onSuccess={() => {
+            setStage2App(null);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

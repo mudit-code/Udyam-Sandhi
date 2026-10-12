@@ -59,8 +59,8 @@ export default async function ChallengeDetailPage({ params }: { params: Promise<
   else if (isWindowClosed && !isDemo) currentStatusText = "APPLICATIONS CLOSED";
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="bg-white border rounded-2xl p-8 shadow-sm">
+    <div className="w-full max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 animate-in fade-in duration-200">
+      <div className="bg-white border rounded-2xl p-6 sm:p-8 shadow-sm">
         <div className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-2">{challenge.department.name}</div>
         <h1 className="text-3xl font-extrabold text-[#10334A] mb-4">{challenge.title}</h1>
         <div className="flex flex-wrap gap-2 mb-8">

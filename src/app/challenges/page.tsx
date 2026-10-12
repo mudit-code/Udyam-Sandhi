@@ -1,11 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { PublicChallengesClient } from "./PublicChallengesClient";
 
 export default async function PublicChallengesPage() {
   const challenges = await prisma.challenge.findMany({
-    where: { status: "PUBLISHED" },
+    where: {
+      status: { in: ["PUBLISHED", "published", "Published"] }
+    },
     orderBy: { createdAt: "desc" },
     include: { department: true }
   });
@@ -31,9 +34,9 @@ export default async function PublicChallengesPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full flex flex-col space-y-6">
         {/* Top-Left Back Button */}
-        <div className="mb-6 sm:mb-8">
+        <div>
           <Link
             href="/"
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200/80 bg-white/80 hover:bg-white text-slate-600 hover:text-orange-600 text-sm font-bold shadow-2xs hover:shadow-xs hover:border-orange-300 transition-all group"
@@ -43,48 +46,23 @@ export default async function PublicChallengesPage() {
           </Link>
         </div>
 
-        <div className="mb-10 text-center">
-          <h1 className="text-4xl font-extrabold text-[#10334A] mb-4">Innovation Challenges</h1>
-          <p className="text-slate-600 max-w-2xl mx-auto text-lg">
-            Discover active government problem statements and submit your startup's solution.
-          </p>
+        {/* Page Title & Overview */}
+        <div className="text-center sm:text-left flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 pb-2 border-b border-slate-200/60">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#10334A] tracking-tight flex items-center gap-3">
+              <span>Innovation Challenges</span>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 shadow-2xs font-mono">
+                {challenges.length}
+              </span>
+            </h1>
+            <p className="text-slate-600 text-sm sm:text-base mt-1">
+              Discover active government problem statements and submit your startup&apos;s solution.
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {challenges.map((challenge) => (
-            <Link key={challenge.id} href={`/challenges/${challenge.id}`} className="group bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:border-orange-300 transition-all flex flex-col">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                  <Search size={20} />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">{challenge.domain}</div>
-                  <div className="text-sm font-semibold text-[#10334A]">{challenge.department?.name || 'Government Department'}</div>
-                </div>
-              </div>
-              <h2 className="text-xl font-bold text-[#10334A] group-hover:text-orange-600 transition-colors mb-3 line-clamp-2">
-                {challenge.title}
-              </h2>
-              <p className="text-slate-500 text-sm line-clamp-3 mb-6 flex-1">
-                {challenge.problemDescription || challenge.problemBackground}
-              </p>
-              
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-auto">
-                <div className="text-sm font-bold text-[#10334A]">
-                  {challenge.budgetCeiling ? `₹${challenge.budgetCeiling.toLocaleString('en-IN')}` : 'Open Budget'}
-                </div>
-                <div className="flex items-center text-orange-600 text-sm font-bold group-hover:translate-x-1 transition-transform">
-                  View Details <ArrowRight size={16} className="ml-1" />
-                </div>
-              </div>
-            </Link>
-          ))}
-          {challenges.length === 0 && (
-            <div className="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200">
-              <div className="text-slate-400 mb-2">No active challenges available right now.</div>
-            </div>
-          )}
-        </div>
+        {/* Tabular Challenge List View */}
+        <PublicChallengesClient challenges={challenges} />
       </main>
     </div>
   );

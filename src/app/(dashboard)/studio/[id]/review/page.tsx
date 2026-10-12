@@ -40,33 +40,36 @@ export default async function ChallengeReviewPage({ params }: { params: Promise<
   const badgeLabel = isRevision ? 'RECEIVED FOR REVISION' : challenge.status.replace(/_/g, ' ');
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
-      <div className="mb-4 flex items-center gap-3">
-        <Link 
-          href="/studio"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
-        >
-          &larr; Back to Challenge Approvals
-        </Link>
-        <span className="text-slate-300">&bull;</span>
-        <Link 
-          href="/roles/co"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
-        >
-          Assigned Tasks (/roles/co)
-        </Link>
-      </div>
-
-      <div className="mb-8 flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold">Review Challenge Brief</h1>
-          <p className="text-muted-foreground mt-2">
-            Review the drafted innovation challenge before publishing to the registry.
-          </p>
+    <div className="w-full max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 animate-in fade-in duration-200">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link 
+            href="/studio"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-orange-600 transition-colors"
+          >
+            &larr; Back to Challenge Approvals
+          </Link>
+          <span className="text-slate-300">&bull;</span>
+          <Link 
+            href="/roles/co"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-orange-600 transition-colors"
+          >
+            Assigned Tasks (/roles/co)
+          </Link>
         </div>
+
         <span className={`px-3 py-1 rounded-full text-xs font-bold border shadow-xs ${badgeStyle}`}>
           {badgeLabel}
         </span>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#10334A] tracking-tight">Review Challenge Brief</h1>
+          <p className="text-slate-500 mt-1 font-medium text-sm">
+            Review the drafted innovation challenge before statutory publishing to the registry.
+          </p>
+        </div>
       </div>
 
       {isRevision && challenge.returnRemarks && (

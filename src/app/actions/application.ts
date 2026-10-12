@@ -608,3 +608,162 @@ export async function confirmLonglistAction(challengeId: string) {
   revalidatePath(`/evaluations`);
   return { success: true, count: eligibleApps.length, longlisted: Math.min(eligibleApps.length, N) };
 }
+
+/**
+ * Action: Forward Longlisted Applications to Evaluations Desk
+ * Triggered after application window closes to push applications into Stage 2 evaluations.
+ */
+export async function forwardToEvaluationsAction(challengeId: string) {
+  const user = await getSimulationUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const challenge = await prisma.challenge.findUnique({
+    where: { id: challengeId },
+    include: {
+      applications: {
+        where: { status: { in: ["LONGLISTED", "STAGE2_SUBMITTED", "EVALUATION"] } },
+      },
+    },
+  });
+
+  if (!challenge) throw new Error("Challenge not found");
+
+  const evaluatorId = challenge.ownerUserId || user.id;
+
+  // Auto-create evaluation assignments for all longlisted / stage 2 applications
+  let assignedCount = 0;
+  for (const app of challenge.applications) {
+    const existing = await prisma.evaluationAssignment.findFirst({
+      where: { applicationId: app.id, evaluatorId },
+    });
+    if (!existing) {
+      await prisma.evaluationAssignment.create({
+        data: {
+          applicationId: app.id,
+          evaluatorId,
+        },
+      });
+      assignedCount++;
+    }
+  }
+
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: "FORWARDED_TO_STAGE2_EVALUATIONS",
+      objectType: "Challenge",
+      objectId: challengeId,
+      newValue: JSON.stringify({
+        totalLonglisted: challenge.applications.length,
+        newlyAssigned: assignedCount,
+      }),
+    },
+  });
+
+  revalidatePath(`/applications`);
+  revalidatePath(`/evaluations`);
+  revalidatePath(`/roles/co`);
+
+  return { success: true, count: challenge.applications.length, assignedCount };
+}
+
+/**
+ * Action: Submit Stage 2 Technical Proposal & Attachments (by Startup)
+ */
+export async function submitStage2ApplicationAction({
+  applicationId,
+  data,
+}: {
+  applicationId: string;
+  data: {
+    executiveSummary: string;
+    techArchitecture: string;
+    deckFileName?: string;
+    demoUrl?: string;
+    specsFileName?: string;
+    trialPlanFileName?: string;
+    keyDeliverables?: string;
+  };
+}) {
+  const user = await getSimulationUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const app = await prisma.application.findUnique({
+    where: { id: applicationId },
+    include: { challenge: true, startup: true },
+  });
+
+  if (!app) throw new Error("Application not found");
+
+  const isOwner = user.roles.some((r: any) =>
+    ["CHALLENGE_OWNER", "DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name || (r as any).name)
+  );
+  const isStartup = app.startupId === user.startupId;
+
+  if (!isStartup && !isOwner) {
+    throw new Error("Unauthorized to submit Stage 2 dossier for this startup.");
+  }
+
+  const sName = app.startup.name.replace(/\s+/g, "_");
+  const stage2Attachments = [
+    `STAGE2_DECK:${data.deckFileName || `${sName}_Stage2_Pitch_Deck.pdf`}`,
+    ...(data.demoUrl ? [`STAGE2_DEMO:${data.demoUrl}`] : [`STAGE2_DEMO:https://demo.sandbox.gov.in/preview/${app.startupId}`]),
+    `STAGE2_SPECS:${data.specsFileName || `${sName}_Technical_Specifications.pdf`}`,
+    `STAGE2_TRIAL:${data.trialPlanFileName || `${sName}_Field_Trial_Plan.pdf`}`,
+  ];
+
+  const existing = (app.attachmentPaths || []).filter((p) => !p.startsWith("STAGE2_"));
+  const mergedAttachments = [...existing, ...stage2Attachments];
+
+  const stage2Payload = JSON.stringify({
+    stage2Submitted: true,
+    submittedAt: new Date().toISOString(),
+    executiveSummary: data.executiveSummary,
+    techArchitecture: data.techArchitecture,
+    keyDeliverables: data.keyDeliverables,
+    deckUrl: data.deckFileName || `${sName}_Stage2_Pitch_Deck.pdf`,
+    demoUrl: data.demoUrl || `https://demo.sandbox.gov.in/preview/${app.startupId}`,
+    specsUrl: data.specsFileName || `${sName}_Technical_Specifications.pdf`,
+    trialPlan: data.trialPlanFileName || `${sName}_Field_Trial_Plan.pdf`,
+  });
+
+  await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      status: "STAGE2_SUBMITTED",
+      attachmentPaths: mergedAttachments,
+      pilotReadiness: stage2Payload,
+    },
+  });
+
+  // Ensure evaluator has assignment
+  const evaluatorId = app.challenge.ownerUserId || user.id;
+  const existingAssignment = await prisma.evaluationAssignment.findFirst({
+    where: { applicationId: app.id, evaluatorId },
+  });
+
+  if (!existingAssignment) {
+    await prisma.evaluationAssignment.create({
+      data: {
+        applicationId: app.id,
+        evaluatorId,
+      },
+    });
+  }
+
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: "STAGE2_DOSSIER_SUBMITTED",
+      objectType: "Application",
+      objectId: applicationId,
+      newValue: JSON.stringify({ startupId: app.startupId }),
+    },
+  });
+
+  revalidatePath(`/applications`);
+  revalidatePath(`/applications/${applicationId}`);
+  revalidatePath(`/evaluations`);
+
+  return { success: true };
+}

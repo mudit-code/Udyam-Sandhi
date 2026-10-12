@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSimulationUser } from "@/lib/auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Rocket, ChevronRight, Activity, Zap } from "lucide-react";
+import { PilotsClient } from "@/components/pilots/PilotsClient";
 
 export default async function PilotsPage() {
   const user = await getSimulationUser();
@@ -13,18 +12,28 @@ export default async function PilotsPage() {
     status: true,
     challenge: {
       select: {
+        id: true,
         title: true,
-        department: { select: { name: true } },
+        domain: true,
+        createdAt: true,
+        department: { select: { id: true, name: true } },
       },
     },
     application: {
       select: {
-        startup: { select: { name: true } },
+        id: true,
+        startup: { select: { id: true, name: true } },
+      },
+    },
+    milestones: {
+      select: {
+        id: true,
+        status: true,
       },
     },
   };
 
-  let pilots = [];
+  let pilots: any[] = [];
   if (user.roles.some((r) => r.role.name === "STARTUP") && user.startupId) {
     pilots = await prisma.pilot.findMany({
       where: { application: { startupId: user.startupId } },
@@ -37,60 +46,29 @@ export default async function PilotsPage() {
     });
   }
 
-  return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center bg-white p-6 rounded-2xl border shadow-sm">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center space-x-3">
-            <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600">
-              <Rocket size={24} />
-            </div>
-            <span>Pilot Workspaces</span>
-          </h1>
-          <p className="text-slate-500 mt-2 ml-15">Manage active pilot projects, milestones, and evidence submissions.</p>
-        </div>
-      </div>
+  const serializedPilots = pilots.map((p) => ({
+    id: p.id,
+    status: p.status,
+    challenge: {
+      id: p.challenge.id,
+      title: p.challenge.title,
+      domain: p.challenge.domain,
+      createdAt: p.challenge.createdAt ? p.challenge.createdAt.toISOString() : undefined,
+      department: p.challenge.department ? { id: p.challenge.department.id, name: p.challenge.department.name } : null,
+    },
+    application: {
+      id: p.application.id,
+      startup: {
+        id: p.application.startup.id,
+        name: p.application.startup.name,
+      },
+    },
+    milestones: p.milestones?.map((m: any) => ({
+      id: m.id,
+      status: m.status,
+    })) || [],
+  }));
 
-      <div className="grid grid-cols-1 gap-4">
-        {pilots.length === 0 && (
-          <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 flex flex-col items-center justify-center text-slate-400">
-            <Rocket size={48} className="mb-4 opacity-50" />
-            <p className="text-lg font-medium text-slate-600">No active pilots</p>
-            <p className="text-sm">There are currently no active pilot workspaces available to you.</p>
-          </div>
-        )}
-        
-        {pilots.map(p => (
-          <Link 
-            key={p.id}
-            href={`/pilots/${p.id}`}
-            className="group bg-white rounded-2xl border shadow-sm hover:shadow-md hover:border-amber-300 transition-all p-6 flex flex-col md:flex-row md:items-center justify-between"
-          >
-            <div className="space-y-1 mb-4 md:mb-0">
-              <div className="flex items-center space-x-3 mb-2">
-                <span className="flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-blue-50 text-blue-700 border-blue-200">
-                  <Activity size={16} />
-                  <span>{p.status.replace(/_/g, ' ')}</span>
-                </span>
-                <span className="text-sm font-medium text-slate-500">Startup: {p.application.startup.name}</span>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 group-hover:text-amber-700 transition-colors">
-                {p.challenge.title}
-              </h3>
-              <p className="text-sm font-medium text-slate-500">
-                {p.challenge.department.name}
-              </p>
-            </div>
-
-            <div className="flex items-center space-x-4 text-slate-400 group-hover:text-amber-600 transition-colors">
-              <span className="text-sm font-medium">Enter Workspace</span>
-              <div className="w-10 h-10 rounded-full bg-slate-50 group-hover:bg-amber-50 flex items-center justify-center transition-colors">
-                <ChevronRight size={20} />
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+  return <PilotsClient pilots={serializedPilots} />;
 }
+

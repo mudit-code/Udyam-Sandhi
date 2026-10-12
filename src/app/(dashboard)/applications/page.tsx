@@ -38,10 +38,16 @@ export default async function ApplicationsPage({
       },
       orderBy: { firstSubmittedAt: "desc" },
     });
-    // Challenge Owner sees applications for challenges they own — execute in parallel
+  } else if (isChallengeOwner) {
+    // Challenge Owner sees applications for challenges they own or in their department
     [challenges, applications] = await Promise.all([
       prisma.challenge.findMany({
-        where: { ownerUserId: user.id },
+        where: {
+          OR: [
+            { ownerUserId: user.id },
+            ...(user.departmentId ? [{ departmentId: user.departmentId }] : []),
+          ],
+        },
         select: {
           id: true,
           title: true,
@@ -54,7 +60,13 @@ export default async function ApplicationsPage({
       }),
       prisma.application.findMany({
         where: {
-          challenge: { ownerUserId: user.id },
+          challenge: {
+            OR: [
+              { ownerUserId: user.id },
+              ...(user.departmentId ? [{ departmentId: user.departmentId }] : []),
+            ],
+            ...(filterChallengeId ? { id: filterChallengeId } : {}),
+          },
           status: { not: "DRAFT" },
         },
         include: {

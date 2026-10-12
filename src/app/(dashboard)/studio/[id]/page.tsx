@@ -36,7 +36,7 @@ export default async function ChallengeDetailPage({ params }: { params: Promise<
   // For Department Admin, show the read-only Challenge Details view
   if ((challenge.status === 'DRAFT' || isRevision) && isOwner && !isDeptAdmin) {
     return (
-      <div className="h-[calc(100vh-4rem)] p-2 sm:p-4 flex flex-col max-w-6xl mx-auto">
+      <div className="w-full h-[calc(100vh-4rem)] p-2 sm:p-4 flex flex-col max-w-6xl mx-auto">
         <ChallengeWizard
           userId={user.id}
           departmentId={challenge.departmentId}
@@ -57,37 +57,51 @@ export default async function ChallengeDetailPage({ params }: { params: Promise<
   const badgeLabel = isRevision ? 'RECEIVED FOR REVISION' : challenge.status.replace(/_/g, ' ');
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
-      <div className="mb-4 flex items-center gap-3">
-        <Link 
-          href={isDeptAdmin ? "/studio" : "/tasks"}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
-        >
-          &larr; Back to {isDeptAdmin ? "Challenge Approvals" : "Tasks"}
-        </Link>
-        {isDeptAdmin && (
-          <>
-            <span className="text-slate-300">&bull;</span>
-            <Link 
-              href="/roles/co"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-[#10334A] transition-colors"
-            >
-              Assigned Tasks (/roles/co)
-            </Link>
-          </>
-        )}
-      </div>
-
-      <div className="mb-8 flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold">Challenge Details</h1>
-          <p className="text-slate-500 mt-2 font-medium">
-            Detailed view of the innovation challenge.
-          </p>
+    <div className="w-full max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 animate-in fade-in duration-200">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link 
+            href={isDeptAdmin ? "/studio" : "/studio"}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-orange-600 transition-colors"
+          >
+            &larr; Back to {isDeptAdmin ? "Challenge Approvals" : "Challenge Studio"}
+          </Link>
+          {!isDeptAdmin && (
+            <>
+              <span className="text-slate-300">&bull;</span>
+              <Link 
+                href="/tasks"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-orange-600 transition-colors"
+              >
+                Tasks
+              </Link>
+            </>
+          )}
+          {isDeptAdmin && (
+            <>
+              <span className="text-slate-300">&bull;</span>
+              <Link 
+                href="/roles/co"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-orange-600 transition-colors"
+              >
+                Assigned Tasks (/roles/co)
+              </Link>
+            </>
+          )}
         </div>
+
         <span className={`px-3 py-1 rounded-full text-xs font-bold border shadow-xs ${badgeStyle}`}>
           {badgeLabel}
         </span>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#10334A] tracking-tight">Challenge Details</h1>
+          <p className="text-slate-500 mt-1 font-medium text-sm">
+            Audited operational specification for DPIIT innovation sandbox trial.
+          </p>
+        </div>
       </div>
 
       {isRevision && challenge.returnRemarks && (
