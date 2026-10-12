@@ -387,17 +387,17 @@ export function DashboardLayoutClient({
           </div>
         </header>
 
-        <main className="flex-1 w-full bg-slate-50 overflow-x-hidden relative">
+        <main className="flex-1 w-full bg-slate-50 overflow-x-hidden relative min-h-[calc(100vh-4rem)] flex flex-col">
           {isDashboardTabLoading && (
             <div 
               aria-label="Loading dashboard content"
-              className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/85 backdrop-blur-xs transition-opacity duration-150"
+              className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/85 backdrop-blur-xs transition-opacity duration-150 min-h-[calc(100vh-4rem)]"
             >
               <UdyamPipelineLoader
                 fullScreen={false}
                 showText={false}
                 loop={true}
-                duration={1.25}
+                duration={1.35}
                 transparent={true}
               />
             </div>

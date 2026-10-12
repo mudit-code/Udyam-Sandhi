@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 export default async function PublicChallengesPage() {
@@ -31,7 +31,18 @@ export default async function PublicChallengesPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-12 w-full">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full">
+        {/* Top-Left Back Button */}
+        <div className="mb-6 sm:mb-8">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200/80 bg-white/80 hover:bg-white text-slate-600 hover:text-orange-600 text-sm font-bold shadow-2xs hover:shadow-xs hover:border-orange-300 transition-all group"
+          >
+            <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform text-slate-500 group-hover:text-orange-600" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
         <div className="mb-10 text-center">
           <h1 className="text-4xl font-extrabold text-[#10334A] mb-4">Innovation Challenges</h1>
           <p className="text-slate-600 max-w-2xl mx-auto text-lg">

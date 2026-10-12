@@ -234,29 +234,33 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       {isInitialLoading && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-[99999] transition-opacity duration-200 ${
+          className={`fixed inset-0 z-[99999] flex items-center justify-center transition-opacity duration-250 ease-out ${
             isInitialFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
           }`}
+          style={{ backgroundColor: '#F7F6F1' }}
         >
           <UdyamPipelineLoader
             showText={true}
             loop={false}
             duration={1.65}
-            fullScreen={true}
-            transparent={false}
+            fullScreen={false}
+            transparent={true}
           />
         </div>
       )}
 
       {/* 2. SUBSEQUENT FULL-VIEW LOADING (Outside dashboard, over 50ms only, without text) */}
       {!isInitialLoading && isFullViewLoading && (
-        <div aria-hidden="true" className="fixed inset-0 z-[99998] pointer-events-auto">
+        <div 
+          aria-hidden="true" 
+          className="fixed inset-0 z-[99998] flex items-center justify-center bg-[#F7F6F1]/95 dark:bg-slate-950/95 backdrop-blur-md pointer-events-auto transition-opacity duration-200"
+        >
           <UdyamPipelineLoader
             showText={false}
             loop={true}
-            duration={1.25}
-            fullScreen={true}
-            transparent={false}
+            duration={1.35}
+            fullScreen={false}
+            transparent={true}
           />
         </div>
       )}

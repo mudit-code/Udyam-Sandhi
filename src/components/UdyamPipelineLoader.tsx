@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 
 export interface UdyamPipelineLoaderProps {
@@ -8,7 +8,7 @@ export interface UdyamPipelineLoaderProps {
   showText?: boolean;
   /** Whether the animation loops continuously */
   loop?: boolean;
-  /** Speed of the animation loop in seconds (default: 1.25s for fast loop, 1.8s for first screen) */
+  /** Speed of the animation loop in seconds */
   duration?: number;
   /** Callback fired when single-play animation completes */
   onComplete?: () => void;
@@ -34,28 +34,28 @@ export function UdyamPipelineLoader({
   const brandOrange = "#F49D4F"; // Startups
   const brandBg = "#F7F6F1"; // Canvas tone
 
-  // Effective duration: 1.25s for fast loop without text, 1.75s for initial intro
-  const animDuration = duration ?? (loop ? 1.25 : 1.75);
+  // Duration: 1.35s for continuous fluid loop, 1.65s for initial intro
+  const animDuration = duration ?? (loop ? 1.35 : 1.65);
 
   // Scattered initial positions for competing startups
   const initialDots = [
-    { x: 170, y: -24 },
-    { x: 195, y: 20 },
-    { x: 160, y: -36 },
-    { x: 200, y: 32 },
-    { x: 180, y: -6 },
+    { x: 165, y: -22 },
+    { x: 190, y: 18 },
+    { x: 155, y: -34 },
+    { x: 195, y: 30 },
+    { x: 175, y: -4 },
   ];
 
   useEffect(() => {
     if (!loop && onComplete) {
       const timer = setTimeout(() => {
         onComplete();
-      }, animDuration * 1000 + 100);
+      }, animDuration * 1000);
       return () => clearTimeout(timer);
     }
   }, [loop, onComplete, animDuration]);
 
-  // Transition definition for continuous jump-free looping or single pass
+  // Transition definition: smooth easeInOut for loops, fluid deceleration curve for single play
   const loopTransition = loop
     ? {
         duration: animDuration,
@@ -64,56 +64,65 @@ export function UdyamPipelineLoader({
         repeatType: "loop" as const,
       }
     : {
-        duration: animDuration,
-        ease: [0.22, 1, 0.36, 1] as const,
+        duration: 1.15,
+        ease: [0.16, 1, 0.3, 1] as const,
       };
 
   const content = (
-    <div className={`relative flex flex-col items-center justify-center select-none ${className}`}>
-      {/* Central Pipeline Track & Animation Stage */}
-      <div className="relative w-[340px] sm:w-[400px] h-[240px] flex items-center justify-center overflow-visible">
+    <div className={`relative flex flex-col items-center justify-center select-none w-full max-w-md mx-auto ${className}`}>
+      {/* Central Pipeline Track & Animation Stage (Centered flex container) */}
+      <div className="relative w-[340px] sm:w-[420px] h-[140px] flex items-center justify-center overflow-visible">
         
         {/* Pipeline Track (Center Axis) */}
         <motion.div
           className="absolute h-[2px] rounded-full z-0"
-          style={{ backgroundColor: brandTeal, opacity: 0.22 }}
-          initial={{ width: loop ? 320 : 0 }}
-          animate={{
-            width: loop ? [280, 330, 280] : [0, 320, 320],
-            opacity: [0.15, 0.3, 0.15],
-          }}
-          transition={{
-            duration: loop ? animDuration * 1.5 : 0.6,
-            ease: "easeInOut",
-            repeat: loop ? Infinity : 0,
-          }}
+          style={{ backgroundColor: brandTeal }}
+          initial={{ width: loop ? 320 : 0, opacity: loop ? 0.22 : 0 }}
+          animate={
+            loop
+              ? {
+                  width: [280, 330, 280],
+                  opacity: [0.18, 0.3, 0.18],
+                }
+              : {
+                  width: [0, 320],
+                  opacity: [0, 0.25],
+                }
+          }
+          transition={
+            loop
+              ? { duration: animDuration * 1.8, repeat: Infinity, ease: "easeInOut" }
+              : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
+          }
         />
 
-        {/* Government Teal Sphere */}
+        {/* Government Sphere (Teal) */}
         <motion.div
           className="absolute z-20 rounded-full mix-blend-multiply shadow-xs"
           style={{ backgroundColor: brandTeal }}
           initial={{
-            width: 88,
-            height: 88,
-            x: loop ? -160 : -190,
-            opacity: loop ? 0 : 0.95,
+            width: 90,
+            height: 90,
+            x: loop ? -140 : -160,
+            opacity: loop ? 0 : 0.6,
           }}
           animate={
             loop
               ? {
-                  // Jump-free loop: starts transparent at -160, glides to center -28, fades out at -28, resets at 0 opacity
-                  x: [-160, -160, -28, -28, -160],
+                  // Continuous velocity with zero flat dead spots
+                  x: [-140, -85, -28, -26, -140],
+                  scale: [0.92, 1, 1, 1.03, 0.92],
                   opacity: [0, 0.95, 0.95, 0, 0],
                 }
               : {
-                  x: [-190, -190, -30],
-                  opacity: 0.95,
+                  x: [-160, -28],
+                  scale: [0.95, 1],
+                  opacity: [0.6, 0.95],
                 }
           }
           transition={{
             ...loopTransition,
-            times: loop ? [0, 0.12, 0.72, 0.88, 1] : [0, 0.3, 1],
+            times: loop ? [0, 0.22, 0.68, 0.88, 1] : undefined,
           }}
         />
 
@@ -122,44 +131,44 @@ export function UdyamPipelineLoader({
           const isWinner = i === 0;
 
           if (isWinner) {
-            // Dot 0: Scales up to 88px (15.7 * 5.6 = 88) and meets teal circle in center
+            // Winning Dot: 16px scales smoothly to 90px (16 * 5.625 = 90)
             return (
               <motion.div
                 key={`startup-winner-${i}`}
                 className="absolute z-15 rounded-full"
                 style={{ backgroundColor: brandOrange }}
                 initial={{
-                  width: 15.7,
-                  height: 15.7,
-                  x: loop ? 160 : dot.x,
-                  y: loop ? 0 : dot.y,
+                  width: 16,
+                  height: 16,
+                  x: loop ? 140 : dot.x,
+                  y: 0,
                   opacity: 0,
                 }}
                 animate={
                   loop
                     ? {
-                        // Jump-free loop: starts transparent, enters track, scales into logo, dissolves together with teal circle
-                        x: [160, 140, 70, 28, 28, 160],
-                        y: [0, 0, 0, 0, 0, 0],
-                        scale: [1, 1, 1.4, 5.6, 5.6, 1],
-                        opacity: [0, 0.95, 0.95, 0.95, 0, 0],
+                        // Continuous flow into convergence with zero freeze
+                        x: [140, 75, 28, 26, 140],
+                        y: [0, 0, 0, 0, 0],
+                        scale: [1, 1.4, 5.625, 5.75, 1],
+                        opacity: [0, 0.95, 0.95, 0, 0],
                       }
                     : {
-                        x: [dot.x, 100, 30],
-                        y: [dot.y, 0, 0],
-                        scale: [1, 1.4, 5.6],
-                        opacity: [0.8, 1, 0.95],
+                        x: [dot.x, 65, 28],
+                        y: [0, 0, 0],
+                        scale: [1, 1.6, 5.625],
+                        opacity: [0.7, 1, 0.95],
                       }
                 }
                 transition={{
                   ...loopTransition,
-                  times: loop ? [0, 0.1, 0.35, 0.72, 0.88, 1] : [0, 0.35, 1],
+                  times: loop ? [0, 0.22, 0.68, 0.88, 1] : [0, 0.35, 1],
                 }}
               />
             );
           }
 
-          // Dots 1-4: Filtered out candidates
+          // Competing Dots 1-4: Stream along track and dissolve into scanner
           return (
             <motion.div
               key={`startup-candidate-${i}`}
@@ -175,23 +184,31 @@ export function UdyamPipelineLoader({
               animate={
                 loop
                   ? {
-                      x: [dot.x, dot.x, 80, 20, 20, dot.x],
-                      y: [dot.y, dot.y, 0, 0, 0, dot.y],
-                      scale: [1, 1, 0.8, 0, 0, 1],
-                      opacity: [0, 0.85, 0.7, 0, 0, 0],
+                      x: [dot.x, 70, 20, 20, dot.x],
+                      y: [dot.y, 0, 0, 0, dot.y],
+                      scale: [1, 0.9, 0, 0, 1],
+                      opacity: [0, 0.8, 0, 0, 0],
                     }
                   : {
-                      x: [dot.x, 80, 20],
+                      x: [dot.x, 70, 20],
                       y: [dot.y, 0, 0],
-                      scale: [1, 0.8, 0],
-                      opacity: [0.85, 0.6, 0],
+                      scale: [1, 0.9, 0],
+                      opacity: [0.85, 0.7, 0],
                     }
               }
-              transition={{
-                ...loopTransition,
-                times: loop ? [0, 0.1, 0.32, 0.52, 0.88, 1] : [0, 0.35, 0.65],
-                delay: i * 0.03,
-              }}
+              transition={
+                loop
+                  ? {
+                      ...loopTransition,
+                      times: [0, 0.18, 0.48, 0.88, 1],
+                      delay: i * 0.02,
+                    }
+                  : {
+                      duration: 0.7,
+                      ease: "easeOut",
+                      delay: i * 0.03,
+                    }
+              }
             />
           );
         })}
@@ -200,48 +217,56 @@ export function UdyamPipelineLoader({
         <motion.div
           className="absolute z-30 w-[3px] h-[48px] rounded-full"
           style={{ backgroundColor: brandTeal }}
-          initial={{ x: 100, opacity: 0 }}
+          initial={{ x: 90, opacity: 0 }}
           animate={
             loop
               ? {
-                  x: [100, 90, 40, 20, 20, 100],
-                  opacity: [0, 0.75, 0.8, 0, 0, 0],
+                  x: [90, 40, 20, 20, 90],
+                  opacity: [0, 0.8, 0, 0, 0],
                 }
               : {
-                  x: [100, 50, 30],
+                  x: [90, 30],
                   opacity: [0, 0.8, 0],
                 }
           }
-          transition={{
-            ...loopTransition,
-            times: loop ? [0, 0.15, 0.38, 0.55, 0.88, 1] : [0, 0.35, 0.65],
-          }}
+          transition={
+            loop
+              ? {
+                  ...loopTransition,
+                  times: [0, 0.22, 0.48, 0.88, 1],
+                }
+              : {
+                  duration: 0.65,
+                  ease: "easeInOut",
+                  delay: 0.1,
+                }
+          }
         />
-
-        {/* Typography (Only rendered when showText is true) */}
-        {showText && (
-          <motion.div
-            className="absolute bottom-2 flex flex-col items-center pointer-events-none"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{
-              opacity: [0, 0, 1],
-              y: [12, 12, 0],
-            }}
-            transition={{
-              duration: animDuration,
-              ease: "easeOut",
-              times: [0, 0.5, 1],
-            }}
-          >
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-800">
-              Udyam Sandhi
-            </h1>
-            <p className="text-[10px] sm:text-xs font-semibold text-stone-500 mt-0.5 uppercase tracking-widest">
-              Procurement Pipeline
-            </p>
-          </motion.div>
-        )}
       </div>
+
+      {/* Typography: Rendered directly below with natural flex spacing */}
+      {showText && (
+        <motion.div
+          className="flex flex-col items-center justify-center text-center mt-3 pointer-events-none"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{
+            opacity: [0, 1],
+            y: [10, 0],
+          }}
+          transition={{
+            duration: 0.55,
+            ease: "easeOut",
+            delay: 0.45,
+          }}
+        >
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900 leading-tight">
+            Udyam Sandhi
+          </h1>
+          <p className="text-[11px] sm:text-xs font-bold text-stone-500 mt-1 uppercase tracking-widest leading-none">
+            Procurement Pipeline
+          </p>
+        </motion.div>
+      )}
     </div>
   );
 
