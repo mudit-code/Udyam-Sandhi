@@ -29,7 +29,15 @@ export default async function StudioDashboard({
 
   const challenges = await prisma.challenge.findMany({
     where: { departmentId: user.departmentId || undefined },
-    include: { owner: true },
+    select: {
+      id: true,
+      title: true,
+      domain: true,
+      status: true,
+      returnRemarks: true,
+      createdAt: true,
+      owner: { select: { id: true, name: true, email: true } },
+    },
     orderBy: { createdAt: 'desc' }
   });
 

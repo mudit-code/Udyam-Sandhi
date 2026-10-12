@@ -32,16 +32,20 @@ export default function ChallengeOwnerTasksPage() {
     
     loadTasks(true);
     
-    // Poll every 8 seconds for background updates
-    const interval = setInterval(() => {
-      if (!navigatingTaskId) {
+    // Revalidate on visibility change after at least 20 seconds, instead of an indefinite 8s polling timer
+    let lastFetched = Date.now();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !navigatingTaskId && Date.now() - lastFetched > 20000) {
+        lastFetched = Date.now();
         loadTasks(false);
       }
-    }, 8000);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [navigatingTaskId]);
 

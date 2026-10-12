@@ -16,12 +16,26 @@ export async function getTasksAction() {
     orderBy: { createdAt: 'desc' }
   });
 
-  const challenges = await prisma.challenge.findMany({
-    select: { id: true, title: true, status: true, returnRemarks: true }
-  });
+  if (!tasks || tasks.length === 0) {
+    return [];
+  }
+
+  const topics = [...new Set(tasks.map((t: any) => t.topic.trim()).filter(Boolean))] as string[];
+
+  const challenges = topics.length > 0
+    ? await prisma.challenge.findMany({
+        where: { title: { in: topics } },
+        select: { id: true, title: true, status: true, returnRemarks: true }
+      })
+    : [];
+
+  const challengeMap = new Map<string, any>();
+  for (const ch of challenges) {
+    challengeMap.set(ch.title.toLowerCase().trim(), ch);
+  }
 
   return tasks.map((t: any) => {
-    const ch = challenges.find((c: any) => c.title.toLowerCase().trim() === t.topic.toLowerCase().trim());
+    const ch = challengeMap.get(t.topic.toLowerCase().trim());
     let displayStatus = t.status;
     let rawStatus = t.status;
     

@@ -8,15 +8,32 @@ export default async function PilotsPage() {
   const user = await getSimulationUser();
   if (!user) redirect("/");
 
+  const pilotSelect = {
+    id: true,
+    status: true,
+    challenge: {
+      select: {
+        title: true,
+        department: { select: { name: true } },
+      },
+    },
+    application: {
+      select: {
+        startup: { select: { name: true } },
+      },
+    },
+  };
+
   let pilots = [];
-  if (user.roles.some(r => r.role.name === 'STARTUP') && user.startupId) {
+  if (user.roles.some((r) => r.role.name === "STARTUP") && user.startupId) {
     pilots = await prisma.pilot.findMany({
       where: { application: { startupId: user.startupId } },
-      include: { challenge: { include: { department: true } }, application: { include: { startup: true } } }
+      select: pilotSelect,
     });
   } else {
     pilots = await prisma.pilot.findMany({
-      include: { challenge: { include: { department: true } }, application: { include: { startup: true } } }
+      where: user.departmentId ? { challenge: { departmentId: user.departmentId } } : undefined,
+      select: pilotSelect,
     });
   }
 

@@ -38,32 +38,32 @@ export default async function ApplicationsPage({
       },
       orderBy: { firstSubmittedAt: "desc" },
     });
-  } else if (isChallengeOwner) {
-    // Challenge Owner sees applications for challenges they own
-    challenges = await prisma.challenge.findMany({
-      where: { ownerUserId: user.id },
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        applicationsCloseAt: true,
-        proposalsToEvaluate: true,
-        pilotsToSelect: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    applications = await prisma.application.findMany({
-      where: {
-        challenge: { ownerUserId: user.id },
-        status: { not: "DRAFT" },
-      },
-      include: {
-        challenge: { include: { department: true } },
-        startup: true,
-      },
-      orderBy: [{ approachFitRating: "desc" }, { firstSubmittedAt: "asc" }],
-    });
+    // Challenge Owner sees applications for challenges they own — execute in parallel
+    [challenges, applications] = await Promise.all([
+      prisma.challenge.findMany({
+        where: { ownerUserId: user.id },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          applicationsCloseAt: true,
+          proposalsToEvaluate: true,
+          pilotsToSelect: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.application.findMany({
+        where: {
+          challenge: { ownerUserId: user.id },
+          status: { not: "DRAFT" },
+        },
+        include: {
+          challenge: { include: { department: true } },
+          startup: true,
+        },
+        orderBy: [{ approachFitRating: "desc" }, { firstSubmittedAt: "asc" }],
+      }),
+    ]);
   } else {
     // Other gov roles
     applications = await prisma.application.findMany({

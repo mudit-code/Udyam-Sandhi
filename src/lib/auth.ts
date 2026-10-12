@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { prisma } from "./prisma";
 import type { Prisma } from "@prisma/client";
 
@@ -65,7 +66,7 @@ export const MOCK_USERS: Record<string, any> = {
   },
 };
 
-export async function getSimulationUser(): Promise<SimulationUser | null> {
+export const getSimulationUser = cache(async (): Promise<SimulationUser | null> => {
   const cookieStore = await cookies();
   const userId = cookieStore.get("simulation_user")?.value;
 
@@ -97,4 +98,4 @@ export async function getSimulationUser(): Promise<SimulationUser | null> {
     Object.values(MOCK_USERS).find((u) => u.email === userId) ||
     MOCK_USERS["admin-user"]) as unknown as SimulationUser
   );
-}
+});

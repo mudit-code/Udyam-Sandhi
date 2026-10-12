@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Flag, X, Upload, Paperclip, FileText, CheckCircle2, Download, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { getChallengesByTitlesAction } from "@/app/actions/challenge";
 import { getTasksAction, createTaskAction, deleteTaskAction } from "@/app/actions/task";
 import { getCurrentUserRolesAction } from "@/app/actions/roles";
 
@@ -83,44 +82,34 @@ export default function ChallengeOwnerDashboard() {
     });
   };
 
-  useEffect(() => {
-    async function loadRoles() {
-      const roles = await getCurrentUserRolesAction();
+  const loadData = useCallback(async () => {
+    try {
+      const [roles, currentTasks] = await Promise.all([
+        getCurrentUserRolesAction(),
+        getTasksAction()
+      ]);
       setUserRoles(roles);
-    }
-    loadRoles();
-    async function loadTasks() {
-      let currentTasks = await getTasksAction();
-      
-      const titles = currentTasks.map((t: any) => t.topic);
-      if (titles.length > 0) {
-        try {
-          const challenges = await getChallengesByTitlesAction(titles);
-          currentTasks = currentTasks.map((t: any) => {
-            const ch = challenges.find((c: any) => c.title === t.topic);
-            if (ch) {
-              const formattedStatus = ch.status === 'RECEIVED_FOR_REVISION' || ch.status.includes('REVISION') || (ch.status === 'DRAFT' && (ch as any).returnRemarks)
-                ? 'Received for Revision'
-                : ch.status === 'UNDER_REVIEW'
-                ? 'Under Review'
-                : ch.status === 'PUBLISHED'
-                ? 'Published'
-                : 'Draft';
-              return { ...t, status: formattedStatus, challengeId: ch.id };
-            }
-            return t;
-          });
-        } catch (e) {
-          console.error("Failed to fetch challenges for tasks", e);
-        }
-      }
       setTasks(currentTasks);
+    } catch (e) {
+      console.error("Failed to load roles and tasks", e);
     }
-    
-    loadTasks();
-    const interval = setInterval(loadTasks, 2000);
-    return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    loadData();
+
+    // Revalidate only when user returns to this tab (visibility change) after at least 20s
+    let lastFetched = Date.now();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastFetched > 20000) {
+        lastFetched = Date.now();
+        loadData();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [loadData]);
 
   const handleRevoke = async () => {
     if (!revokeWarningTask) return;

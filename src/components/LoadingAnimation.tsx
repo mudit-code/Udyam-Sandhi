@@ -1,2 +1,2 @@
-export { LogoLoader as default, LogoLoader } from './LogoLoader';
-export type { LogoLoaderProps } from './LogoLoader';
+export { UdyamPipelineLoader as default, UdyamPipelineLoader } from './UdyamPipelineLoader';
+export type { UdyamPipelineLoaderProps } from './UdyamPipelineLoader';

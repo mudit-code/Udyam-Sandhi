@@ -1,71 +1,268 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
-import { LogoLoader } from './LogoLoader';
+import { UdyamPipelineLoader } from './UdyamPipelineLoader';
+
+// Helper to determine if a route is inside the dashboard
+export function isDashboardPath(path: string | null): boolean {
+  if (!path) return false;
+  const dashboardPrefixes = [
+    '/dashboard',
+    '/tasks',
+    '/studio',
+    '/applications',
+    '/evaluations',
+    '/discovery',
+    '/pilots',
+    '/records',
+    '/roles',
+    '/settings',
+    '/help',
+  ];
+  return dashboardPrefixes.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
+}
+
+interface LoadingContextType {
+  isDashboardTabLoading: boolean;
+  startNavigation: (targetPath: string) => void;
+  endNavigation: () => void;
+}
+
+export const LoadingContext = createContext<LoadingContextType>({
+  isDashboardTabLoading: false,
+  startNavigation: () => {},
+  endNavigation: () => {},
+});
+
+export const useLoading = () => useContext(LoadingContext);
 
 export function PageLoadingProvider({ children }: { children: React.ReactNode }) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFadingOut, setIsFadingOut] = useState(false);
   const pathname = usePathname();
-  const isInitialMount = useRef(true);
 
-  // Handle Initial Page Load and Hard Reload (F5 / Refresh)
-  useEffect(() => {
-    // Keep loader visible briefly so the user enjoys the smooth animation
-    const minDisplayTimer = setTimeout(() => {
-      setIsFadingOut(true);
-      const hideTimer = setTimeout(() => {
-        setIsLoading(false);
-      }, 300); // 300ms smooth fade transition
-      return () => clearTimeout(hideTimer);
-    }, 650);
+  // 1. Initial Website Load State: Loads properly on first visit (NO 50ms rule)
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isInitialFadingOut, setIsInitialFadingOut] = useState(false);
+  const initialMountRef = useRef(true);
 
-    return () => clearTimeout(minDisplayTimer);
+  // 2. Full-View Loader State (subsequent navigation outside dashboard, over 50ms only)
+  const [isFullViewLoading, setIsFullViewLoading] = useState(false);
+
+  // 3. In-Tab Dashboard Loader State (subsequent navigation inside dashboard, over 50ms only)
+  const [isDashboardTabLoading, setIsDashboardTabLoading] = useState(false);
+
+  const navTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const failsafeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isNavigatingRef = useRef(false);
+
+  // Promptly take user to site once initial animation sequence completes
+  const handleInitialComplete = useCallback(() => {
+    setIsInitialFadingOut(true);
+    const timer = setTimeout(() => {
+      setIsInitialLoading(false);
+    }, 220); // Crisp 220ms fade transition into site
+    return () => clearTimeout(timer);
   }, []);
 
-  // Handle Route Transitions (when navigating between pages)
+  // First website load: load properly (~1.65s), then promptly take user to site
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
+    const initialAnimTimer = setTimeout(() => {
+      handleInitialComplete();
+    }, 1650);
+
+    return () => clearTimeout(initialAnimTimer);
+  }, [handleInitialComplete]);
+
+  // End subsequent navigation immediately on the next rendered frame
+  const endNavigation = useCallback(() => {
+    // 1. Cancel the 50ms delay timer if it hasn't fired yet (0-50ms rule for subsequent nav)
+    if (navTimerRef.current) {
+      clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (failsafeTimerRef.current) {
+      clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+    isNavigatingRef.current = false;
+
+    // 2. Hide loaders immediately on the next rendered frame
+    requestAnimationFrame(() => {
+      setIsFullViewLoading(false);
+      setIsDashboardTabLoading(false);
+    });
+  }, []);
+
+  // Start subsequent navigation with 0-50ms debounce
+  const startNavigation = useCallback((targetPath: string) => {
+    // Cancel existing navigation timer if already navigating
+    if (navTimerRef.current) {
+      clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (failsafeTimerRef.current) {
+      clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+
+    isNavigatingRef.current = true;
+    const currentPath = window.location.pathname;
+    const isCurrentDash = isDashboardPath(currentPath);
+    const isTargetDash = isDashboardPath(targetPath);
+    const isInsideDashboard = isCurrentDash && isTargetDash;
+
+    // SUBSEQUENT LOADING RULES:
+    // 0–50 ms: Do not show a loader.
+    // Over 50 ms: Show the appropriate existing loader.
+    navTimerRef.current = setTimeout(() => {
+      if (!isNavigatingRef.current) return;
+
+      if (isInsideDashboard) {
+        // In dashboards: DO NOT load in full view. Load inside the tab only!
+        setIsDashboardTabLoading(true);
+        setIsFullViewLoading(false);
+      } else {
+        // Outside dashboard: full view loader without text
+        setIsFullViewLoading(true);
+        setIsDashboardTabLoading(false);
+      }
+    }, 50);
+
+    // Errors, cancellations, and navigation: Ensure loading states always resolve correctly
+    failsafeTimerRef.current = setTimeout(() => {
+      endNavigation();
+    }, 6000);
+  }, [endNavigation]);
+
+  // Handle Route Changes when pathname updates
+  useEffect(() => {
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
       return;
     }
 
-    // Trigger loader on navigation
-    setIsLoading(true);
-    setIsFadingOut(false);
+    // Pathname changed! The target route content has loaded and is now rendering.
+    // Hide subsequent loader immediately on next frame.
+    endNavigation();
+  }, [pathname, endNavigation]);
 
-    const navTimer = setTimeout(() => {
-      setIsFadingOut(true);
-      const hideTimer = setTimeout(() => {
-        setIsLoading(false);
-      }, 250);
-      return () => clearTimeout(hideTimer);
-    }, 450);
+  // Intercept internal link clicks and history navigation for subsequent loading
+  useEffect(() => {
+    const handleLinkClick = (e: MouseEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
 
-    return () => clearTimeout(navTimer);
-  }, [pathname]);
+      const target = (e.target as HTMLElement).closest('a');
+      if (!target) return;
+
+      const href = target.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      if (target.target && target.target !== '_self') return;
+      if (target.hasAttribute('download')) return;
+
+      try {
+        const url = new URL(target.href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+
+        startNavigation(url.pathname);
+      } catch {
+        // Ignore invalid URL
+      }
+    };
+
+    const handlePopState = () => {
+      startNavigation(window.location.pathname);
+    };
+
+    // Listen to pushState / replaceState for programmatic router.push
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+
+    window.history.pushState = function (...args) {
+      const url = args[2];
+      if (url && typeof url === 'string') {
+        try {
+          const parsed = new URL(url, window.location.href);
+          startNavigation(parsed.pathname);
+        } catch {
+          startNavigation(url);
+        }
+      }
+      return originalPushState.apply(this, args);
+    };
+
+    window.history.replaceState = function (...args) {
+      const url = args[2];
+      if (url && typeof url === 'string') {
+        try {
+          const parsed = new URL(url, window.location.href);
+          startNavigation(parsed.pathname);
+        } catch {
+          startNavigation(url);
+        }
+      }
+      return originalReplaceState.apply(this, args);
+    };
+
+    // Error & Cancellation resolution: Ensure loading state always resolves
+    const handleError = () => endNavigation();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') endNavigation();
+    };
+
+    document.addEventListener('click', handleLinkClick, true);
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleError);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('click', handleLinkClick, true);
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleError);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.history.pushState = originalPushState;
+      window.history.replaceState = originalReplaceState;
+    };
+  }, [startNavigation, endNavigation]);
 
   return (
-    <>
-      {isLoading && (
+    <LoadingContext.Provider value={{ isDashboardTabLoading, startNavigation, endNavigation }}>
+      {/* 1. FIRST LOADING SCREEN: Loads properly with text, then promptly enters site */}
+      {isInitialLoading && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-[99999] flex items-center justify-center bg-white/95 dark:bg-slate-950/95 backdrop-blur-md transition-opacity duration-300 ${
-            isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+          className={`fixed inset-0 z-[99999] transition-opacity duration-200 ${
+            isInitialFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
           }`}
         >
-          <LogoLoader
-            size="lg"
-            variant="merge"
+          <UdyamPipelineLoader
             showText={true}
-            showProgressBar={true}
-            message="Connecting Innovators & Scale..."
+            loop={false}
+            duration={1.65}
+            fullScreen={true}
+            transparent={false}
           />
         </div>
       )}
+
+      {/* 2. SUBSEQUENT FULL-VIEW LOADING (Outside dashboard, over 50ms only, without text) */}
+      {!isInitialLoading && isFullViewLoading && (
+        <div aria-hidden="true" className="fixed inset-0 z-[99998] pointer-events-auto">
+          <UdyamPipelineLoader
+            showText={false}
+            loop={true}
+            duration={1.25}
+            fullScreen={true}
+            transparent={false}
+          />
+        </div>
+      )}
+
       {children}
-    </>
+    </LoadingContext.Provider>
   );
 }
 

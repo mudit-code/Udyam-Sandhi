@@ -1,14 +1,14 @@
-import { LogoLoader } from '@/components/LogoLoader';
+import { UdyamPipelineLoader } from '@/components/UdyamPipelineLoader';
 
 export default function Loading() {
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-12">
-      <LogoLoader
-        size="lg"
-        variant="merge"
-        showText={true}
-        showProgressBar={true}
-        message="Connecting Innovators & Scale..."
+    <div className="min-h-[60vh] flex items-center justify-center py-12">
+      <UdyamPipelineLoader
+        fullScreen={false}
+        showText={false}
+        loop={true}
+        duration={1.25}
+        transparent={true}
       />
     </div>
   );

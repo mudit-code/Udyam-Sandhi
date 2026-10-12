@@ -6,6 +6,8 @@ import { PanelLeft, LayoutDashboard, Flag, FileText, CheckCircle, Rocket, FileBa
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
+import { useLoading } from "@/components/PageLoadingProvider";
+import { UdyamPipelineLoader } from "@/components/UdyamPipelineLoader";
 
 const NavLink = ({ href, icon: Icon, label, isSidebarOpen, setIsMobileMenuOpen }: any) => (
   <div className="group relative">
@@ -57,6 +59,7 @@ export function DashboardLayoutClient({
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+  const { isDashboardTabLoading } = useLoading();
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -384,7 +387,21 @@ export function DashboardLayoutClient({
           </div>
         </header>
 
-        <main className="flex-1 w-full bg-slate-50 overflow-x-hidden">
+        <main className="flex-1 w-full bg-slate-50 overflow-x-hidden relative">
+          {isDashboardTabLoading && (
+            <div 
+              aria-label="Loading dashboard content"
+              className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/85 backdrop-blur-xs transition-opacity duration-150"
+            >
+              <UdyamPipelineLoader
+                fullScreen={false}
+                showText={false}
+                loop={true}
+                duration={1.25}
+                transparent={true}
+              />
+            </div>
+          )}
           {children}
         </main>
       </div>

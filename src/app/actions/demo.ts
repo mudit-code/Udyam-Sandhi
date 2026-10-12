@@ -33,39 +33,38 @@ export async function getChallengeManageDataAction(challengeId: string) {
 
   if (!challenge) throw new Error("Challenge not found");
 
-  // Aggregate counts ONLY
-  const [
-    received,
-    pendingReview,
-    needsCorrection,
-    eligible,
-    notEligible,
-    longlisted,
-    demoCount,
-  ] = await Promise.all([
-    prisma.application.count({
-      where: { challengeId, status: { not: "DRAFT" } },
+  // Fetch aggregate status counts and challenge application IDs in parallel
+  const [statusGroups, demoCount, appList] = await Promise.all([
+    prisma.application.groupBy({
+      by: ["status"],
+      where: { challengeId },
+      _count: { _all: true },
     }),
     prisma.application.count({
-      where: { challengeId, status: "APPLICATION_SUBMITTED" },
+      where: { challengeId, isDemo: true },
     }),
-    prisma.application.count({
-      where: { challengeId, status: "NEEDS_CORRECTION" },
+    prisma.application.findMany({
+      where: { challengeId },
+      select: { id: true },
     }),
-    prisma.application.count({
-      where: { challengeId, status: "ELIGIBLE" },
-    }),
-    prisma.application.count({
-      where: { challengeId, status: "INELIGIBLE" },
-    }),
-    prisma.application.count({
-      where: { challengeId, status: "LONGLISTED" },
-    }),
-    prisma.$queryRaw<Array<{ count: number }>>`
-      SELECT COUNT(*)::int AS count FROM "Application" 
-      WHERE "challengeId" = ${challengeId} AND "isDemo" = true
-    `.then((r) => Number(r[0]?.count || 0)).catch(() => 0),
   ]);
+
+  const countByStatus: Record<string, number> = {};
+  let received = 0;
+  for (const group of statusGroups) {
+    countByStatus[group.status] = group._count._all;
+    if (group.status !== "DRAFT") {
+      received += group._count._all;
+    }
+  }
+
+  const pendingReview = countByStatus["APPLICATION_SUBMITTED"] || 0;
+  const needsCorrection = countByStatus["NEEDS_CORRECTION"] || 0;
+  const eligible = countByStatus["ELIGIBLE"] || 0;
+  const notEligible = countByStatus["INELIGIBLE"] || 0;
+  const longlisted = countByStatus["LONGLISTED"] || 0;
+
+  const appIds = appList.map((a) => a.id);
 
   // Last 20 audit events for this challenge
   const auditLogs = await prisma.auditEvent.findMany({
@@ -73,17 +72,14 @@ export async function getChallengeManageDataAction(challengeId: string) {
       OR: [
         { objectId: challengeId },
         { objectType: "Challenge", objectId: challengeId },
-        {
-          objectType: "Application",
-          objectId: {
-            in: (
-              await prisma.application.findMany({
-                where: { challengeId },
-                select: { id: true },
-              })
-            ).map((a) => a.id),
-          },
-        },
+        ...(appIds.length > 0
+          ? [
+              {
+                objectType: "Application",
+                objectId: { in: appIds },
+              },
+            ]
+          : []),
       ],
     },
     orderBy: { timestamp: "desc" },

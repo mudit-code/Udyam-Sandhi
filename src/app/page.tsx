@@ -1,156 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Rocket, Search, X, Layers } from "lucide-react";
+import { ArrowRight, ShieldCheck, Rocket, Search } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { HeroUserJourney } from "@/components/HeroUserJourney";
 import { GoogleFlowGraphic } from "@/components/motion/GoogleFlowGraphic";
 import { HeroBackgroundFlow } from "@/components/motion/HeroBackgroundFlow";
 
 export default function LandingPage() {
-  const [showPopModal, setShowPopModal] = useState(true);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowPopModal(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
   return (
     <div className="min-h-screen bg-[#F6EFE9] flex flex-col font-sans overflow-x-hidden relative">
-      
-      {/* POP-STYLE LANDING OVERLAY (Dismissed on first click of cross button, backdrop click, or Escape) */}
-      {showPopModal && (
-        <div 
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowPopModal(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md transition-all animate-in fade-in duration-300"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Welcome to Udyam Sandhi"
-        >
-          {/* Modal Container */}
-          <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-2xl animate-in zoom-in-95 duration-300 overflow-hidden">
-            
-            {/* CROSS BUTTON TO DISMISS AND REVEAL MAIN WEBSITE (z-50 outside scroll container) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setShowPopModal(false);
-              }}
-              className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-orange-100 text-slate-500 hover:text-orange-600 flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer shadow-sm z-50 pointer-events-auto"
-              aria-label="Close and enter main website"
-              title="Close and view main website"
-            >
-              <X size={18} className="stroke-[2.5] pointer-events-none" />
-            </button>
-
-            {/* Glowing Accent Ambient Blobs */}
-            <div className="absolute -top-20 -right-20 w-52 h-52 bg-orange-400/15 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute -bottom-20 -left-20 w-52 h-52 bg-blue-400/15 rounded-full blur-3xl pointer-events-none"></div>
-
-            {/* Scrollable Content Container */}
-            <div className="overflow-y-auto p-5 sm:p-10 relative z-10 space-y-5 sm:space-y-6">
-              
-              {/* Header Badges */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-8">
-                <div className="inline-flex items-center space-x-1.5 bg-orange-50 border border-orange-200/70 px-2.5 py-1 rounded-full">
-                  <span className="flex h-2 w-2 rounded-full bg-orange-600 animate-pulse"></span>
-                  <span className="text-[10px] sm:text-[11px] font-extrabold text-[#C75A00] uppercase tracking-wider">
-                    SIH 2026 · SIH_26136
-                  </span>
-                </div>
-                <span className="bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full">
-                  GovTech Sandbox Platform
-                </span>
-              </div>
-
-              {/* Title & Branding */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  <Logo withText={false} className="w-8 h-8 sm:w-10 sm:h-10" />
-                  <div>
-                    <span className="text-xs sm:text-sm font-bold text-[#E07A1F] block leading-none">उद्यम संधि</span>
-                    <h2 className="text-xl sm:text-3xl font-extrabold text-[#10334A] tracking-tight">
-                      Udyam Sandhi
-                    </h2>
-                  </div>
-                </div>
-
-                <p className="text-sm sm:text-base text-slate-600 leading-snug font-medium pt-1">
-                  Bridging Emerging Innovators with Government Scale through De-risked Pilots and Direct Procurement.
-                </p>
-              </div>
-
-              {/* Core Feature Badges */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
-                  <span className="text-base shrink-0">🛡️</span>
-                  <span>6 Segregated Roles</span>
-                </div>
-                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
-                  <span className="text-base shrink-0">⚖️</span>
-                  <span>GFR 192(iv) QCBS</span>
-                </div>
-                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-[#10334A] font-semibold flex items-center gap-2">
-                  <span className="text-base shrink-0">🔏</span>
-                  <span>SHA-256 Seals</span>
-                </div>
-              </div>
-
-              {/* Call-to-Action Buttons */}
-              <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
-                <Link
-                  href="/architecture.html"
-                  className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 bg-[#E07A1F] hover:bg-[#B8611A] text-white px-5 py-3 rounded-full font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-orange-600/30"
-                >
-                  <Layers size={16} />
-                  <span>Technical Architecture</span>
-                  <ArrowRight size={14} />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setShowPopModal(false)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full font-bold text-xs sm:text-sm text-[#10334A] bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
-                >
-                  <span>Enter Website</span>
-                </button>
-              </div>
-
-              <div className="text-center pt-1">
-                <span className="text-[11px] sm:text-xs text-slate-400 font-medium">
-                  Tap <strong className="text-slate-600">&times;</strong> at top right to enter anytime.
-                </span>
-              </div>
-
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* RESPONSIVE NAVBAR */}
-      <header className="border-b border-black/[0.04] bg-[#F6EFE9]/80 backdrop-blur-md shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+      <header className="border-b border-black/[0.04] bg-[#F6EFE9]/85 backdrop-blur-md shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
           <Link href="/" className="hover:opacity-90 transition-opacity">
-            <Logo withText={true} className="w-8 h-8 sm:w-10 sm:h-10" />
+            <Logo withText={true} className="w-7 h-7 sm:w-9 sm:h-9" />
           </Link>
           
-          <nav className="flex items-center space-x-2 sm:space-x-4">
-            <Link href="/challenges" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1.5">
+          <nav className="flex items-center space-x-2 sm:space-x-3">
+            <Link href="/challenges" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1">
               Challenges
             </Link>
-            <Link href="/login" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1.5">
+            <Link href="/login" className="text-xs sm:text-sm font-bold text-slate-600 hover:text-orange-600 transition-colors px-2 py-1">
               Log In
             </Link>
             
-            <Link href="/register" className="text-xs sm:text-sm font-bold bg-orange-600 text-white px-3.5 sm:px-6 py-1.5 sm:py-2.5 rounded-full hover:bg-orange-700 transition-all shadow-xs shrink-0">
+            <Link href="/register" className="text-xs sm:text-sm font-bold bg-orange-600 text-white px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full hover:bg-orange-700 transition-all shadow-xs shrink-0">
               Sign Up
             </Link>
           </nav>
@@ -160,37 +36,37 @@ export default function LandingPage() {
       {/* MAIN BODY */}
       <main className="flex-1 flex flex-col">
         {/* Modern Split Hero Section */}
-        <section className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 lg:pt-24 pb-16 sm:pb-32 flex flex-col lg:flex-row items-center gap-12 lg:gap-16 z-10">
+        <section className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 lg:pt-6 pb-6 sm:pb-8 lg:pb-10 flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 sm:gap-8 lg:gap-8 xl:gap-12 z-10 lg:min-h-[calc(100vh-3.5rem)]">
           <HeroBackgroundFlow />
           
           {/* Left Column: Copy & CTA */}
-          <div className="flex-1 space-y-6 sm:space-y-8 text-center lg:text-left z-10">
-            <div className="inline-flex items-center space-x-2 bg-white px-3.5 py-1.5 rounded-full border border-orange-100 shadow-2xs">
+          <div className="flex-1 space-y-3.5 sm:space-y-4 lg:space-y-4 xl:space-y-5 text-center lg:text-left z-10 w-full max-w-2xl lg:max-w-none mx-auto">
+            <div className="inline-flex items-center space-x-2 bg-white px-3 py-1 rounded-full border border-orange-100 shadow-2xs">
               <span className="flex h-2 w-2 rounded-full bg-orange-600 animate-pulse"></span>
-              <span className="text-[11px] sm:text-xs font-bold text-[#C75A00] uppercase tracking-wider">Public Procurement Reimagined</span>
+              <span className="text-[10px] sm:text-xs font-bold text-[#C75A00] uppercase tracking-wider">Public Procurement Reimagined</span>
             </div>
             
-            <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#10334A] leading-[1.15] sm:leading-[1.1]">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[2.6rem] xl:text-[3.25rem] 2xl:text-[3.75rem] font-extrabold tracking-tight text-[#10334A] leading-[1.15] lg:leading-[1.1]">
               Scale your <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-orange-700">Startup</span> <br className="hidden lg:block" /> with Gov Pilots
             </h1>
             
-            <p className="text-base sm:text-lg md:text-xl text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-xs sm:text-sm md:text-base lg:text-sm xl:text-base text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
               <span className="font-semibold text-[#10334A]">Udyam Sandhi</span> bridges the gap between emerging innovators and government scale. Discover challenges, run funded pilots, and unlock direct procurement.
             </p>
             
-            <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto">
-              <Link href="/register" className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-orange-600 text-white px-7 sm:px-8 py-3 sm:py-3.5 rounded-full font-bold hover:bg-orange-700 transition-all shadow-lg hover:shadow-orange-600/30">
+            <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-2.5 sm:gap-3.5 w-full sm:w-auto">
+              <Link href="/register" className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-orange-600 text-white px-6 sm:px-7 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm hover:bg-orange-700 transition-all shadow-md hover:shadow-orange-600/30">
                 <span>Start Building</span>
-                <ArrowRight size={18} />
+                <ArrowRight size={16} />
               </Link>
-              <Link href="/login" className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-white text-[#10334A] border-2 border-slate-200 px-7 sm:px-8 py-3 sm:py-3.5 rounded-full font-bold hover:border-[#10334A] hover:bg-orange-50 transition-all shadow-2xs">
+              <Link href="/login" className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-white text-[#10334A] border-2 border-slate-200 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm hover:border-[#10334A] hover:bg-orange-50 transition-all shadow-2xs">
                 <span>Explore Challenges</span>
               </Link>
             </div>
           </div>
 
           {/* Right Column: Interactive Animated User Journey Simulator */}
-          <div className="flex-1 relative w-full max-w-xl lg:max-w-none flex items-center justify-center z-20">
+          <div className="flex-1 relative w-full max-w-lg lg:max-w-[500px] xl:max-w-[540px] flex items-center justify-center z-20">
             <HeroUserJourney />
           </div>
         </section>
