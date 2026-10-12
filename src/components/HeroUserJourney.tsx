@@ -23,7 +23,6 @@ export function HeroUserJourney() {
   const [persona, setPersona] = useState<'startup' | 'government'>('startup');
   const [activeStep, setActiveStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Startup Persona Journey Data (5 Stages)
   const startupStages = [
@@ -176,27 +175,80 @@ export function HeroUserJourney() {
   const currentStages = persona === 'startup' ? startupStages : governmentStages;
   const currentStage = currentStages[activeStep] || currentStages[0];
 
-  // Auto-advance loop (3.8 seconds per stage)
-  useEffect(() => {
-    if (isPaused) return;
+  const STEP_DURATION = 3800; // 3.8 seconds per stage
 
-    timerRef.current = setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % 5);
-    }, 3800);
+  const [progress, setProgress] = useState(0); // 0 to 1 for active step
+  const progressRef = useRef(0);
+  const lastTimeRef = useRef<number | null>(null);
+  const reqIdRef = useRef<number | null>(null);
 
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isPaused, persona]);
+  // Jump to specific step and reset progress
+  const goToStep = (stepIndex: number) => {
+    progressRef.current = 0;
+    setProgress(0);
+    lastTimeRef.current = null;
+    setActiveStep(stepIndex);
+  };
 
   // Handle Persona Switch
   const handlePersonaChange = (newPersona: 'startup' | 'government') => {
     setPersona(newPersona);
+    progressRef.current = 0;
+    setProgress(0);
+    lastTimeRef.current = null;
     setActiveStep(0);
   };
 
+  // Frame-by-frame Instagram story-style crawler
+  useEffect(() => {
+    if (isPaused) {
+      if (reqIdRef.current) {
+        cancelAnimationFrame(reqIdRef.current);
+        reqIdRef.current = null;
+      }
+      lastTimeRef.current = null;
+      return;
+    }
+
+    const animate = (time: number) => {
+      if (lastTimeRef.current === null) {
+        lastTimeRef.current = time;
+      }
+      const delta = time - lastTimeRef.current;
+      lastTimeRef.current = time;
+
+      // Prevent large jumps if tab was backgrounded
+      const safeDelta = Math.min(delta, 100);
+      progressRef.current += safeDelta / STEP_DURATION;
+
+      if (progressRef.current >= 1) {
+        progressRef.current = 0;
+        setProgress(0);
+        lastTimeRef.current = null;
+        setActiveStep((prev) => (prev + 1) % 5);
+        return;
+      }
+
+      setProgress(progressRef.current);
+      reqIdRef.current = requestAnimationFrame(animate);
+    };
+
+    reqIdRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (reqIdRef.current) {
+        cancelAnimationFrame(reqIdRef.current);
+      }
+    };
+  }, [isPaused, activeStep, persona]);
+
   const IconComponent = currentStage.icon;
   const isStartup = persona === 'startup';
+
+  // Calculate smoothly creeping line width (like Instagram stories approaching the next point)
+  const lineWidthPercent = activeStep === 4 
+    ? 100 
+    : ((activeStep + progress) / 4) * 100;
 
   return (
     <div
@@ -285,14 +337,14 @@ export function HeroUserJourney() {
       {/* 5-Step Stepper with Exact Geometric Alignment */}
       <div className="relative mb-4 px-1 z-10">
         {/* Track Line: mathematically anchored from center of 1st column (10%) to 5th column (90%) */}
-        <div className="absolute top-4 left-[10%] right-[10%] -translate-y-1/2 h-[2px] bg-slate-200 dark:bg-slate-800 z-0">
+        <div className="absolute top-4 left-[10%] right-[10%] -translate-y-1/2 h-[2.5px] bg-slate-200 dark:bg-slate-800 z-0 rounded-full overflow-hidden">
           <div
-            className={`h-full transition-all duration-400 ease-out rounded-full ${
+            className={`h-full rounded-full transition-none ${
               isStartup
-                ? 'bg-orange-500'
-                : 'bg-teal-600'
+                ? 'bg-gradient-to-r from-orange-500 to-amber-500 shadow-[0_0_8px_rgba(242,136,50,0.45)]'
+                : 'bg-gradient-to-r from-teal-600 to-emerald-600 shadow-[0_0_8px_rgba(15,118,110,0.45)]'
             }`}
-            style={{ width: `${(activeStep / 4) * 100}%` }}
+            style={{ width: `${lineWidthPercent}%` }}
           />
         </div>
 
@@ -306,7 +358,7 @@ export function HeroUserJourney() {
               <button
                 key={st.tag}
                 type="button"
-                onClick={() => setActiveStep(idx)}
+                onClick={() => goToStep(idx)}
                 className="group flex flex-col items-center focus:outline-none cursor-pointer"
                 title={`${st.tag}: ${st.title}`}
               >
@@ -443,22 +495,33 @@ export function HeroUserJourney() {
 
         {/* Step Progression Controls */}
         <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
-          {/* Step Pill Indicators */}
+          {/* Step Story Pill Indicators */}
           <div className="flex items-center gap-1.5">
             {currentStages.map((_, i) => (
               <button
                 key={i}
                 type="button"
-                onClick={() => setActiveStep(i)}
+                onClick={() => goToStep(i)}
                 aria-label={`Go to step ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer overflow-hidden ${
                   activeStep === i
+                    ? 'w-7 sm:w-8 bg-slate-200 dark:bg-slate-700 relative'
+                    : i < activeStep
                     ? isStartup
-                      ? 'w-6 bg-orange-600'
-                      : 'w-6 bg-[#10334A]'
+                      ? 'w-2 bg-orange-600/70'
+                      : 'w-2 bg-[#10334A]/70'
                     : 'w-1.5 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'
                 }`}
-              />
+              >
+                {activeStep === i && (
+                  <div
+                    className={`h-full rounded-full transition-none ${
+                      isStartup ? 'bg-orange-600' : 'bg-[#10334A]'
+                    }`}
+                    style={{ width: `${progress * 100}%` }}
+                  />
+                )}
+              </button>
             ))}
           </div>
 
@@ -466,7 +529,7 @@ export function HeroUserJourney() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setActiveStep((prev) => (prev > 0 ? prev - 1 : 4))}
+              onClick={() => goToStep(activeStep > 0 ? activeStep - 1 : 4)}
               className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3 h-3" />
@@ -474,7 +537,7 @@ export function HeroUserJourney() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveStep((prev) => (prev + 1) % 5)}
+              onClick={() => goToStep((activeStep + 1) % 5)}
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold text-white transition-all shadow-xs active:scale-95 cursor-pointer ${
                 isStartup
                   ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/20'
