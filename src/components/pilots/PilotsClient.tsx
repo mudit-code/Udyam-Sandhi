@@ -8,7 +8,8 @@ import {
   Clock, 
   Activity, 
   ChevronRight,
-  Compass
+  Compass,
+  Globe
 } from "lucide-react";
 import { TableRefreshButton } from "@/components/TableRefreshButton";
 
@@ -193,6 +194,13 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <Link 
+            href="/solutions" 
+            className="inline-flex items-center gap-1.5 bg-[#10334A] hover:bg-[#164464] text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors shadow-2xs"
+          >
+            <Globe size={14} className="text-[#F28832]" />
+            <span>Procured Solutions</span>
+          </Link>
           <Link 
             href="/roles/pm" 
             className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#10334A] px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors border border-slate-200 shadow-2xs"

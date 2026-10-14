@@ -1,7 +1,7 @@
 import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Flag, FileText, CheckCircle, Rocket, Building, Wallet, Settings, UserCog, ListTodo } from "lucide-react";
+import { Flag, FileText, CheckCircle, Rocket, Building, Wallet, Settings, UserCog, ListTodo, Globe } from "lucide-react";
 import { AiProfileParserWidget } from "@/components/AiProfileParserWidget";
 
 
@@ -23,6 +23,7 @@ export default async function DashboardPage() {
   const isDeptAdmin = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
   const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
   const isPilotManager = user.roles.some(r => r.role.name === 'PILOT_MANAGER');
+  const isProcurementOfficer = !isDeptAdmin && user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
@@ -115,7 +116,7 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        {isGov && !isDeptAdmin && !isPilotManager && (
+        {isGov && !isDeptAdmin && !isPilotManager && !isProcurementOfficer && (
           <Link href="/evaluations" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <CheckCircle size={24} />
@@ -125,12 +126,26 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        <Link href="/pilots" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
-          <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Wallet size={24} />
+        {!isProcurementOfficer && (
+          <Link href="/pilots" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <Wallet size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Active Pilots</h3>
+            <p className="text-sm text-slate-500 flex-1">Manage milestones, submit evidence, and process payments securely.</p>
+          </Link>
+        )}
+
+        <Link href="/solutions" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <Globe size={24} />
           </div>
-          <h3 className="font-bold text-[#10334A] mb-2">Active Pilots</h3>
-          <p className="text-sm text-slate-500 flex-1">Manage milestones, submit evidence, and process payments securely.</p>
+          <h3 className="font-bold text-[#10334A] mb-2">Procured Solutions</h3>
+          <p className="text-sm text-slate-500 flex-1">
+            {isStartup
+              ? "Track tested innovations onboarded for government procurement under GFR 192(iv)."
+              : "Review verified pilot records, cryptographic audit dossiers, and procurement decisions."}
+          </p>
         </Link>
 
 

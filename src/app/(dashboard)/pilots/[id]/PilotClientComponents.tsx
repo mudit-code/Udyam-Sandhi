@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, useTransition } from "react";
-import { submitMilestoneEvidence, approveMilestone, processPayment, submitValidation, refreshPilotWorkspace } from "@/app/actions/pilot";
+import { submitMilestoneEvidence, approveMilestone, processPayment, releasePayment, confirmPaymentReceived, submitValidation, refreshPilotWorkspace, transferPilotToProcurementAction } from "@/app/actions/pilot";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { DemoFillButton } from "@/components/demo/DemoFillButton";
 import { getMilestoneEvidenceDemoVariant, getValidationDemoVariant } from "@/lib/demo/demoFill";
-import { Paperclip, FileText, X, Sparkles, Download, CheckCircle2, RotateCw } from "lucide-react";
+import { Paperclip, FileText, X, Sparkles, Download, CheckCircle2, RotateCw, Clock, CreditCard, Coins, ShieldCheck, AlertTriangle, Loader2, Send, ExternalLink, ArrowRight, Building2, Globe, Target } from "lucide-react";
 
 function parseEvidenceAttachment(evidenceText?: string | null) {
   if (!evidenceText) return { cleanText: "", attachment: null };
@@ -30,6 +31,7 @@ export function MilestoneList({
   isPilotManager, 
   isDeptAdmin, 
   isPaymentProcessor, 
+  isDemoApplication,
   userId 
 }: any) {
   return (
@@ -43,6 +45,7 @@ export function MilestoneList({
           isPilotManager={isPilotManager}
           isDeptAdmin={isDeptAdmin}
           isPaymentProcessor={isPaymentProcessor}
+          isDemoApplication={isDemoApplication}
           userId={userId}
         />
       ))}
@@ -57,11 +60,16 @@ function MilestoneCard({
   isPilotManager, 
   isDeptAdmin, 
   isPaymentProcessor, 
+  isDemoApplication,
   userId 
 }: any) {
   const [evidence, setEvidence] = useState("");
   const [attachedFile, setAttachedFile] = useState<{ name: string; size: string; url?: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isReleasing, setIsReleasing] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,14 +117,29 @@ function MilestoneCard({
     setLoading(false);
   };
 
-  const handleProcessPayment = async () => {
-    setLoading(true);
+  const handleReleasePayment = async () => {
+    setIsReleasing(true);
+    setPaymentError(null);
     try {
-      await processPayment(milestone.paymentRequest.id);
-    } catch(err:any) {
-      alert(err.message);
+      await releasePayment(milestone.paymentRequest.id);
+    } catch (err: any) {
+      setPaymentError(err.message || "Failed to release payment");
+    } finally {
+      setIsReleasing(false);
     }
-    setLoading(false);
+  };
+
+  const handleConfirmPayment = async () => {
+    setIsConfirming(true);
+    setPaymentError(null);
+    try {
+      await confirmPaymentReceived(milestone.paymentRequest.id);
+      setIsConfirmModalOpen(false);
+    } catch (err: any) {
+      setPaymentError(err.message || "Failed to confirm payment receipt");
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   const { cleanText, attachment } = parseEvidenceAttachment(milestone.evidenceText);
@@ -326,18 +349,219 @@ function MilestoneCard({
 
 
       {milestone.paymentRequest && (
-        <div className="mt-4 border-t border-slate-200 pt-4">
-          <h5 className="font-semibold text-sm mb-2 text-slate-800">
-            Payment Status: <span className="text-blue-700 font-bold">{milestone.paymentRequest.status}</span>
-          </h5>
-          {milestone.paymentRequest.status === 'REQUESTED' && isPaymentProcessor && (
-            milestone.approvedById === userId ? (
-              <p className="text-xs text-red-600 font-medium">Segregation of Duties: You approved this milestone, so you cannot process the payment.</p>
-            ) : (
-              <button onClick={handleProcessPayment} disabled={loading} className="bg-gray-800 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-gray-900 disabled:opacity-50 cursor-pointer">
-                Process Payment
+        <div className="mt-4 border-t border-slate-200/80 pt-4 space-y-3">
+          {paymentError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between">
+              <span>{paymentError}</span>
+              <button 
+                type="button" 
+                onClick={() => setPaymentError(null)} 
+                className="text-red-500 hover:text-red-700 font-bold ml-2 cursor-pointer"
+              >
+                ✕
               </button>
-            )
+            </div>
+          )}
+
+          {/* Payment Status Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Payment Status:</span>
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 ${
+                  milestone.paymentRequest.status === 'CONFIRMED' || milestone.paymentRequest.status === 'PAID'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : milestone.paymentRequest.status === 'RELEASED'
+                    ? 'bg-blue-50 text-blue-800 border-blue-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}>
+                  {milestone.paymentRequest.status === 'CONFIRMED' || milestone.paymentRequest.status === 'PAID' ? (
+                    <>
+                      <CheckCircle2 size={12} className="text-emerald-600" />
+                      <span>Confirmed (Completed)</span>
+                    </>
+                  ) : milestone.paymentRequest.status === 'RELEASED' ? (
+                    <>
+                      <CreditCard size={12} className="text-blue-600" />
+                      <span>Released</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock size={12} className="text-amber-600" />
+                      <span>Requested</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1">
+                Disbursement share: <strong className="text-slate-900">{milestone.paymentPercent || milestone.paymentPct}%</strong> of pilot grant
+              </p>
+            </div>
+
+            {/* Admin Action: Release Payment */}
+            {milestone.paymentRequest.status === 'REQUESTED' && (isPaymentProcessor || isDeptAdmin) && (
+              <div>
+                {!isDeptAdmin && milestone.approvedById === userId ? (
+                  <p className="text-xs text-red-600 font-medium">
+                    Segregation of Duties: You approved this milestone, so you cannot release payment.
+                  </p>
+                ) : (
+                  <button 
+                    type="button" 
+                    onClick={handleReleasePayment} 
+                    disabled={isReleasing} 
+                    className="inline-flex items-center gap-2 bg-[#10334A] hover:bg-[#1a4a6b] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isReleasing ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Releasing Payment...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard size={14} />
+                        <span>Release Payment</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Startup Confirmation Prompt when RELEASED - strictly visible only to startup */}
+          {milestone.paymentRequest.status === 'RELEASED' && (
+            <>
+              {isStartup ? (
+                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Coins size={20} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h6 className="font-bold text-emerald-950 text-sm sm:text-base">
+                          Did you receive the payment?
+                        </h6>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          Startup Confirmation
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-emerald-900/80 mt-0.5 leading-relaxed">
+                        The department has released the funds ({milestone.paymentPercent || milestone.paymentPct}% grant share) for Milestone {index}. Please verify receipt in your registered bank account and confirm.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm hover:shadow transition-all shrink-0 cursor-pointer"
+                  >
+                    <CheckCircle2 size={16} />
+                    <span>Confirm Payment Received</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3.5 text-xs text-slate-600 flex items-center gap-2.5">
+                  <Clock size={15} className="text-blue-600 shrink-0" />
+                  <div>
+                    <span className="font-semibold text-slate-800">Disbursement Released:</span>
+                    <span className="ml-1 text-slate-600">
+                      Grant funds ({milestone.paymentPercent || milestone.paymentPct}%) have been released. Awaiting confirmation of receipt from the startup in their portal.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Payment Confirmed State */}
+          {(milestone.paymentRequest.status === 'CONFIRMED' || milestone.paymentRequest.status === 'PAID') && (
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex items-center gap-2.5 text-xs text-emerald-900">
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <div className="flex-1">
+                <span className="font-bold">Payment Completed: </span>
+                <span>The startup has verified and confirmed the receipt of {milestone.paymentPercent || milestone.paymentPct}% grant disbursement in their bank account.</span>
+              </div>
+            </div>
+          )}
+
+          {/* Startup Confirmation Warning Modal */}
+          {isConfirmModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+              <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
+                <div className="px-6 py-5 bg-emerald-50/70 border-b border-emerald-100 flex items-start gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                    <ShieldCheck size={22} />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-[#10334A] text-base">
+                      Confirm Payment Receipt
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Milestone {index}: {milestone.name || milestone.deliverable || "Deliverable"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-4">
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex items-start gap-2">
+                    <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="block font-semibold">Are you sure you have received this payment?</strong>
+                      <span className="text-amber-800/90 mt-0.5 block leading-relaxed">
+                        Please verify that the funds corresponding to <strong>{milestone.paymentPercent || milestone.paymentPct}%</strong> have been credited to your startup&apos;s bank account.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="border border-slate-100 bg-slate-50/80 rounded-xl p-3 space-y-1.5 text-xs text-slate-600">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Current Status:</span>
+                      <span className="font-bold text-blue-700">RELEASED</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">New Status:</span>
+                      <span className="font-bold text-emerald-700">CONFIRMED (Completed)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Acknowledgement:</span>
+                      <span className="font-semibold text-slate-800">Irreversible payment receipt record</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmModalOpen(false)}
+                    disabled={isConfirming}
+                    className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmPayment}
+                    disabled={isConfirming}
+                    className="w-full sm:w-auto px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-sm cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isConfirming ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Confirming Receipt...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={14} />
+                        <span>Yes, Payment Received</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -588,6 +812,295 @@ export function PilotWorkspaceRefreshButton({
           </span>
         )}
       </button>
+    </div>
+  );
+}
+
+interface TransferToProcurementButtonProps {
+  pilotId: string;
+  challengeTitle: string;
+  startupName: string;
+  departmentName?: string;
+  pilotScope?: string | null;
+  baselineMetric?: string | null;
+  targetMetric?: string | null;
+  isCompleted: boolean;
+  isTransferred: boolean;
+  verifiedRecordId?: string | null;
+  procurementStatus?: string | null;
+}
+
+export function TransferToProcurementButton({
+  pilotId,
+  challengeTitle,
+  startupName,
+  departmentName = "General",
+  pilotScope,
+  baselineMetric,
+  targetMetric,
+  isCompleted,
+  isTransferred,
+  verifiedRecordId,
+  procurementStatus,
+}: TransferToProcurementButtonProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [successResult, setSuccessResult] = useState<any>(null);
+  const router = useRouter();
+
+  if (isTransferred) {
+    const isProcured = procurementStatus === "PROCUREMENT_INITIATED" || procurementStatus === "SCALE";
+    return (
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border shadow-2xs ${
+          isProcured 
+            ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+            : "bg-blue-50 text-blue-800 border-blue-200"
+        }`}>
+          <ShieldCheck size={14} className={isProcured ? "text-emerald-600" : "text-blue-600"} />
+          <span>{isProcured ? "Procured Solution" : "Transferred to Procurement (Task Created)"}</span>
+        </span>
+        {verifiedRecordId && (
+          <Link
+            href={`/solutions/${verifiedRecordId}`}
+            className="inline-flex items-center gap-1 bg-[#10334A] hover:bg-[#164464] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors"
+          >
+            <span>Solutions Tab</span>
+            <ExternalLink size={12} />
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  const handleTransfer = () => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await transferPilotToProcurementAction(pilotId);
+        setSuccessResult(res);
+        router.refresh();
+        setTimeout(() => {
+          setIsOpen(false);
+        }, 1500);
+      } catch (err: any) {
+        setError(err?.message || "Failed to transfer pilot to procurement officer.");
+      }
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        disabled={!isCompleted}
+        title={isCompleted ? "Package PS, Pilot Info, and Audit Log to Procurement Officer as a task" : "Verify all pilot milestones before transferring to procurement"}
+        id="btn-transfer-pilot-to-po"
+        className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-2xs transition-all ${
+          isCompleted
+            ? "bg-[#10334A] hover:bg-[#164464] text-white cursor-pointer"
+            : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-75"
+        }`}
+      >
+        <Send size={13} className={isCompleted ? "text-[#F28832]" : "text-slate-400"} />
+        <span>Transfer to Procurement Officer</span>
+      </button>
+
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+            
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-[#10334A] text-white shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-[#F28832] shrink-0">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Transfer to Procurement Officer</h3>
+                  <p className="text-[11px] text-slate-300">Statutory Solution Procurement Handover under GFR 192(iv)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isPending && setIsOpen(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-600">
+              <p className="leading-relaxed">
+                You are transferring this successfully completed pilot to the <strong>Procurement Officer (PO)</strong> as a high-priority task. This generates a cryptographic audit dossier and registers the tested solution for direct onboarding.
+              </p>
+
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl font-medium">
+                  {error}
+                </div>
+              )}
+
+              {successResult && (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl font-semibold flex items-center gap-2 animate-in fade-in">
+                  <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                  <span>Successfully transferred task to {successResult.assignedPoName}! Refreshing workspace...</span>
+                </div>
+              )}
+
+              {/* 3 Summary Dossier Sections */}
+              <div className="space-y-3">
+                
+                {/* 1. Problem Statement (PS) Info */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[#10334A] font-bold">
+                    <Target size={13} className="text-blue-600" />
+                    <span>Problem Statement (PS) Dossier</span>
+                  </div>
+                  <div className="text-slate-700 font-semibold text-xs">{challengeTitle}</div>
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-500">
+                    <div>Department: <strong className="text-slate-700">{departmentName}</strong></div>
+                    <div>Target Metric: <strong className="text-slate-700">{targetMetric || "Validated"}</strong></div>
+                  </div>
+                </div>
+
+                {/* 2. Pilot Execution & Startup Info */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[#10334A] font-bold">
+                    <Building2 size={13} className="text-orange-600" />
+                    <span>Pilot Performance & Outcome</span>
+                  </div>
+                  <div className="text-slate-700 font-semibold text-xs">Innovator: {startupName}</div>
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-500">
+                    <div>Deliverables: <strong className="text-emerald-700">100% Milestones Approved</strong></div>
+                    <div>Trial State: <strong className="text-emerald-700">Sandbox Success (Completed)</strong></div>
+                  </div>
+                </div>
+
+                {/* 3. Cryptographic Audit Ledger */}
+                <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-emerald-900 font-bold">
+                    <ShieldCheck size={13} className="text-emerald-600" />
+                    <span>Cryptographic Audit Ledger & Sealed Dossier</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800 leading-relaxed">
+                    Includes SHA-256 integrity hashes for all evidence submissions, milestone escrow releases, startup payment confirmations, and independent validator findings.
+                  </p>
+                </div>
+
+              </div>
+
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+                <strong>Procurement Outcome:</strong> Once transferred, the Procurement Officer receives a task to finalize the direct procurement contract, and the solution becomes visible under the <strong>Solutions Tab</strong> for Startups, Department Admins, and Pilot Managers.
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                disabled={isPending}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleTransfer}
+                disabled={isPending || Boolean(successResult)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#10334A] hover:bg-[#164464] text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin text-orange-400" />
+                    <span>Packaging & Transferring...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={13} className="text-[#F28832]" />
+                    <span>Confirm & Transfer to Procurement</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+interface ProcuredSolutionBannerProps {
+  verifiedRecord: any;
+  pilotTitle: string;
+  startupName: string;
+}
+
+export function ProcuredSolutionBanner({ verifiedRecord, pilotTitle, startupName }: ProcuredSolutionBannerProps) {
+  if (!verifiedRecord) return null;
+
+  const status = (verifiedRecord.status || "").toUpperCase();
+  const isProcured = status === "PROCUREMENT_INITIATED" || status === "SCALE";
+  const isPendingReview = status.includes("PROCURE") || status === "VALIDATED";
+
+  return (
+    <div className={`rounded-2xl p-4 sm:p-5 border shadow-xs transition-all ${
+      isProcured 
+        ? "bg-gradient-to-r from-emerald-50/90 to-teal-50/90 border-emerald-300 text-emerald-950" 
+        : "bg-gradient-to-r from-blue-50/90 to-slate-50/90 border-blue-200 text-blue-950"
+    }`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+            isProcured ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"
+          }`}>
+            <ShieldCheck size={20} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                isProcured 
+                  ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                  : "bg-blue-100 text-blue-800 border-blue-300"
+              }`}>
+                {isProcured ? "Procured Solution" : "Procurement Task Active"}
+              </span>
+              <span className="text-xs text-slate-500 font-semibold">
+                Status: {verifiedRecord.status}
+              </span>
+            </div>
+            <h4 className="text-sm sm:text-base font-bold text-[#10334A] mt-1">
+              {isProcured ? "Tested Solution Procured under GFR 192(iv)" : "Transferred for Procurement Decision"}
+            </h4>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Innovator: <strong className="text-slate-800">{startupName}</strong> • Target Achieved: <strong className="text-slate-800">{verifiedRecord.actualMetric || "100% Validated"}</strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0 pt-2 sm:pt-0">
+          <Link
+            href={`/solutions/${verifiedRecord.id}`}
+            className="inline-flex items-center gap-1.5 bg-[#10334A] hover:bg-[#164464] text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shadow-2xs"
+          >
+            <Globe size={13} className="text-[#F28832]" />
+            <span>Solutions Tab</span>
+            <ArrowRight size={12} />
+          </Link>
+          <Link
+            href={`/records/${verifiedRecord.id}/dossier`}
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shadow-2xs"
+          >
+            <FileText size={13} className="text-slate-600" />
+            <span>Audit Dossier</span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getSimulationUser } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { MilestoneList, IndependentValidationForm, PilotWorkspaceRefreshButton } from "./PilotClientComponents";
+import { MilestoneList, IndependentValidationForm, PilotWorkspaceRefreshButton, TransferToProcurementButton, ProcuredSolutionBanner } from "./PilotClientComponents";
 import { PilotRatingModal } from "./PilotRatingModal";
 import { Target, ArrowLeft, CheckCircle2, ShieldCheck, Activity, Star, FileCheck, Lock } from "lucide-react";
 
@@ -27,7 +27,17 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
       fieldFeedback: {
         include: { submittedBy: { select: { name: true } } },
         orderBy: { submittedAt: 'desc' }
+      },
+      verifiedRecord: {
+        include: { procurementReview: true }
       }
+    }
+  });
+
+  const existingProcurementTask = await prisma.task.findFirst({
+    where: {
+      topic: { contains: pilot?.challenge.title || "" },
+      departmentId: pilot?.challenge.departmentId || undefined
     }
   });
 
@@ -36,10 +46,10 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
   const isStartup = user.roles.some((r: any) => (r.role?.name || r.role || r.name) === 'STARTUP');
   const isGovReviewer = user.roles.some((r: any) => ['PILOT_MANAGER', 'DEPARTMENT_ADMIN', 'CHALLENGE_OWNER'].includes(r.role?.name || r.role || r.name));
   const isPilotManager = user.roles.some((r: any) => (r.role?.name || r.role || r.name) === 'PILOT_MANAGER') && !isStartup;
-  const isDeptAdmin = user.roles.some((r: any) => (r.role?.name || r.role || r.name) === 'DEPARTMENT_ADMIN');
+  const isDeptAdmin = user.roles.some((r: any) => ['DEPARTMENT_ADMIN', 'ADMIN'].includes(r.role?.name || r.role || r.name));
   const canViewFeedback = isPilotManager || isDeptAdmin;
   const isValidator = user.roles.some((r: any) => (r.role?.name || r.role || r.name) === 'PROCUREMENT_OFFICER');
-  const isPaymentProcessor = user.roles.some((r: any) => (r.role?.name || r.role || r.name) === 'PROCUREMENT_OFFICER');
+  const isPaymentProcessor = user.roles.some((r: any) => ['PROCUREMENT_OFFICER', 'DEPARTMENT_ADMIN', 'ADMIN'].includes(r.role?.name || r.role || r.name));
 
   // Check if pilot is currently in active trial state
   const isActivePilot = pilot.status === 'PILOT_ACTIVE' || pilot.status === 'ACTIVE';
@@ -48,6 +58,12 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
   if (isStartup && pilot.application.startupId !== user.startupId) notFound();
 
   const allMilestonesApproved = pilot.milestones.length > 0 && pilot.milestones.every(m => m.status === 'APPROVED');
+  const isCompleted = pilot.status === 'COMPLETED' || pilot.status === 'VALIDATED' || allMilestonesApproved;
+  const isTransferred = Boolean(
+    pilot.verifiedRecord?.status?.includes('PROCURE') ||
+    pilot.verifiedRecord?.status === 'SCALE' ||
+    (existingProcurementTask && existingProcurementTask.status?.includes('Procure'))
+  );
 
   return (
     <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 space-y-6">
@@ -116,6 +132,23 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
           <div className="flex items-center gap-2.5 flex-wrap shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
             <PilotWorkspaceRefreshButton pilotId={pilot.id} variant="header" />
 
+            {/* Transfer to Procurement Officer Action - for Dept Admin */}
+            {isDeptAdmin && (
+              <TransferToProcurementButton 
+                pilotId={pilot.id}
+                challengeTitle={pilot.challenge.title}
+                startupName={pilot.application.startup.name}
+                departmentName={pilot.challenge.department?.name || 'General'}
+                pilotScope={pilot.challenge.pilotScope}
+                baselineMetric={pilot.challenge.baselineValue !== null && pilot.challenge.baselineValue !== undefined ? `${pilot.challenge.baselineValue} ${pilot.challenge.measureUnit || ''}` : pilot.challenge.baselineMetric}
+                targetMetric={pilot.challenge.targetValue !== null && pilot.challenge.targetValue !== undefined ? `${pilot.challenge.targetValue} ${pilot.challenge.measureUnit || ''}` : pilot.challenge.targetMetric}
+                isCompleted={isCompleted}
+                isTransferred={isTransferred}
+                verifiedRecordId={pilot.verifiedRecord?.id || null}
+                procurementStatus={pilot.verifiedRecord?.status || existingProcurementTask?.status || null}
+              />
+            )}
+
             {/* Submit Completed Workspace Button - Strictly for Pilot Manager on Active Pilots */}
             {isPilotManager && isActivePilot && (
               <PilotRatingModal 
@@ -128,6 +161,15 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
           </div>
         </div>
       </div>
+
+      {/* Procured Solution Banner — visible to Startups, Dept Admin, Pilot Manager */}
+      {pilot.verifiedRecord && (
+        <ProcuredSolutionBanner 
+          verifiedRecord={pilot.verifiedRecord} 
+          pilotTitle={pilot.challenge.title} 
+          startupName={pilot.application.startup.name} 
+        />
+      )}
 
       {/* ========================================================= */}
       {/* 2. FULL-WIDTH SCOPE & PERFORMANCE TARGETS GRID           */}
@@ -256,6 +298,7 @@ export default async function PilotWorkspacePage({ params }: { params: Promise<{
               isPilotManager={isPilotManager} 
               isDeptAdmin={isDeptAdmin} 
               isPaymentProcessor={isPaymentProcessor} 
+              isDemoApplication={pilot.application.isDemo}
               userId={user.id} 
             />
           </div>

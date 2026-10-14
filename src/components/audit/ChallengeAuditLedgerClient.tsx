@@ -424,95 +424,70 @@ export function ChallengeAuditLedgerClient({ challenges }: ChallengeAuditLedgerC
             </div>
 
             {/* Modal Summary Ribbon */}
-            <div className="shrink-0 px-6 py-2.5 bg-slate-100/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-              <div className="flex items-center gap-4">
+            <div className="shrink-0 px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div className="flex items-center gap-3">
                 <span>Author: <strong className="text-slate-800">{selectedChallenge.ownerName}</strong></span>
                 <span className="text-slate-300">•</span>
                 <span>Initiated: <strong className="text-slate-800">{selectedChallenge.createdAt}</strong></span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md border border-amber-200">
-                  <Star size={11} className="fill-amber-500 text-amber-500" />
-                  <span>{selectedChallenge.logs.filter(l => l.isMilestone).length} Key Milestones Highlighted</span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white px-2.5 py-0.5 rounded-full border border-slate-200 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                  <span>{selectedChallenge.logs.filter(l => l.isMilestone).length} Key Milestones</span>
                 </span>
               </div>
             </div>
 
             {/* Timeline Stream: Start to End */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5">
               {selectedChallenge.logs.map((log, index) => {
-                if (log.isMilestone) {
-                  // VISIBLE HIGHLIGHTED MILESTONE ROW
-                  return (
-                    <div 
-                      key={log.id} 
-                      className="bg-amber-50/70 border-2 border-amber-300/80 rounded-xl p-4 shadow-xs transition-all relative overflow-hidden"
-                    >
-                      <div className="flex items-start justify-between gap-3 mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 bg-amber-200/90 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider">
-                            <Star size={11} className="fill-amber-600 text-amber-700" />
-                            <span>Milestone Event</span>
-                          </span>
-                          <span className="text-xs text-slate-500 font-semibold">
-                            Step #{index + 1}
-                          </span>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className="text-xs font-bold text-slate-800 block">
-                            {log.timestamp}
-                          </span>
-                        </div>
-                      </div>
-
-                      <h4 className="text-sm sm:text-base font-bold text-[#10334A] mb-1">
-                        {log.title}
-                      </h4>
-
-                      <p className="text-xs text-slate-700 leading-relaxed mb-2 font-medium">
-                        {log.description}
-                      </p>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/60 text-xs">
-                        <div className="text-slate-600">
-                          Executed by: <strong className="text-slate-900">{log.actorName}</strong> ({log.actorRole})
-                        </div>
-                        {log.badge && (
-                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100/90 border border-emerald-200 px-2 py-0.5 rounded">
-                            {log.badge}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }
-
-                // NORMAL ACTIVITY ROW
                 return (
                   <div 
                     key={log.id} 
-                    className="bg-white border border-slate-200 rounded-xl p-3.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                    className={`rounded-xl p-3 sm:px-4 sm:py-3 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
+                      log.isMilestone
+                        ? "bg-amber-50/40 border border-amber-300/80 hover:bg-amber-50/70 shadow-2xs"
+                        : "bg-white border border-slate-200/80 hover:bg-slate-50/80"
+                    }`}
                   >
-                    <div className="flex items-start sm:items-center gap-3 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0 mt-1 sm:mt-0" />
-                      
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-800 text-xs">
-                          {log.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate max-w-lg mt-0.5">
+                    {/* Left: Indicator Dot + Step + Title + Description */}
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                      {log.isMilestone ? (
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 ring-3 ring-amber-200 shrink-0 mt-1 sm:mt-0" />
+                      ) : (
+                        <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0 mt-1 sm:mt-0" />
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {log.isMilestone && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300 px-1.5 py-0.5 rounded font-mono uppercase tracking-wider shrink-0">
+                              Step #{index + 1}
+                            </span>
+                          )}
+                          <p className={`text-xs truncate ${log.isMilestone ? "font-bold text-[#10334A]" : "font-semibold text-slate-800"}`}>
+                            {log.title}
+                          </p>
+                          {log.badge && (
+                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 border border-emerald-200 px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
+                              {log.badge}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-slate-500 truncate max-w-xl mt-0.5">
                           {log.description}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center sm:justify-end gap-3 shrink-0 text-slate-500 pl-5 sm:pl-0">
-                      <span className="text-[11px] whitespace-nowrap">
-                        {log.actorName} ({log.actorRole})
+                    {/* Right: Actor (Role) + Separator + Timestamp */}
+                    <div className="flex items-center sm:justify-end gap-2.5 shrink-0 text-slate-500 pl-5 sm:pl-0 text-[11px]">
+                      <span className="text-slate-700 font-medium whitespace-nowrap">
+                        {log.actorName} <span className="text-slate-400">({log.actorRole})</span>
                       </span>
                       <span className="text-slate-300">•</span>
-                      <span className="text-[11px] font-medium whitespace-nowrap text-slate-600">
+                      <span className="text-slate-500 font-mono whitespace-nowrap">
                         {log.timestamp}
                       </span>
                     </div>

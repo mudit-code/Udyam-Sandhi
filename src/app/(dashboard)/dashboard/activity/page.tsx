@@ -83,11 +83,11 @@ export default async function AuditActivityPage() {
     logs.push({
       id: `${ch.id}-assigned`,
       isMilestone: true,
-      title: `Challenge assigned on ${createdDateStr} by ${user.name} (Department Admin)`,
+      title: "Challenge Formulation Assigned",
       timestamp: createdDateStr,
       actorName: user.name,
       actorRole: "Department Admin",
-      description: `Challenge statement formulated and assigned to ${ownerName} for technical metric and guardrail definition.`,
+      description: "Problem statement formulated and assigned for technical metric and guardrail definition.",
       badge: "ASSIGNED",
     });
 
@@ -95,7 +95,7 @@ export default async function AuditActivityPage() {
     logs.push({
       id: `${ch.id}-kpis`,
       isMilestone: false,
-      title: "Baseline metrics and technical guardrails defined",
+      title: "Baseline Metrics & Guardrails Defined",
       timestamp: createdDateStr,
       actorName: ownerName,
       actorRole: ownerRole,
@@ -115,7 +115,7 @@ export default async function AuditActivityPage() {
       logs.push({
         id: `${ch.id}-exemption`,
         isMilestone: true,
-        title: `GFR 161(iv) Exemption approved on ${exDate} by ${ch.exemptionConfirmer?.name || user.name} (Department Admin)`,
+        title: "GFR 161(iv) Statutory Exemption Approved",
         timestamp: exDate,
         actorName: ch.exemptionConfirmer?.name || user.name,
         actorRole: "Department Admin",
@@ -137,18 +137,18 @@ export default async function AuditActivityPage() {
       logs.push({
         id: `${ch.id}-published`,
         isMilestone: true,
-        title: `Challenge published on ${pubDate} by ${user.name} (Department Admin)`,
+        title: "Challenge Published to Platform",
         timestamp: pubDate,
         actorName: user.name,
         actorRole: "Department Admin",
-        description: "Official publication on Udyam Sandhi platform. Notification broadcasted to DPIIT startup network.",
+        description: "Official public release on Udyam Sandhi platform. Notification broadcasted to DPIIT startup network.",
         badge: "PUBLISHED",
       });
 
       logs.push({
         id: `${ch.id}-portal-open`,
         isMilestone: false,
-        title: "Application submission window opened",
+        title: "Application Submission Window Opened",
         timestamp: pubDate,
         actorName: "System Gateway",
         actorRole: "Automated Registry",
@@ -161,21 +161,21 @@ export default async function AuditActivityPage() {
       logs.push({
         id: `${ch.id}-proposals`,
         isMilestone: false,
-        title: `${ch.applications.length} Startup proposals received and indexed`,
+        title: `${ch.applications.length} Startup Proposal${ch.applications.length > 1 ? "s" : ""} Received`,
         timestamp: createdDateStr,
         actorName: "System Gateway",
         actorRole: "Application Vault",
-        description: "Technical proposal dossiers and financial bids archived under tamper-evident hash ledger.",
+        description: "Technical proposal dossiers and bids archived under tamper-evident hash ledger.",
       });
 
       logs.push({
         id: `${ch.id}-longlist`,
         isMilestone: true,
-        title: `Longlist evaluation confirmed on ${createdDateStr} by ${ownerName} (${ownerRole})`,
+        title: "Longlist Evaluation Confirmed",
         timestamp: createdDateStr,
         actorName: ownerName,
         actorRole: ownerRole,
-        description: "Evaluation committee concluded initial round scoring; eligible shortlist confirmed for pilot allocation.",
+        description: "Evaluation committee concluded initial scoring; eligible shortlist confirmed for pilot allocation.",
         badge: "LONGLIST CONFIRMED",
       });
     }
@@ -185,7 +185,7 @@ export default async function AuditActivityPage() {
       logs.push({
         id: `${ch.id}-sandbox`,
         isMilestone: true,
-        title: `Pilot sandbox commissioned on ${createdDateStr} by Ananya Iyer (Procurement Officer)`,
+        title: "Pilot Sandbox Commissioned",
         timestamp: createdDateStr,
         actorName: "Ananya Iyer",
         actorRole: "Procurement Officer",

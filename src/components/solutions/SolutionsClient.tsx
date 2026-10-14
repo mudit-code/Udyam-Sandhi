@@ -47,9 +47,21 @@ export interface SolutionRecordItem {
 
 interface SolutionsClientProps {
   records: SolutionRecordItem[];
+  userRole?: string;
+  userStartupId?: string | null;
+  userStartupName?: string | null;
+  userDepartmentId?: string | null;
+  userDepartmentName?: string | null;
 }
 
-export function SolutionsClient({ records: initialRecords }: SolutionsClientProps) {
+export function SolutionsClient({ 
+  records: initialRecords,
+  userRole,
+  userStartupId,
+  userStartupName,
+  userDepartmentId,
+  userDepartmentName,
+}: SolutionsClientProps) {
   const [records, setRecords] = useState<SolutionRecordItem[]>(initialRecords);
 
   useEffect(() => {
@@ -93,7 +105,7 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
 
     const procurement = records.filter(r => {
       const s = (r.status || "").toUpperCase();
-      return s.includes("PROCUREMENT");
+      return s.includes("PROCURE") || s === "SCALE";
     }).length;
 
     const adopted = records.filter(r => {
@@ -128,7 +140,7 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
         return s === "VALIDATED" || r.validationVerdict === "VALIDATED";
       }
       if (selectedFilter === "PROCUREMENT") {
-        return s.includes("PROCUREMENT");
+        return s.includes("PROCURE") || s === "SCALE";
       }
       if (selectedFilter === "ADOPTED") {
         return s.includes("SCALED") || s.includes("ADOPT") || (r.citationAdoptions && r.citationAdoptions.length > 0);
@@ -149,7 +161,15 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
 
   const getStatusConfig = (record: SolutionRecordItem) => {
     const s = (record.status || "").toUpperCase();
-    if (s.includes("SCALED") || s.includes("ADOPT") || (record.citationAdoptions && record.citationAdoptions.length > 0)) {
+    if (s === "PROCUREMENT_INITIATED" || s === "PROCURED") {
+      return { 
+        label: "Procured Solution",
+        color: "bg-emerald-50 text-emerald-800 border-emerald-300 font-bold", 
+        dot: "bg-emerald-500",
+        icon: <ShieldCheck size={12} className="text-emerald-600" /> 
+      };
+    }
+    if (s.includes("SCALED") || s === "SCALE" || s.includes("ADOPT") || (record.citationAdoptions && record.citationAdoptions.length > 0)) {
       return { 
         label: "Adopted / Scaled",
         color: "bg-purple-50 text-purple-800 border-purple-200", 
@@ -157,7 +177,7 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
         icon: <BadgeCheck size={12} className="text-purple-600" /> 
       };
     }
-    if (s.includes("PROCUREMENT")) {
+    if (s.includes("PROCURE") || s.includes("PENDING")) {
       return { 
         label: "Procurement Ready",
         color: "bg-blue-50 text-blue-800 border-blue-200", 
@@ -226,11 +246,11 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
             onClick={() => setSelectedFilter("PROCUREMENT")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               selectedFilter === "PROCUREMENT" 
-                ? "bg-white text-blue-800 shadow-xs font-semibold" 
+                ? "bg-white text-emerald-800 shadow-xs font-semibold" 
                 : "hover:text-slate-900"
             }`}
           >
-            Procurement Ready <span className="opacity-70 ml-1">({counts.procurement})</span>
+            Procured Solutions <span className="opacity-70 ml-1">({counts.procurement})</span>
           </button>
           <button
             type="button"
@@ -265,7 +285,7 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
       <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         
         {/* Table / List Header Row (Pinned) */}
-        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.2fr)_150px_160px_160px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.8fr)_150px_150px_150px_210px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
           <div>Tested Solution / Problem Statement</div>
           <div>Verdict / Status</div>
           <div>Startup</div>
@@ -284,7 +304,7 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
             return (
               <div 
                 key={record.id} 
-                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.2fr)_150px_160px_160px_120px] gap-2 md:gap-4 md:items-center"
+                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.8fr)_150px_150px_150px_210px] gap-2 md:gap-4 md:items-center"
               >
                 {/* Title & Dot */}
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -309,24 +329,37 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
 
                 {/* Startup */}
                 <div className="flex items-center min-w-0 text-xs">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200 truncate max-w-[150px]" title={startupName}>
-                    {startupName}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200 truncate max-w-[150px]" title={startupName}>
+                    <span className="truncate">{startupName}</span>
+                    {userStartupName && startupName.toLowerCase() === userStartupName.toLowerCase() && (
+                      <span className="text-[9px] bg-orange-100 text-orange-800 font-extrabold px-1 rounded shrink-0">My Startup</span>
+                    )}
                   </span>
                 </div>
 
                 {/* Department */}
-                <div className="text-xs text-slate-600 truncate" title={deptName}>
-                  {deptName}
+                <div className="text-xs text-slate-600 truncate flex items-center gap-1 min-w-0" title={deptName}>
+                  <span className="truncate">{deptName}</span>
+                  {userDepartmentName && deptName.toLowerCase() === userDepartmentName.toLowerCase() && (
+                    <span className="text-[9px] bg-blue-100 text-blue-800 font-extrabold px-1 rounded shrink-0">My Dept</span>
+                  )}
                 </div>
 
-                {/* Action Button */}
-                <div className="flex items-center justify-end pt-1 md:pt-0">
+                {/* Action Buttons */}
+                <div className="flex items-center justify-end gap-2 pt-1 md:pt-0 whitespace-nowrap min-w-0 ml-auto">
                   <Link 
                     href={`/solutions/${record.id}`} 
-                    className="inline-flex items-center gap-1.5 bg-[#10334A] hover:bg-[#164464] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                    className="inline-flex items-center gap-1 bg-[#10334A] hover:bg-[#164464] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <span>View Record</span>
                     <ChevronRight size={13} />
+                  </Link>
+                  <Link
+                    href={`/records/${record.id}/dossier`}
+                    title="Download/View Audit Dossier"
+                    className="inline-flex items-center text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors shadow-2xs whitespace-nowrap shrink-0"
+                  >
+                    <span>Dossier</span>
                   </Link>
                 </div>
               </div>

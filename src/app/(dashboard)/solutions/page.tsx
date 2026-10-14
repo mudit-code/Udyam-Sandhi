@@ -57,5 +57,19 @@ export default async function DashboardSolutionsPage() {
     })) || [],
   }));
 
-  return <SolutionsClient records={serializedRecords} />;
+  const isStartup = user.roles?.some((r: any) => (r.role?.name || r.role || r.name) === "STARTUP");
+  const isDeptAdmin = user.roles?.some((r: any) => ["DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name || r.role || r.name));
+  const isPilotManager = user.roles?.some((r: any) => (r.role?.name || r.role || r.name) === "PILOT_MANAGER");
+  const isProcurementOfficer = user.roles?.some((r: any) => (r.role?.name || r.role || r.name) === "PROCUREMENT_OFFICER");
+
+  return (
+    <SolutionsClient 
+      records={serializedRecords} 
+      userRole={isStartup ? 'STARTUP' : isDeptAdmin ? 'DEPARTMENT_ADMIN' : isPilotManager ? 'PILOT_MANAGER' : isProcurementOfficer ? 'PROCUREMENT_OFFICER' : 'GOV'}
+      userStartupId={user.startupId || user.startup?.id || null}
+      userStartupName={user.startup?.name || null}
+      userDepartmentId={user.departmentId || user.department?.id || null}
+      userDepartmentName={user.department?.name || null}
+    />
+  );
 }

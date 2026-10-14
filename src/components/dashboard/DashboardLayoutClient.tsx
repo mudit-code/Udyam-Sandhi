@@ -49,6 +49,7 @@ export function DashboardLayoutClient({
   isDeptAdmin = false,
   isChallengeOwner = false,
   isPilotManager = false,
+  isProcurementOfficer = false,
   header, 
   children 
 }: { 
@@ -58,6 +59,7 @@ export function DashboardLayoutClient({
   isDeptAdmin?: boolean;
   isChallengeOwner?: boolean;
   isPilotManager?: boolean;
+  isProcurementOfficer?: boolean;
   header: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -225,16 +227,19 @@ export function DashboardLayoutClient({
                     </>
                   )}
 
-                  {/* Challenge Owner items: only when CO and NOT a Pilot Manager */}
-                  {!isDeptAdmin && !isPilotManager && (
+                  {/* Procurement Officer: Tasks & Activity Log */}
+                  {!isDeptAdmin && isProcurementOfficer && (
                     <>
-                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/tasks" icon={ListTodo} label="Tasks" />
-                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={Flag} label="Challenge Studio" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/roles/po" icon={ListTodo} label="Procurement Tasks" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/dashboard/activity" icon={BarChart2} label="Activity Log" />
                     </>
                   )}
 
-                  {!isDeptAdmin && !isPilotManager && (
+                  {/* Challenge Owner items: only when CO and NOT a Pilot Manager and NOT a Procurement Officer */}
+                  {!isDeptAdmin && !isPilotManager && !isProcurementOfficer && (
                     <>
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/tasks" icon={ListTodo} label="Tasks" />
+                      <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={Flag} label="Challenge Studio" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/applications" icon={FileText} label="Applications" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/evaluations" icon={CheckCircle} label="Evaluations" />
                     </>
@@ -254,12 +259,14 @@ export function DashboardLayoutClient({
                 </>
               )}
 
-              {/* Pilots & Solutions: Visible for Admin, Startups, PM, PO. Hidden ONLY for pure Challenge Owner (CO without PM) */}
+              {/* Pilots: Visible for Admin, Startups, PM. Hidden for pure Challenge Owner and Procurement Officer */}
+              {!isProcurementOfficer && !user.role?.toLowerCase().includes("procurement") && (isDeptAdmin || isPilotManager || !isGov || !(isChallengeOwner || user.role?.toLowerCase().includes("challenge owner") || user.role?.includes("(CO)"))) && (
+                <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilots" />
+              )}
+
+              {/* Solutions: Visible for Admin, Startups, PM, PO. Hidden ONLY for pure Challenge Owner (CO without PM) */}
               {(isDeptAdmin || isPilotManager || !isGov || !(isChallengeOwner || user.role?.toLowerCase().includes("challenge owner") || user.role?.includes("(CO)"))) && (
-                <>
-                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilots" />
-                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions" />
-                </>
+                <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions" />
               )}
             </nav>
           </div>

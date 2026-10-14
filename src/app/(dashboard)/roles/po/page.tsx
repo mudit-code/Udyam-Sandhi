@@ -19,6 +19,7 @@ import Link from "next/link";
 import { DemoFillButton } from "@/components/demo/DemoFillButton";
 import { getProcurementTaskAssignmentDemoVariant } from "@/lib/demo/demoFill";
 import { TableRefreshButton } from "@/components/TableRefreshButton";
+import { getProcurementOfficerTasksAction } from "@/app/actions/pilot";
 
 const DEFAULT_PO_TASKS = [
   {
@@ -192,26 +193,62 @@ export default function ProcurementOfficerDashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage on client mount to eliminate hydration mismatch
+  // Load from DB tasks and localStorage on client mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("po_tasks_store_v2");
-      if (saved) {
-        setTasks(JSON.parse(saved));
+    async function loadTasks() {
+      try {
+        const dbTasks = await getProcurementOfficerTasksAction();
+        let existing = DEFAULT_PO_TASKS;
+        try {
+          const saved = localStorage.getItem("po_tasks_store_v2");
+          if (saved) existing = JSON.parse(saved);
+        } catch (e) {
+          // ignore
+        }
+
+        if (dbTasks && dbTasks.length > 0) {
+          const dbIds = new Set(dbTasks.map((t: any) => t.id));
+          const dbTopics = new Set(dbTasks.map((t: any) => t.topic.toLowerCase().trim()));
+          const filteredExisting = existing.filter(
+            (t: any) => !dbIds.has(t.id) && !dbTopics.has(t.topic.toLowerCase().trim())
+          );
+          setTasks([...dbTasks, ...filteredExisting]);
+        } else {
+          setTasks(existing);
+        }
+      } catch (e) {
+        try {
+          const saved = localStorage.getItem("po_tasks_store_v2");
+          setTasks(saved ? JSON.parse(saved) : DEFAULT_PO_TASKS);
+        } catch (err) {
+          setTasks(DEFAULT_PO_TASKS);
+        }
       }
-    } catch (e) {
-      // Ignore
+      setIsLoaded(true);
     }
-    setIsLoaded(true);
+    loadTasks();
   }, []);
 
   const handleRefreshPoTasks = async () => {
     try {
-      const saved = localStorage.getItem("po_tasks_store_v2");
-      if (saved) {
-        setTasks(JSON.parse(saved));
+      const dbTasks = await getProcurementOfficerTasksAction();
+      let existing = DEFAULT_PO_TASKS;
+      try {
+        const saved = localStorage.getItem("po_tasks_store_v2");
+        if (saved) existing = JSON.parse(saved);
+      } catch (e) {
+        // ignore
+      }
+
+      if (dbTasks && dbTasks.length > 0) {
+        const dbIds = new Set(dbTasks.map((t: any) => t.id));
+        const dbTopics = new Set(dbTasks.map((t: any) => t.topic.toLowerCase().trim()));
+        const filteredExisting = existing.filter(
+          (t: any) => !dbIds.has(t.id) && !dbTopics.has(t.topic.toLowerCase().trim())
+        );
+        setTasks([...dbTasks, ...filteredExisting]);
       } else {
-        setTasks(DEFAULT_PO_TASKS);
+        setTasks(existing);
       }
     } catch (e) {
       // Ignore

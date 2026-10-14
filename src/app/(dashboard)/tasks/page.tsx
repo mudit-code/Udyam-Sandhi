@@ -17,6 +17,11 @@ export default async function TasksPage() {
 
   const isPilotManager = user.roles?.some((r: any) => r.role?.name === "PILOT_MANAGER");
   const isChallengeOwner = user.roles?.some((r: any) => r.role?.name === "CHALLENGE_OWNER");
+  const isProcurementOfficer = user.roles?.some((r: any) => r.role?.name === "PROCUREMENT_OFFICER");
+
+  if (isProcurementOfficer && !isChallengeOwner && !isPilotManager) {
+    redirect("/roles/po");
+  }
 
   // Pilot Manager: render PM tasks received from admin
   if (isPilotManager && !isChallengeOwner) {

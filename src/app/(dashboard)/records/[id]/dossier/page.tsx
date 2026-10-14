@@ -376,7 +376,11 @@ export default async function AuditDossierPage({ params }: { params: Promise<{ i
                   {ms.paymentRequest && (
                     <div className="mt-1">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                        ms.paymentRequest.status === "RELEASED" ? "bg-purple-100 text-purple-800" : "bg-yellow-100 text-yellow-800"
+                        ms.paymentRequest.status === "CONFIRMED" || ms.paymentRequest.status === "PAID"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : ms.paymentRequest.status === "RELEASED"
+                          ? "bg-purple-100 text-purple-800"
+                          : "bg-yellow-100 text-yellow-800"
                       }`}>
                         Payment: {ms.paymentRequest.status} ({ms.paymentPct}%)
                       </span>

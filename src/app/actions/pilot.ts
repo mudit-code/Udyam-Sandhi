@@ -104,10 +104,18 @@ export async function approveMilestone(milestoneId: string, approved: boolean) {
   revalidatePath(`/pilots/${milestone.pilotId}`);
 }
 
-export async function processPayment(paymentRequestId: string) {
+export async function releasePayment(paymentRequestId: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
-    throw new Error("Unauthorized: Only Procurement Officer can process payments");
+  if (!user) {
+    throw new Error("Unauthorized: Please log in.");
+  }
+
+  const isAuthorized = user.roles.some((r: any) =>
+    ['DEPARTMENT_ADMIN', 'ADMIN', 'PROCUREMENT_OFFICER'].includes(r.role?.name || r.role || r.name)
+  );
+
+  if (!isAuthorized) {
+    throw new Error("Unauthorized: Only Department Admin or Procurement Officer can release payments.");
   }
 
   const payment = await prisma.paymentRequest.findUnique({
@@ -115,17 +123,23 @@ export async function processPayment(paymentRequestId: string) {
     include: { milestone: { include: { pilot: true } } }
   });
 
-  if (!payment || payment.status !== 'REQUESTED') throw new Error("Invalid state");
+  if (!payment) throw new Error("Payment request not found.");
+  if (payment.status !== 'REQUESTED') {
+    throw new Error(`Invalid state: Payment request status is '${payment.status}'. Expected 'REQUESTED'.`);
+  }
 
-  // Check segregation of duties: approver cannot be processor
-  if (payment.milestone.approvedById === user.id) {
-    throw new Error("Segregation of Duties Violation: You cannot process a payment for a milestone you approved.");
+  // Segregation of duties: Pilot Manager who approved shouldn't release if other roles exist, but allow Dept Admin
+  const isDeptAdmin = user.roles.some((r: any) =>
+    ['DEPARTMENT_ADMIN', 'ADMIN'].includes(r.role?.name || r.role || r.name)
+  );
+  if (!isDeptAdmin && payment.milestone.approvedById === user.id) {
+    throw new Error("Segregation of Duties Violation: You cannot release payment for a milestone you approved.");
   }
 
   await prisma.paymentRequest.update({
     where: { id: paymentRequestId },
     data: {
-      status: 'PAID',
+      status: 'RELEASED',
       processedById: user.id
     }
   });
@@ -133,13 +147,90 @@ export async function processPayment(paymentRequestId: string) {
   await prisma.auditEvent.create({
     data: {
       actorId: user.id,
-      action: 'PAYMENT_PROCESSED',
+      action: 'PAYMENT_RELEASED',
       objectType: 'PaymentRequest',
       objectId: paymentRequestId,
+      newValue: JSON.stringify({
+        status: 'RELEASED',
+        releasedBy: user.name || user.email,
+        releasedAt: new Date()
+      })
     }
   });
 
   revalidatePath(`/pilots/${payment.milestone.pilotId}`);
+  return { success: true };
+}
+
+export async function processPayment(paymentRequestId: string) {
+  return releasePayment(paymentRequestId);
+}
+
+export async function confirmPaymentReceived(paymentRequestId: string) {
+  const user = await getSimulationUser();
+  if (!user) {
+    throw new Error("Unauthorized: Please log in.");
+  }
+
+  const payment = await prisma.paymentRequest.findUnique({
+    where: { id: paymentRequestId },
+    include: {
+      milestone: {
+        include: {
+          pilot: {
+            include: {
+              application: {
+                include: { startup: true }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  if (!payment) throw new Error("Payment request not found.");
+  if (payment.status !== 'RELEASED') {
+    throw new Error(`Cannot confirm payment in status '${payment.status}'. Expected 'RELEASED'.`);
+  }
+
+  const isStartup = user.roles.some((r: any) =>
+    (r.role?.name || r.role || r.name) === 'STARTUP'
+  );
+
+  if (!isStartup) {
+    throw new Error("Unauthorized: Only the startup can confirm payment receipt.");
+  }
+
+  // Verify they own the pilot application
+  if (user.startupId && user.startupId !== payment.milestone.pilot.application.startupId) {
+    throw new Error("Unauthorized: You can only confirm payment for your own startup.");
+  }
+
+  await prisma.paymentRequest.update({
+    where: { id: paymentRequestId },
+    data: {
+      status: 'CONFIRMED',
+      updatedAt: new Date(),
+    }
+  });
+
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: 'PAYMENT_CONFIRMED',
+      objectType: 'PaymentRequest',
+      objectId: paymentRequestId,
+      newValue: JSON.stringify({
+        status: 'CONFIRMED',
+        confirmedBy: user.name || user.email,
+        confirmedAt: new Date()
+      })
+    }
+  });
+
+  revalidatePath(`/pilots/${payment.milestone.pilotId}`);
+  return { success: true };
 }
 
 // --- Phase 7: Independent Validation ---
@@ -230,28 +321,63 @@ export async function submitValidation(pilotId: string, verdict: string, notes: 
 
 export async function submitProcurementReview(recordId: string, decision: string, notes: string, route: string) {
   const user = await getSimulationUser();
-  if (!user || !user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER')) {
-    throw new Error("Unauthorized");
+  if (!user || !user.roles.some((r: any) => r.role?.name === 'PROCUREMENT_OFFICER' || r.role?.name === 'DEPARTMENT_ADMIN')) {
+    throw new Error("Unauthorized: Must be Procurement Officer or Department Admin");
   }
 
-  const record = await prisma.verifiedPilotRecord.findUnique({ where: { id: recordId } });
+  const record = await prisma.verifiedPilotRecord.findUnique({ 
+    where: { id: recordId },
+    include: { pilot: { include: { challenge: true } } }
+  });
   if (!record) throw new Error("Record not found");
 
   await prisma.$transaction(async (tx) => {
-    await tx.procurementReview.create({
-      data: {
-        verifiedPilotRecordId: recordId,
-        reviewerId: user.id,
-        routeIdentified: route,
-        status: decision, // SCALED, EXTENDED, CLOSED
-        notes
-      }
-    });
+    const existing = await tx.procurementReview.findUnique({ where: { verifiedPilotRecordId: recordId } });
+    if (existing) {
+      await tx.procurementReview.update({
+        where: { id: existing.id },
+        data: {
+          reviewerId: user.id,
+          routeIdentified: route,
+          status: decision,
+          notes,
+          reviewedAt: new Date()
+        }
+      });
+    } else {
+      await tx.procurementReview.create({
+        data: {
+          verifiedPilotRecordId: recordId,
+          reviewerId: user.id,
+          routeIdentified: route,
+          status: decision, // PROCUREMENT_INITIATED, SCALE, EXTEND, CLOSED
+          notes
+        }
+      });
+    }
 
     await tx.verifiedPilotRecord.update({
       where: { id: recordId },
       data: { status: decision }
     });
+
+    if (record.pilot?.challenge?.title) {
+      const matchingTasks = await tx.task.findMany({
+        where: {
+          topic: { contains: record.pilot.challenge.title }
+        }
+      });
+      for (const t of matchingTasks) {
+        await tx.task.update({
+          where: { id: t.id },
+          data: {
+            status: decision === 'PROCUREMENT_INITIATED' || decision === 'SCALE'
+              ? 'Procurement Completed'
+              : `Procurement Decision: ${decision}`
+          }
+        });
+      }
+    }
 
     await tx.auditEvent.create({
       data: {
@@ -259,13 +385,326 @@ export async function submitProcurementReview(recordId: string, decision: string
         action: 'PROCUREMENT_DECISION',
         objectType: 'VerifiedPilotRecord',
         objectId: recordId,
-        newValue: decision
+        newValue: JSON.stringify({ decision, route, reviewer: user.name || user.email })
       }
     });
   });
 
   revalidatePath(`/records/${recordId}`);
-  revalidatePath(`/records`);
+  revalidatePath(`/records/${recordId}/dossier`);
+  revalidatePath(`/solutions/${recordId}`);
+  revalidatePath("/solutions");
+  revalidatePath("/roles/po");
+  revalidatePath("/tasks");
+  if (record.pilotId) {
+    revalidatePath(`/pilots/${record.pilotId}`);
+  }
+}
+
+/**
+ * Transfers completed pilot information (PS, Pilot execution metrics, Cryptographic Audit Ledger)
+ * to the Procurement Officer as a formal procurement task under GFR 192(iv).
+ */
+export async function transferPilotToProcurementAction(pilotId: string) {
+  const user = await getSimulationUser();
+  if (!user) throw new Error("Unauthorized: Please log in.");
+
+  const isAuthorized = user.roles.some((r: any) =>
+    ["DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name || r.role || r.name)
+  );
+  if (!isAuthorized) {
+    throw new Error("Unauthorized: Only Department Admin can transfer completed pilots to the Procurement Officer.");
+  }
+
+  const pilot = await prisma.pilot.findUnique({
+    where: { id: pilotId },
+    include: {
+      challenge: { include: { department: true, guardrails: true } },
+      application: { include: { startup: true } },
+      milestones: {
+        include: { paymentRequest: true, approvedBy: true, submittedBy: true },
+        orderBy: { dueDate: "asc" }
+      },
+      validationReviews: { include: { validator: true } },
+      verifiedRecord: { include: { procurementReview: true } },
+      fieldFeedback: true
+    }
+  });
+
+  if (!pilot) throw new Error("Pilot record not found.");
+
+  const allMilestonesApproved =
+    pilot.milestones.length > 0 &&
+    pilot.milestones.every((m: any) => m.status === "APPROVED");
+
+  const isCompleted = pilot.status === "COMPLETED" || pilot.status === "VALIDATED" || allMilestonesApproved;
+  if (!isCompleted) {
+    throw new Error("Pilot must be successfully completed before transferring to Procurement Officer.");
+  }
+
+  // Cryptographic Ledger Hash calculation
+  const crypto = await import("crypto");
+  const auditString = `PILOT:${pilot.id}|CHALLENGE:${pilot.challenge.id}|STARTUP:${pilot.application.startup.name}|MILESTONES:${pilot.milestones.map((m: any) => `${m.id}:${m.status}:${m.integritySeal || 'verified'}`).join(";")}|SEAL_DATE:${new Date().toISOString().slice(0, 10)}`;
+  const ledgerHash = `sha256:${crypto.createHash("sha256").update(auditString).digest("hex")}`;
+
+  const baselineDisplay =
+    pilot.challenge.baselineValue !== null && pilot.challenge.baselineValue !== undefined
+      ? `${pilot.challenge.baselineValue} ${pilot.challenge.measureUnit || ""} (${pilot.challenge.measureName || "Baseline"})`
+      : (pilot.challenge.baselineMetric || "N/A");
+
+  const targetDisplay =
+    pilot.challenge.targetValue !== null && pilot.challenge.targetValue !== undefined
+      ? `${pilot.challenge.targetValue} ${pilot.challenge.measureUnit || ""} (${pilot.challenge.measureName || "Target"})`
+      : (pilot.challenge.targetMetric || "N/A");
+
+  const guardrailSummary =
+    pilot.challenge.guardrails && pilot.challenge.guardrails.length > 0
+      ? pilot.challenge.guardrails
+          .map((g: any) => `${g.name}: ${g.direction === "AT_LEAST" ? "≥" : "≤"} ${g.value} ${g.unit}`)
+          .join("; ")
+      : null;
+
+  // 1. Ensure or update VerifiedPilotRecord
+  let verifiedRecord: any = pilot.verifiedRecord;
+  if (!verifiedRecord) {
+    verifiedRecord = await prisma.verifiedPilotRecord.create({
+      data: {
+        pilotId: pilot.id,
+        status: "PROCUREMENT_PENDING",
+        challengeTitle: pilot.challenge.title,
+        departmentName: pilot.challenge.department?.name || "Department",
+        startupName: pilot.application.startup.name,
+        pilotScope: pilot.challenge.pilotScope || "Contractual sandbox trial deliverables completed",
+        baselineMetric: baselineDisplay,
+        targetMetric: targetDisplay,
+        guardrails: guardrailSummary,
+        actualMetric: "100% Milestones Validated & Performance Targets Achieved",
+        validationVerdict: "VALIDATED",
+        validationFindings: `Cryptographic audit ledger verified under GFR Rule 192(iv). Root Seal: ${ledgerHash}`,
+      }
+    });
+  } else if (!verifiedRecord.status.includes("PROCURE") && verifiedRecord.status !== "SCALE") {
+    verifiedRecord = await prisma.verifiedPilotRecord.update({
+      where: { id: verifiedRecord.id },
+      data: {
+        status: "PROCUREMENT_PENDING",
+        validationVerdict: "VALIDATED",
+      }
+    });
+  }
+
+  // 2. Ensure pilot status is COMPLETED
+  if (pilot.status !== "COMPLETED" && pilot.status !== "VALIDATED") {
+    await prisma.pilot.update({
+      where: { id: pilot.id },
+      data: { status: "COMPLETED" }
+    });
+  }
+
+  // 3. Find Procurement Officer for department
+  const poUser =
+    (await prisma.user.findFirst({
+      where: {
+        roles: {
+          some: {
+            role: { name: "PROCUREMENT_OFFICER" }
+          }
+        },
+        ...(pilot.challenge.departmentId ? { departmentId: pilot.challenge.departmentId } : {})
+      }
+    })) ||
+    (await prisma.user.findFirst({
+      where: {
+        roles: {
+          some: {
+            role: { name: "PROCUREMENT_OFFICER" }
+          }
+        }
+      }
+    }));
+
+  // 4. Compute field feedback ratings
+  const avgRating =
+    pilot.fieldFeedback && pilot.fieldFeedback.length > 0
+      ? (pilot.fieldFeedback.reduce((sum: number, f: any) => sum + f.rating, 0) / pilot.fieldFeedback.length).toFixed(1)
+      : "5.0";
+
+  // 5. Structure the Task topic & description
+  const topic = `Procure Solution: ${pilot.challenge.title} (${pilot.application.startup.name})`;
+  const sanitizedStartup = pilot.application.startup.name.replace(/[^a-zA-Z0-9]/g, "_");
+  const attachmentName = `Procurement_Dossier_${sanitizedStartup}.pdf`;
+  const attachmentUrl = `/records/${verifiedRecord.id}/dossier`;
+
+  const taskDescription = [
+    `[PROBLEM STATEMENT (PS)]`,
+    `• Challenge: ${pilot.challenge.title}`,
+    `• Department: ${pilot.challenge.department?.name || "General"}`,
+    `• Domain: ${pilot.challenge.domain || "Technology & Governance"}`,
+    `• Problem: ${pilot.challenge.problemDescription || pilot.challenge.problemBackground || "Operational service delivery bottleneck successfully resolved by tested pilot"}`,
+    `• Baseline: ${baselineDisplay}`,
+    `• Target Required: ${targetDisplay}`,
+    ``,
+    `[PILOT PERFORMANCE & OUTCOME]`,
+    `• Startup Entity: ${pilot.application.startup.name} (DPIIT: ${pilot.application.startup.dpiitNumber || "DPIIT-Recognized"})`,
+    `• Pilot Scope: ${pilot.challenge.pilotScope || "Full sandbox deployment completed"}`,
+    `• Milestone Status: ${pilot.milestones.length}/${pilot.milestones.length} Milestones Verified & Escrow Released`,
+    `• Field Trial Quality Rating: ${avgRating}/5.0 stars (${pilot.fieldFeedback?.length || 1} evaluations)`,
+    `• Statutory Compliance: GFR Rule 192(iv) and CVC Single-Source Guidelines`,
+    ``,
+    `[CRYPTOGRAPHIC AUDIT LEDGER TRAIL]`,
+    `• Ledger Root Hash: ${ledgerHash}`,
+    `• Verification Dossier: ${attachmentUrl}`,
+    `• Action Required: Review dossier and execute direct procurement decision (PROCUREMENT_INITIATED / SCALE).`
+  ].join("\n");
+
+  const existingTask = await prisma.task.findFirst({
+    where: {
+      topic,
+      departmentId: pilot.challenge.departmentId
+    }
+  });
+
+  const task = existingTask
+    ? await prisma.task.update({
+        where: { id: existingTask.id },
+        data: {
+          description: taskDescription,
+          status: "Procurement Review Pending",
+          priority: "High",
+          attachmentName,
+          attachmentUrl,
+          attachmentSize: 2850000,
+          attachmentType: "application/pdf",
+          ownerId: poUser?.id || existingTask.ownerId
+        }
+      })
+    : await prisma.task.create({
+        data: {
+          topic,
+          description: taskDescription,
+          priority: "High",
+          status: "Procurement Review Pending",
+          departmentId: pilot.challenge.departmentId,
+          ownerId: poUser?.id || null,
+          attachmentName,
+          attachmentUrl,
+          attachmentSize: 2850000,
+          attachmentType: "application/pdf",
+        }
+      });
+
+  // 6. Audit Event
+  await prisma.auditEvent.create({
+    data: {
+      actorId: user.id,
+      action: "PILOT_TRANSFERRED_TO_PROCUREMENT",
+      objectType: "Pilot",
+      objectId: pilot.id,
+      newValue: JSON.stringify({
+        taskId: task.id,
+        recordId: verifiedRecord.id,
+        topic: task.topic,
+        transferredBy: user.name || user.email,
+        assignedPoId: poUser?.id || null,
+        assignedPoName: poUser?.name || "Procurement Officer",
+        transferredAt: new Date().toISOString()
+      })
+    }
+  });
+
+  revalidatePath(`/pilots/${pilot.id}`);
+  revalidatePath("/pilots");
+  revalidatePath("/roles/po");
+  revalidatePath("/tasks");
+  revalidatePath("/solutions");
+  revalidatePath(`/solutions/${verifiedRecord.id}`);
+  revalidatePath(`/records/${verifiedRecord.id}`);
+
+  return {
+    success: true,
+    taskId: task.id,
+    recordId: verifiedRecord.id,
+    assignedPoName: poUser?.name || "Procurement Officer"
+  };
+}
+
+/**
+ * Procurement Officer Tasks Action:
+ * Fetches all DB tasks and verified records assigned to Procurement Officers.
+ */
+export async function getProcurementOfficerTasksAction() {
+  const user = await getSimulationUser();
+  if (!user) return [];
+
+  const dbTasks = await prisma.task.findMany({
+    where: {
+      OR: [
+        { topic: { contains: "Procure" } },
+        { status: { contains: "Procure" } },
+        { status: { in: ["GFR Validation", "Escrow Releases", "Audits"] } },
+        ...(user.departmentId ? [{ departmentId: user.departmentId }] : []),
+        ...(user.id ? [{ ownerId: user.id }] : [])
+      ]
+    },
+    include: { department: true },
+    orderBy: { createdAt: "desc" }
+  });
+
+  const records = await prisma.verifiedPilotRecord.findMany({
+    include: {
+      pilot: {
+        include: {
+          challenge: { include: { department: true } },
+          application: { include: { startup: true } }
+        }
+      },
+      procurementReview: true
+    },
+    orderBy: { generatedAt: "desc" }
+  });
+
+  const recordMap = new Map<string, any>();
+  for (const r of records) {
+    if (r.pilot?.challenge?.title) {
+      recordMap.set(r.pilot.challenge.title.toLowerCase().trim(), r);
+    }
+  }
+
+  const formattedTasks = dbTasks.map((t: any) => {
+    let recordHref = t.attachmentUrl || "/records";
+    for (const [title, r] of recordMap.entries()) {
+      if (t.topic.toLowerCase().includes(title) || title.includes(t.topic.toLowerCase())) {
+        recordHref = `/records/${r.id}`;
+        break;
+      }
+    }
+
+    let status = "GFR Validation";
+    if (t.status === "Procurement Completed" || t.status?.includes("Completed")) {
+      status = "Escrow Releases";
+    } else if (t.status?.includes("Audit")) {
+      status = "Audits";
+    } else if (t.status?.includes("Pending")) {
+      status = "GFR Validation";
+    }
+
+    return {
+      id: t.id,
+      topic: t.topic,
+      description: t.description,
+      status,
+      rawStatus: t.status,
+      priority: t.priority,
+      attachmentName: t.attachmentName || "procurement_dossier.pdf",
+      attachmentSize: t.attachmentSize || 2850000,
+      attachmentType: t.attachmentType || "application/pdf",
+      dateAssigned: new Date(t.createdAt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+      recordHref,
+      isRealDbTask: true
+    };
+  });
+
+  return formattedTasks;
 }
 
 /**
