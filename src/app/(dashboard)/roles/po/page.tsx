@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { DemoFillButton } from "@/components/demo/DemoFillButton";
 import { getProcurementTaskAssignmentDemoVariant } from "@/lib/demo/demoFill";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 const DEFAULT_PO_TASKS = [
   {
@@ -203,6 +204,19 @@ export default function ProcurementOfficerDashboard() {
     }
     setIsLoaded(true);
   }, []);
+
+  const handleRefreshPoTasks = async () => {
+    try {
+      const saved = localStorage.getItem("po_tasks_store_v2");
+      if (saved) {
+        setTasks(JSON.parse(saved));
+      } else {
+        setTasks(DEFAULT_PO_TASKS);
+      }
+    } catch (e) {
+      // Ignore
+    }
+  };
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [managedTask, setManagedTask] = useState<any>(null);
@@ -433,16 +447,19 @@ export default function ProcurementOfficerDashboard() {
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search procurement tasks..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest procurement tasks" onRefresh={handleRefreshPoTasks} />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search procurement tasks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+            />
+          </div>
         </div>
       </div>
 

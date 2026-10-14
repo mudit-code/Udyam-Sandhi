@@ -10,9 +10,15 @@ interface PilotShortlistCardProps {
   applicationId: string;
   status: string;
   pilotId?: string;
+  isPilotManager?: boolean;
 }
 
-export function PilotShortlistCard({ applicationId, status, pilotId }: PilotShortlistCardProps) {
+export function PilotShortlistCard({
+  applicationId,
+  status,
+  pilotId,
+  isPilotManager = false,
+}: PilotShortlistCardProps) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -42,7 +48,7 @@ export function PilotShortlistCard({ applicationId, status, pilotId }: PilotShor
             </p>
           </div>
         </div>
-        {pilotId && (
+        {isPilotManager && pilotId && (
           <Link
             href={`/pilots/${pilotId}`}
             className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-colors shrink-0 shadow-2xs"

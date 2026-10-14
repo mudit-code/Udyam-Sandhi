@@ -40,10 +40,27 @@ export const useLoading = () => useContext(LoadingContext);
 export function PageLoadingProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  // 1. Initial Website Load State: Loads properly on first visit (NO 50ms rule)
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  // 1. Initial Website Load State: Loads properly on first visit to landing page only
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isInitialFadingOut, setIsInitialFadingOut] = useState(false);
   const initialMountRef = useRef(true);
+
+  // Check on client mount after hydration to prevent hydration mismatch
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.pathname.startsWith('/login') || window.location.pathname.startsWith('/register')) {
+      return;
+    }
+    if (window.location.pathname === '/') {
+      try {
+        if (!sessionStorage.getItem('udyam_intro_seen')) {
+          setIsInitialLoading(true);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
 
   // 2. Full-View Loader State (subsequent navigation outside dashboard, over 50ms only)
   const [isFullViewLoading, setIsFullViewLoading] = useState(false);
@@ -57,6 +74,9 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
 
   // Promptly take user to site once initial animation sequence completes
   const handleInitialComplete = useCallback(() => {
+    try {
+      sessionStorage.setItem('udyam_intro_seen', 'true');
+    } catch (_) {}
     setIsInitialFadingOut(true);
     const timer = setTimeout(() => {
       setIsInitialLoading(false);
@@ -64,14 +84,27 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
     return () => clearTimeout(timer);
   }, []);
 
-  // First website load: load properly (~1.65s), then promptly take user to site
+  // First website load: smooth brief entry (~1.2s), then promptly reveal site
   useEffect(() => {
+    if (!isInitialLoading) return;
     const initialAnimTimer = setTimeout(() => {
       handleInitialComplete();
-    }, 1650);
+    }, 1250);
 
     return () => clearTimeout(initialAnimTimer);
-  }, [handleInitialComplete]);
+  }, [isInitialLoading, handleInitialComplete]);
+
+  // Lock body scroll while initial full-screen or full-view loader is active
+  useEffect(() => {
+    if (isInitialLoading || isFullViewLoading) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isInitialLoading, isFullViewLoading]);
 
   // End subsequent navigation immediately on the next rendered frame
   const endNavigation = useCallback(() => {
@@ -105,8 +138,13 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       failsafeTimerRef.current = null;
     }
 
-    isNavigatingRef.current = true;
     const currentPath = window.location.pathname;
+    // Never start navigation loading if staying on the same path or invalid target
+    if (!targetPath || targetPath === currentPath) {
+      return;
+    }
+
+    isNavigatingRef.current = true;
     const isCurrentDash = isDashboardPath(currentPath);
     const isTargetDash = isDashboardPath(targetPath);
     const isInsideDashboard = isCurrentDash && isTargetDash;
@@ -118,7 +156,7 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       if (!isNavigatingRef.current) return;
 
       if (isInsideDashboard) {
-        // In dashboards: DO NOT load in full view. Load inside the tab only!
+        // In dashboards: Load inside the tab only!
         setIsDashboardTabLoading(true);
         setIsFullViewLoading(false);
       } else {
@@ -128,10 +166,10 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       }
     }, 50);
 
-    // Errors, cancellations, and navigation: Ensure loading states always resolve correctly
+    // Errors, cancellations, and navigation: Ensure loading states always resolve promptly
     failsafeTimerRef.current = setTimeout(() => {
       endNavigation();
-    }, 6000);
+    }, 8000);
   }, [endNavigation]);
 
   // Handle Route Changes when pathname updates
@@ -163,7 +201,7 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       try {
         const url = new URL(target.href, window.location.href);
         if (url.origin !== window.location.origin) return;
-        if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+        if (url.pathname === window.location.pathname) return;
 
         startNavigation(url.pathname);
       } catch {
@@ -172,37 +210,27 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
     };
 
     const handlePopState = () => {
-      startNavigation(window.location.pathname);
+      if (window.location.pathname !== pathname) {
+        startNavigation(window.location.pathname);
+      }
     };
 
-    // Listen to pushState / replaceState for programmatic router.push
+    // Listen to pushState for programmatic router.push to DIFFERENT routes
     const originalPushState = window.history.pushState;
-    const originalReplaceState = window.history.replaceState;
 
     window.history.pushState = function (...args) {
       const url = args[2];
       if (url && typeof url === 'string') {
         try {
           const parsed = new URL(url, window.location.href);
-          startNavigation(parsed.pathname);
+          if (parsed.pathname !== window.location.pathname) {
+            startNavigation(parsed.pathname);
+          }
         } catch {
-          startNavigation(url);
+          // Ignore
         }
       }
       return originalPushState.apply(this, args);
-    };
-
-    window.history.replaceState = function (...args) {
-      const url = args[2];
-      if (url && typeof url === 'string') {
-        try {
-          const parsed = new URL(url, window.location.href);
-          startNavigation(parsed.pathname);
-        } catch {
-          startNavigation(url);
-        }
-      }
-      return originalReplaceState.apply(this, args);
     };
 
     // Error & Cancellation resolution: Ensure loading state always resolves
@@ -224,7 +252,6 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       window.removeEventListener('unhandledrejection', handleError);
       window.removeEventListener('keydown', handleKeyDown);
       window.history.pushState = originalPushState;
-      window.history.replaceState = originalReplaceState;
     };
   }, [startNavigation, endNavigation]);
 
@@ -242,7 +269,8 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
           <UdyamPipelineLoader
             showText={true}
             loop={false}
-            duration={1.65}
+            duration={1.15}
+            onComplete={handleInitialComplete}
             fullScreen={false}
             transparent={true}
           />

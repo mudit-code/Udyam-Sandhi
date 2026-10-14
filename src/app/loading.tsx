@@ -5,7 +5,7 @@ export default function Loading() {
     <div className="min-h-[70vh] flex items-center justify-center py-12">
       <UdyamPipelineLoader
         fullScreen={false}
-        showText={false}
+        showText={true}
         loop={true}
         duration={1.35}
         transparent={true}

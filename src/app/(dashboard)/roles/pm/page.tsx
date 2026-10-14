@@ -1,431 +1,315 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo, useTransition } from "react";
 import { 
   Rocket, 
   X, 
-  Upload, 
-  Paperclip, 
   FileText, 
-  Download, 
   Loader2,
   Plus,
   Search,
-  ArrowLeft,
   ExternalLink,
-  AlertCircle
+  CheckCircle2,
+  Clock,
+  Activity,
+  Building2,
+  ChevronRight,
+  AlertCircle,
+  Play,
+  Star,
+  Settings,
+  Sparkles,
+  Lock
 } from "lucide-react";
 import Link from "next/link";
-import { DemoFillButton } from "@/components/demo/DemoFillButton";
-import { getPilotTaskAssignmentDemoVariant } from "@/lib/demo/demoFill";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
+import { 
+  getPilotManagerDashboardDataAction, 
+  assignPilotTaskToPMAction, 
+  startPilotForStartupAction,
+  generateStartupPilotMilestonesAction
+} from "@/app/actions/pilot";
 
-const DEFAULT_PM_TASKS = [
+const STATIC_MILESTONE_TASKS = [
   {
-    id: "pm-1",
-    topic: "Western Corridor AI Traffic Sandbox Trial",
-    description: "Multi-intersection signal adaptation and emergency EV pre-emption in live sandbox zone.",
-    status: "Active Sandbox",
-    attachmentName: "western_corridor_pilot_specs.pdf",
-    attachmentSize: 2450000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 12, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-2",
+    id: "pm-static-2",
     topic: "Automated Water Quality Sensing Grid",
     description: "Real-time telemetry verification across 14 municipal filtration outflows.",
     status: "Milestone Review",
-    attachmentName: "water_quality_milestone_eval.pdf",
-    attachmentSize: 1840000,
-    attachmentType: "application/pdf",
     dateAssigned: "Oct 11, 2026",
-    pilotHref: "/pilots"
+    pilotHref: "/pilots",
   },
   {
-    id: "pm-3",
-    topic: "Drone Fleet Airspace Geofencing Protocol",
-    description: "Static and dynamic corridor deconfliction with Directorate General of Civil Aviation parameters.",
-    status: "Active Sandbox",
-    attachmentName: "geofence_sandbox_protocol.pdf",
-    attachmentSize: 3120000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 10, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-4",
-    topic: "Smart Grid Dynamic Peak Load Shifting",
-    description: "Substation automated tiering under simulated 120% load surge conditions.",
-    status: "Sealed",
-    attachmentName: "grid_sealed_audit_signoff.pdf",
-    attachmentSize: 4210000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 09, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-5",
-    topic: "Biometric Edge-Verification Protocol",
-    description: "Zero-latency facial match under low-bandwidth connectivity at transit hubs.",
-    status: "Active Sandbox",
-    attachmentName: "edge_biometric_spec.pdf",
-    attachmentSize: 1450000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 08, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-6",
+    id: "pm-static-6",
     topic: "EV Fast Charging Dynamic Tariff Trial",
     description: "Grid integration pilot across 8 commercial charging nodes with automated billing verification.",
     status: "Milestone Review",
-    attachmentName: "ev_tariff_trial_audit.pdf",
-    attachmentSize: 2980000,
-    attachmentType: "application/pdf",
     dateAssigned: "Oct 07, 2026",
-    pilotHref: "/pilots"
+    pilotHref: "/pilots",
+  },
+];
+
+const STATIC_SEALED_TASKS = [
+  {
+    id: "pm-static-4",
+    topic: "Smart Grid Dynamic Peak Load Shifting",
+    description: "Substation automated tiering under simulated 120% load surge conditions.",
+    status: "Sealed",
+    dateAssigned: "Oct 09, 2026",
+    pilotHref: "/pilots",
   },
   {
-    id: "pm-7",
-    topic: "Municipal Waste Sorting Optical Sensors",
-    description: "High-speed conveyor sorting accuracy benchmarks for recycled polymers.",
-    status: "Active Sandbox",
-    attachmentName: "optical_sorting_specs.pdf",
-    attachmentSize: 2210000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 06, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-8",
+    id: "pm-static-8",
     topic: "Port Authority Logistics Telematics Sandbox",
     description: "RFID and vision tracking of maritime container turnaround SLA compliance.",
     status: "Sealed",
-    attachmentName: "port_telematics_final.pdf",
-    attachmentSize: 3890000,
-    attachmentType: "application/pdf",
     dateAssigned: "Oct 05, 2026",
-    pilotHref: "/pilots"
+    pilotHref: "/pilots",
   },
-  {
-    id: "pm-9",
-    topic: "Healthcare Cold-Chain IoT Telemetry",
-    description: "End-to-end vaccine storage temperature logging with tamper-evident cryptographic proofs.",
-    status: "Active Sandbox",
-    attachmentName: "coldchain_iot_protocol.pdf",
-    attachmentSize: 1670000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 04, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-10",
-    topic: "Autonomous Patrol Drone Perimeter Trail",
-    description: "Night surveillance reliability and thermal threat identification across perimeter boundaries.",
-    status: "Milestone Review",
-    attachmentName: "drone_perimeter_interim.pdf",
-    attachmentSize: 4750000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 03, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-11",
-    topic: "Rural Telemedicine Offline Gateway Sandbox",
-    description: "Store-and-forward ECG and vital telemetry over low-bitrate intermittent cellular networks.",
-    status: "Active Sandbox",
-    attachmentName: "telemed_offline_gateway.pdf",
-    attachmentSize: 2050000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 02, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-12",
-    topic: "Smart Streetlight IoT Luminaire Sandbox",
-    description: "Dynamic dimming and ambient light sensing across 400 municipal luminaires.",
-    status: "Sealed",
-    attachmentName: "luminaire_sealed_validation.pdf",
-    attachmentSize: 1980000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Oct 01, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-13",
-    topic: "Disaster Early-Warning Mesh Network Trial",
-    description: "Rapid-deploy seismic and inundation acoustic sensors with LoRa mesh redundancy.",
-    status: "Milestone Review",
-    attachmentName: "mesh_failover_test.pdf",
-    attachmentSize: 3100000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Sep 30, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-14",
-    topic: "Solar Microgrid Islanding Validation",
-    description: "Sub-20ms grid disconnect and decentralized storage synchronization testing.",
-    status: "Active Sandbox",
-    attachmentName: "microgrid_islanding_spec.pdf",
-    attachmentSize: 2650000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Sep 29, 2026",
-    pilotHref: "/pilots"
-  },
-  {
-    id: "pm-15",
-    topic: "Urban Forest LiDAR Canopy Biomass Analysis",
-    description: "3D point cloud precision verification for municipal carbon sequestration registry.",
-    status: "Sealed",
-    attachmentName: "lidar_biomass_report.pdf",
-    attachmentSize: 5200000,
-    attachmentType: "application/pdf",
-    dateAssigned: "Sep 28, 2026",
-    pilotHref: "/pilots"
-  }
 ];
 
-export default function PilotManagerDashboard() {
+export default function PilotManagerDashboard({ 
+  title, 
+  subtitle,
+  isDeptAdmin: propIsDeptAdmin,
+}: { 
+  title?: string; 
+  subtitle?: string; 
+  isDeptAdmin?: boolean;
+} = {}) {
   const [tasks, setTasks] = useState<any[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // Load from localStorage on client mount to eliminate hydration mismatch
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("pm_tasks_store_v2");
-      if (saved) {
-        setTasks(JSON.parse(saved));
+  const [activePilots, setActivePilots] = useState<any[]>([]);
+  const [availableChallenges, setAvailableChallenges] = useState<any[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isDeptAdmin, setIsDeptAdmin] = useState<boolean>(() => {
+    if (propIsDeptAdmin !== undefined) return propIsDeptAdmin;
+    if (typeof window !== "undefined") {
+      const cookie = document.cookie || "";
+      if (cookie.includes("simulation_user=admin-user") || cookie.includes("simulation_user=admin%40gov.in")) {
+        return true;
       }
-    } catch (e) {
-      // Ignore
     }
-    setIsLoaded(true);
-  }, []);
+    return false;
+  });
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [managedTask, setManagedTask] = useState<any>(null);
+  const [selectedFilter, setSelectedFilter] = useState<"MY_TASKS" | "ACTIVE" | "MILESTONE" | "SEALED">("MY_TASKS");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState<"ALL" | "SANDBOX" | "MILESTONE" | "SEALED">("ALL");
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
-
-  const [newTask, setNewTask] = useState({ topic: "", description: "" });
-  const [attachedFile, setAttachedFile] = useState<{
-    file?: File;
-    name: string;
-    size: number;
-    type?: string;
-  } | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedChallengeId, setSelectedChallengeId] = useState<string>("");
   const [isAssigning, setIsAssigning] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [startingPilotId, setStartingPilotId] = useState<string | null>(null);
+  const [managedTask, setManagedTask] = useState<any>(null);
+  const [selectedTaskForStartups, setSelectedTaskForStartups] = useState<any | null>(null);
+  const [manageStartup, setManageStartup] = useState<any | null>(null);
+  const [isGeneratingMilestones, setIsGeneratingMilestones] = useState(false);
+  const [manageMessage, setManageMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const [revokeWarningTask, setRevokeWarningTask] = useState<any>(null);
-
-  // Sync custom tasks to localStorage after mount
-  useEffect(() => {
-    if (!isLoaded) return;
+  // Load dashboard data from server action
+  const loadDashboardData = async () => {
     try {
-      localStorage.setItem("pm_tasks_store_v2", JSON.stringify(tasks));
-    } catch (e) {
-      // Ignore
-    }
-  }, [tasks, isLoaded]);
-
-  // Adjust page size dynamically based on viewport height
-  useEffect(() => {
-    const updatePageSize = () => {
-      const h = window.innerHeight;
-      if (h > 1050) {
-        setPageSize(12);
-      } else if (h > 900) {
-        setPageSize(10);
-      } else if (h > 720) {
-        setPageSize(8);
-      } else {
-        setPageSize(6);
+      const data = await getPilotManagerDashboardDataAction();
+      setTasks(data.tasks || []);
+      setActivePilots(data.activePilots || []);
+      setAvailableChallenges(data.availableChallenges || []);
+      if (propIsDeptAdmin === undefined && typeof data.isDeptAdmin === "boolean") {
+        setIsDeptAdmin(data.isDeptAdmin);
       }
-    };
-    updatePageSize();
-    window.addEventListener("resize", updatePageSize);
-    return () => window.removeEventListener("resize", updatePageSize);
+      if (data.availableChallenges?.length > 0 && !selectedChallengeId) {
+        setSelectedChallengeId(data.availableChallenges[0].id);
+      }
+      return data;
+    } catch (err) {
+      console.error("Failed to load PM dashboard data:", err);
+      return null;
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboardData();
   }, []);
 
-  // Reset to first page on filter, search, or pageSize change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedFilter, pageSize]);
-
-  const formatFileSize = (bytes?: number | null) => {
-    if (!bytes) return "";
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  const handleRefresh = async () => {
+    setIsLoadingData(true);
+    await loadDashboardData();
   };
 
-  const handleFileSelect = (file: File) => {
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadError("File exceeds the 10MB limit.");
-      return;
-    }
-    setUploadError(null);
-    setAttachedFile({
-      file,
-      name: file.name,
-      size: file.size,
-      type: file.type || "application/octet-stream",
-    });
-  };
-
-  const handleRevoke = () => {
-    if (!revokeWarningTask) return;
-    setTasks(prev => prev.filter(t => t.id !== revokeWarningTask.id));
-    setManagedTask(null);
-    setRevokeWarningTask(null);
-  };
-
-  const handleAssign = (e: React.FormEvent) => {
+  // Assign task to PM
+  const handleAssignTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTask.topic.trim()) return;
+    if (!selectedChallengeId) return;
 
     setIsAssigning(true);
-
-    setTimeout(() => {
-      const createdTask = {
-        id: "pm-" + Date.now(),
-        topic: newTask.topic,
-        description: newTask.description,
-        status: "Active Sandbox",
-        attachmentName: attachedFile?.name || null,
-        attachmentSize: attachedFile?.size || null,
-        attachmentType: attachedFile?.type || null,
-        dateAssigned: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        pilotHref: "/pilots",
-      };
-
-      setTasks(prev => [createdTask, ...prev]);
-      setIsAssigning(false);
+    try {
+      await assignPilotTaskToPMAction(selectedChallengeId);
+      await loadDashboardData();
       setIsModalOpen(false);
-      setNewTask({ topic: "", description: "" });
-      setAttachedFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }, 250);
+      setSelectedFilter("MY_TASKS");
+    } catch (err) {
+      console.error("Failed to assign pilot task:", err);
+    } finally {
+      setIsAssigning(false);
+    }
   };
 
+  // Start pilot for startup
+  const handleStartPilot = async (task: any, startup: any) => {
+    const targetKey = startup.pilotId || startup.id;
+    setStartingPilotId(targetKey);
+    try {
+      await startPilotForStartupAction({
+        pilotId: startup.pilotId,
+        applicationId: startup.id,
+        challengeId: task.challengeId,
+      });
+      const data = await loadDashboardData();
+      if (data && selectedTaskForStartups) {
+        const found = data.tasks?.find((t: any) => t.id === selectedTaskForStartups.id);
+        if (found) setSelectedTaskForStartups(found);
+      }
+    } catch (err) {
+      console.error("Failed to start pilot:", err);
+    } finally {
+      setStartingPilotId(null);
+    }
+  };
+
+  // Generate demo milestone data for a particular startup pilot
+  const handleGenerateStartupDemoMilestones = async (startup: any) => {
+    setIsGeneratingMilestones(true);
+    setManageMessage(null);
+    try {
+      const res = await generateStartupPilotMilestonesAction({
+        pilotId: startup.pilotId,
+        applicationId: startup.id,
+        challengeId: startup.challengeId,
+        startupId: startup.startupId,
+      });
+      setManageMessage({
+        type: "success",
+        text: "Demo milestone data generated! Reflected in this startup's pilot workspace.",
+      });
+      // Refresh dashboard data
+      const freshData = await loadDashboardData();
+      if (freshData && selectedTaskForStartups) {
+        const found = freshData.tasks?.find((t: any) => t.id === selectedTaskForStartups.id);
+        if (found) setSelectedTaskForStartups(found);
+      }
+      setTimeout(() => setManageMessage(null), 4000);
+    } catch (err: any) {
+      setManageMessage({
+        type: "error",
+        text: err.message || "Failed to generate demo milestone data.",
+      });
+    } finally {
+      setIsGeneratingMilestones(false);
+    }
+  };
+
+  // Selected challenge preview in modal
+  const selectedChallengePreview = useMemo(() => {
+    return availableChallenges.find((c) => c.id === selectedChallengeId) || null;
+  }, [availableChallenges, selectedChallengeId]);
+
+  // Counts
   const counts = useMemo(() => {
-    const sandbox = tasks.filter(t => t.status?.toLowerCase().includes("sandbox")).length;
-    const milestone = tasks.filter(t => t.status?.toLowerCase().includes("milestone")).length;
-    const sealed = tasks.filter(t => t.status?.toLowerCase().includes("sealed")).length;
     return {
-      all: tasks.length,
-      sandbox,
-      milestone,
-      sealed,
+      myTasks: tasks.length,
+      activePilots: activePilots.length,
+      milestone: STATIC_MILESTONE_TASKS.length,
+      sealed: STATIC_SEALED_TASKS.length,
     };
-  }, [tasks]);
+  }, [tasks, activePilots]);
 
-  const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
-      const matchesSearch = 
-        task.topic?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.attachmentName?.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      if (!matchesSearch) return false;
+  // Header Title & Subtitle based on role
+  const displayTitle = isDeptAdmin 
+    ? "Tasks List of Pilot Manager" 
+    : (title || "My Tasks");
 
-      if (selectedFilter === "SANDBOX") {
-        return task.status?.toLowerCase().includes("sandbox");
-      }
-      if (selectedFilter === "MILESTONE") {
-        return task.status?.toLowerCase().includes("milestone");
-      }
-      if (selectedFilter === "SEALED") {
-        return task.status?.toLowerCase().includes("sealed");
-      }
-      return true;
-    });
-  }, [tasks, searchQuery, selectedFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / pageSize));
-  const startIndex = filteredTasks.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endIndex = Math.min(currentPage * pageSize, filteredTasks.length);
-
-  const paginatedTasks = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredTasks.slice(start, start + pageSize);
-  }, [filteredTasks, currentPage, pageSize]);
+  const displaySubtitle = isDeptAdmin
+    ? "Pilot trial tasks assigned to Pilot Manager. Review shortlisted startups and initiate sandbox workspaces."
+    : (subtitle || "Review shortlisted startups and initiate sandbox workspaces.");
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 pb-4 sm:pb-6 max-w-7xl mx-auto w-full h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] flex flex-col overflow-hidden space-y-3 sm:space-y-4 animate-in fade-in duration-200">
       
-      {/* Minimal Header */}
+      {/* Header */}
       <div className="shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-2 border-b border-slate-200/80">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#10334A] tracking-tight flex items-center gap-2.5">
-            <span>Pilot Manager Governance</span>
+            <span>{displayTitle}</span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              {tasks.length}
+              {tasks.length + activePilots.length}
             </span>
           </h1>
+          <p className="text-xs text-slate-500 font-medium mt-0.5">{displaySubtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
-          >
-            <Plus size={16} />
-            <span>Assign a New Task</span>
-          </button>
-        </div>
+        {isDeptAdmin && (
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => {
+                if (availableChallenges.length > 0 && !selectedChallengeId) {
+                  setSelectedChallengeId(availableChallenges[0].id);
+                }
+                setIsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
+            >
+              <Plus size={16} />
+              <span>Assign a New Task</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Filter Tabs & Search Bar */}
       <div className="shrink-0 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-        {/* Minimal Tab Bar */}
+        {/* Tab Bar */}
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-medium text-slate-600 self-start">
           <button
             type="button"
-            onClick={() => setSelectedFilter("ALL")}
+            onClick={() => setSelectedFilter("MY_TASKS")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              selectedFilter === "ALL" 
-                ? "bg-white text-slate-900 shadow-xs font-semibold" 
+              selectedFilter === "MY_TASKS" 
+                ? "bg-white text-blue-900 shadow-xs font-bold" 
                 : "hover:text-slate-900"
             }`}
           >
-            All <span className="opacity-70 ml-1">({counts.all})</span>
+            Tasks from Admin <span className="opacity-70 ml-1">({counts.myTasks})</span>
           </button>
+
           <button
             type="button"
-            onClick={() => setSelectedFilter("SANDBOX")}
+            onClick={() => setSelectedFilter("ACTIVE")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              selectedFilter === "SANDBOX" 
-                ? "bg-white text-blue-800 shadow-xs font-semibold" 
+              selectedFilter === "ACTIVE" 
+                ? "bg-white text-blue-800 shadow-xs font-bold" 
                 : "hover:text-slate-900"
             }`}
           >
-            Active Sandbox <span className="opacity-70 ml-1">({counts.sandbox})</span>
+            Active Pilot <span className="opacity-70 ml-1">({counts.activePilots})</span>
           </button>
+
           <button
             type="button"
             onClick={() => setSelectedFilter("MILESTONE")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               selectedFilter === "MILESTONE" 
-                ? "bg-white text-amber-800 shadow-xs font-semibold" 
+                ? "bg-white text-amber-800 shadow-xs font-bold" 
                 : "hover:text-slate-900"
             }`}
           >
             Milestone Review <span className="opacity-70 ml-1">({counts.milestone})</span>
           </button>
+
           <button
             type="button"
             onClick={() => setSelectedFilter("SEALED")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               selectedFilter === "SEALED" 
-                ? "bg-white text-emerald-800 shadow-xs font-semibold" 
+                ? "bg-white text-emerald-800 shadow-xs font-bold" 
                 : "hover:text-slate-900"
             }`}
           >
@@ -433,188 +317,286 @@ export default function PilotManagerDashboard() {
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search pilot tasks..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest pilot tasks" onRefresh={handleRefresh} />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Clean Table Card: strictly fits within screen without page scrolling, only rows scroll internally */}
+      {/* Main Content Area */}
       <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         
-        {/* Table / List Header Row (Pinned) */}
-        <div className="shrink-0 hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-          <div className="col-span-5">Pilot Task</div>
-          <div className="col-span-2">Status</div>
-          <div className="col-span-2">Attachment</div>
-          <div className="col-span-1">Assigned</div>
-          <div className="col-span-2 text-right">Action</div>
-        </div>
-
-        {/* Task List Items (Only this area scrolls) */}
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
-          {paginatedTasks.map(task => {
-            const isSandbox = task.status?.toLowerCase().includes("sandbox");
-            const isMilestone = task.status?.toLowerCase().includes("milestone");
-            const isSealed = task.status?.toLowerCase().includes("sealed");
-
-            return (
-              <div 
-                key={task.id} 
-                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 md:items-center"
-              >
-                {/* Topic & Title */}
-                <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${
-                    isSealed ? 'bg-emerald-500' :
-                    isSandbox ? 'bg-blue-500' :
-                    isMilestone ? 'bg-amber-500' : 'bg-slate-300'
-                  }`} />
-                  
+        {/* ============================================================== */}
+        {/* VIEW 1: MY TASKS (Admin Assigned Tasks for PM) */}
+        {/* ============================================================== */}
+        {selectedFilter === "MY_TASKS" && (
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+            {isLoadingData ? (
+              <div className="flex items-center justify-center py-20 text-slate-400">
+                <Loader2 size={24} className="animate-spin text-blue-600 mr-2" />
+                <span className="text-sm font-medium">Loading assigned tasks...</span>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                  <Rocket size={24} />
+                </div>
+                <h3 className="font-bold text-slate-800 text-base mb-1">No Pilot Tasks in My Tasks</h3>
+                <p className="text-xs text-slate-500 max-w-md mb-4 leading-relaxed">
+                  Pilot Manager has no tasks assigned yet. In Admin dashboard, click <strong>&quot;Assign a New Task&quot;</strong> to forward a shortlisted Problem Statement to the Pilot Manager.
+                </p>
+                {isDeptAdmin && (
                   <button
-                    onClick={() => setManagedTask(task)}
-                    className="text-left font-medium text-slate-900 hover:text-blue-600 transition-colors text-sm truncate cursor-pointer"
-                    title={task.topic}
+                    onClick={() => setIsModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer"
                   >
-                    {task.topic}
+                    <Plus size={14} />
+                    <span>Assign a New Task Now</span>
                   </button>
-                </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th className="py-3 px-4 whitespace-nowrap">Challenge</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Assigned Date</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Eligible Startups</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {tasks
+                        .filter(t => !searchQuery || t.topic?.toLowerCase().includes(searchQuery.toLowerCase()))
+                        .map((task) => {
+                          const rawStatus = (task.status || "").toLowerCase();
+                          let displayStatus: "assigned" | "ongoing" | "completed" = "assigned";
+                          if (rawStatus.includes("active") || rawStatus.includes("ongoing") || rawStatus.includes("progress")) {
+                            displayStatus = "ongoing";
+                          } else if (rawStatus.includes("complete") || rawStatus.includes("seal") || rawStatus.includes("close")) {
+                            displayStatus = "completed";
+                          } else {
+                            displayStatus = "assigned";
+                          }
 
-                {/* Status Pill */}
-                <div className="md:col-span-2 flex items-center">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                    isSealed
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : isSandbox
-                      ? 'bg-blue-50 text-blue-800 border-blue-200'
-                      : isMilestone
-                      ? 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
-                  }`}>
-                    {task.status}
-                  </span>
-                </div>
-
-                {/* Attached File */}
-                <div className="md:col-span-2 flex items-center min-w-0 text-xs">
-                  {task.attachmentName ? (
-                    <span
-                      className="inline-flex items-center gap-1 text-slate-600 font-medium truncate group cursor-pointer"
-                      title={task.attachmentName}
-                      onClick={() => setManagedTask(task)}
-                    >
-                      <Paperclip size={13} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
-                      <span className="truncate max-w-[130px]">{task.attachmentName}</span>
-                      <Download size={11} className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                    </span>
-                  ) : (
-                    <span className="text-slate-400 text-xs">—</span>
-                  )}
-                </div>
-
-                {/* Assigned Date */}
-                <div className="md:col-span-1 text-xs text-slate-500 whitespace-nowrap">
-                  {task.dateAssigned || "—"}
-                </div>
-
-                {/* Action Button */}
-                <div className="md:col-span-2 flex items-center justify-end gap-2 pt-1 md:pt-0">
-                  <Link 
-                    href="/pilots"
-                    className="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer border border-blue-200"
-                  >
-                    <span>Workspaces</span>
-                    <ExternalLink size={12} />
-                  </Link>
-
-                  <button 
-                    onClick={() => setManagedTask(task)}
-                    className="p-1 text-slate-400 hover:text-slate-600 rounded transition-colors cursor-pointer"
-                    title="View details"
-                  >
-                    <FileText size={15} />
-                  </button>
+                          return (
+                            <tr key={task.id} className="hover:bg-slate-50/70 transition-colors">
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <div className="font-bold text-[#10334A] text-sm flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                                  <span>{task.topic}</span>
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                {task.dateAssigned}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                {displayStatus === "ongoing" ? (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                    Ongoing
+                                  </span>
+                                ) : displayStatus === "completed" ? (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Completed
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                    Assigned
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span className="inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/80">
+                                  {task.startups?.length || 0}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button
+                                  onClick={() => setSelectedTaskForStartups(task)}
+                                  className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                                >
+                                  <span>View</span>
+                                  <ChevronRight size={13} />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            );
-          })}
-
-          {filteredTasks.length === 0 && (
-            <div className="flex-1 flex flex-col items-center justify-center py-16 px-4 space-y-2 text-center">
-              <p className="font-semibold text-slate-700 text-sm">No active pilot tasks to manage</p>
-              <p className="text-xs text-slate-400">
-                {searchQuery 
-                  ? "Try searching with different keywords." 
-                  : "No pilot tasks found under this category filter."}
-              </p>
-              {(searchQuery || selectedFilter !== "ALL") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedFilter("ALL");
-                  }}
-                  className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer pt-1"
-                >
-                  Clear filter
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Pagination & Records Summary Bar (Pinned) */}
-        <div className="shrink-0 px-5 py-3 border-t border-slate-200 bg-slate-50/90 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-          <div className="text-xs text-slate-500 font-medium">
-            {filteredTasks.length > 0 ? (
-              <span>Showing <span className="font-semibold text-slate-700">{startIndex}</span> to <span className="font-semibold text-slate-700">{endIndex}</span> of <span className="font-semibold text-slate-700">{filteredTasks.length}</span> records</span>
-            ) : (
-              <span>0 of 0 records</span>
             )}
           </div>
+        )}
 
-          <div className="flex items-center gap-3 self-end sm:self-center">
-            <span className="text-xs text-slate-600 font-semibold bg-white px-2.5 py-1 rounded-md border border-slate-200">
-              {filteredTasks.length === 0 
-                ? "0 of 0 records" 
-                : `${endIndex} of ${filteredTasks.length} records`}
-            </span>
+        {/* ============================================================== */}
+        {/* VIEW 2: ACTIVE PILOT (Running Pilot Workspaces) */}
+        {/* ============================================================== */}
+        {selectedFilter === "ACTIVE" && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+              <div>Startup</div>
+              <div>Project / Challenge Statement</div>
+              <div>Stage / Status</div>
+              <div className="text-right">Action</div>
+            </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1 || filteredTasks.length === 0}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages || filteredTasks.length === 0}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
-              >
-                Next
-              </button>
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
+              {activePilots.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center py-20 px-4 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                    <Activity size={24} />
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-base mb-1">No Active Pilots Running</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mb-4 leading-relaxed">
+                    Start a pilot from the <strong>&quot;My Tasks&quot;</strong> tab by selecting a shortlisted startup and clicking &quot;Start Pilot&quot;.
+                  </p>
+                  <button
+                    onClick={() => setSelectedFilter("MY_TASKS")}
+                    className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <span>Go to My Tasks</span>
+                  </button>
+                </div>
+              ) : (
+                activePilots
+                  .filter(p => 
+                    !searchQuery || 
+                    p.application.startup.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.challenge.title.toLowerCase().includes(searchQuery.toLowerCase())
+                  )
+                  .map((pilot) => (
+                    <div 
+                      key={pilot.id}
+                      className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-blue-50/30 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px_120px] gap-2 md:gap-4 md:items-center"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full shrink-0 bg-blue-500" />
+                        <span className="font-bold text-slate-900 text-sm truncate" title={pilot.application.startup.name}>
+                          {pilot.application.startup.name}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <Link
+                          href={`/pilots/${pilot.id}`}
+                          className="text-left font-medium text-slate-900 hover:text-blue-600 transition-colors text-sm truncate block"
+                          title={pilot.challenge.title}
+                        >
+                          {pilot.challenge.title}
+                        </Link>
+                      </div>
+
+                      <div className="flex items-center">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border bg-blue-50 text-blue-800 border-blue-200">
+                          <Activity size={12} className="text-blue-600" />
+                          <span>Pilot Active</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-end pt-1 md:pt-0">
+                        <Link 
+                          href={`/pilots/${pilot.id}`} 
+                          className="inline-flex items-center gap-1.5 bg-[#10334A] hover:bg-[#164464] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                        >
+                          <span>Workspace</span>
+                          <ChevronRight size={13} />
+                        </Link>
+                      </div>
+                    </div>
+                  ))
+              )}
             </div>
           </div>
-        </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 3: MILESTONE REVIEW */}
+        {/* ============================================================== */}
+        {selectedFilter === "MILESTONE" && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="shrink-0 hidden md:grid md:grid-cols-12 gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+              <div className="col-span-6">Pilot Topic</div>
+              <div className="col-span-3">Status</div>
+              <div className="col-span-3 text-right">Action</div>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
+              {STATIC_MILESTONE_TASKS.map((t) => (
+                <div key={t.id} className="px-5 py-3.5 border-b border-slate-200 flex flex-col md:grid md:grid-cols-12 gap-2 md:items-center">
+                  <div className="md:col-span-6 font-medium text-sm text-slate-900">{t.topic}</div>
+                  <div className="md:col-span-3">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                      {t.status}
+                    </span>
+                  </div>
+                  <div className="md:col-span-3 text-right">
+                    <Link href="/pilots" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline">
+                      <span>Workspaces</span>
+                      <ExternalLink size={12} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 4: SEALED */}
+        {/* ============================================================== */}
+        {selectedFilter === "SEALED" && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="shrink-0 hidden md:grid md:grid-cols-12 gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+              <div className="col-span-6">Pilot Topic</div>
+              <div className="col-span-3">Status</div>
+              <div className="col-span-3 text-right">Action</div>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 flex flex-col">
+              {STATIC_SEALED_TASKS.map((t) => (
+                <div key={t.id} className="px-5 py-3.5 border-b border-slate-200 flex flex-col md:grid md:grid-cols-12 gap-2 md:items-center">
+                  <div className="md:col-span-6 font-medium text-sm text-slate-900">{t.topic}</div>
+                  <div className="md:col-span-3">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      {t.status}
+                    </span>
+                  </div>
+                  <div className="md:col-span-3 text-right">
+                    <Link href="/pilots" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
+                      <span>Sealed Audit</span>
+                      <ExternalLink size={12} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
       </div>
 
-      {/* Clean Assign Task Modal */}
+      {/* ============================================================== */}
+      {/* POPUP: ASSIGN PILOT TASK (Screenshot 2: PS Selector Only)       */}
+      {/* ============================================================== */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            {/* Modal Header */}
+            {/* Modal Header: Title, Icon, X button (No Demo Fill Button) */}
             <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
@@ -622,157 +604,95 @@ export default function PilotManagerDashboard() {
                 </div>
                 <h3 className="text-base font-bold text-[#10334A]">Assign Pilot Task</h3>
               </div>
-              <div className="flex items-center gap-2">
-                <DemoFillButton
-                  onFill={(variantIndex) => {
-                    const variant = getPilotTaskAssignmentDemoVariant(variantIndex);
-                    setNewTask({ topic: variant.topic, description: variant.description });
-                    setAttachedFile({
-                      name: variant.attachmentName,
-                      size: 2450000,
-                      type: "application/pdf",
-                    });
-                  }}
-                />
-                <button 
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setAttachedFile(null);
-                    setUploadError(null);
-                  }}
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
             </div>
             
-            {/* Modal Form */}
-            <form onSubmit={handleAssign} className="p-5 space-y-4">
+            {/* Modal Form: PS Selector instead of all input boxes */}
+            <form onSubmit={handleAssignTask} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Pilot Objective / Topic <span className="text-blue-600">*</span>
-                </label>
-                <input 
-                  type="text" 
-                  value={newTask.topic}
-                  onChange={(e) => setNewTask({...newTask, topic: e.target.value})}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm font-medium"
-                  placeholder="e.g. Western Corridor AI Traffic Sandbox Trial"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Milestone Scope &amp; Deliverables <span className="text-blue-600">*</span>
-                </label>
-                <textarea 
-                  value={newTask.description}
-                  onChange={(e) => setNewTask({...newTask, description: e.target.value})}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm min-h-[90px] resize-y"
-                  placeholder="Describe sandbox parameters, target SLA guardrails, and evidence verification..."
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Trial Protocol / Specification (Optional)
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Select Shortlisted Problem Statement <span className="text-blue-600">*</span>
                 </label>
                 
-                {attachedFile ? (
-                  <div className="flex items-center justify-between p-3 bg-blue-50/60 border border-blue-200 rounded-lg">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <FileText size={16} className="text-blue-600 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 truncate">{attachedFile.name}</p>
-                        <p className="text-[11px] text-slate-400">
-                          {formatFileSize(attachedFile.size)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAttachedFile(null);
-                        if (fileInputRef.current) fileInputRef.current.value = "";
-                      }}
-                      className="p-1 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
-                    >
-                      <X size={15} />
-                    </button>
+                {availableChallenges.length === 0 ? (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
+                    No Problem Statements currently have shortlisted startups awaiting pilot. Please run Stage 2 shortlisting first.
                   </div>
                 ) : (
-                  <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragLeave={() => setIsDragging(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                        handleFileSelect(e.dataTransfer.files[0]);
-                      }
-                    }}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
-                      isDragging 
-                        ? 'border-blue-500 bg-blue-50/50' 
-                        : 'border-slate-200 hover:border-blue-300 bg-slate-50/50 hover:bg-white'
-                    }`}
+                  <select
+                    value={selectedChallengeId}
+                    onChange={(e) => setSelectedChallengeId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                    required
                   >
-                    <input 
-                      ref={fileInputRef}
-                      type="file" 
-                      className="hidden" 
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          handleFileSelect(e.target.files[0]);
-                        }
-                      }}
-                      accept=".pdf,.docx,.doc,.txt,.xlsx,.csv"
-                    />
-                    <Upload size={18} className="mx-auto text-slate-400 mb-1" />
-                    <p className="text-xs text-slate-600 font-medium">
-                      Click or drag trial specification document
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      PDF, DOCX up to 10MB
-                    </p>
-                  </div>
-                )}
-
-                {uploadError && (
-                  <p className="text-xs text-red-600 font-medium mt-1 flex items-center gap-1">
-                    <AlertCircle size={12} />
-                    <span>{uploadError}</span>
-                  </p>
+                    {availableChallenges.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        {ch.title} ({ch.shortlistedCount} Shortlisted Startups)
+                      </option>
+                    ))}
+                  </select>
                 )}
               </div>
 
+              {/* Selected PS Preview Card */}
+              {selectedChallengePreview && (
+                <div className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-xl space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#10334A] text-sm">
+                      {selectedChallengePreview.title}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[10px]">
+                      {selectedChallengePreview.shortlistedCount} Shortlisted
+                    </span>
+                  </div>
+
+                  <p className="text-slate-500 text-[11px]">
+                    Department: <strong>{selectedChallengePreview.departmentName}</strong> · Domain: <strong>{selectedChallengePreview.domain || "Civic Tech"}</strong>
+                  </p>
+
+                  <div className="pt-2 border-t border-blue-200/60">
+                    <span className="font-semibold text-slate-700 block mb-1 text-[11px]">
+                      Eligible Shortlisted Startups:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedChallengePreview.startups.map((st: any) => (
+                        <span 
+                          key={st.id}
+                          className="px-2 py-0.5 bg-white border border-blue-200 rounded-md text-[11px] font-medium text-slate-800"
+                        >
+                          {st.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-[11px] text-slate-400">
+                Forwarding this task will grant the Pilot Manager governance to choose startups and initiate pilot trials.
+              </p>
+
               {/* Form Actions */}
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button 
                   type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setAttachedFile(null);
-                    setUploadError(null);
-                  }}
+                  onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
-                  disabled={isAssigning}
+                  disabled={isAssigning || availableChallenges.length === 0}
                   className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors text-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isAssigning && <Loader2 size={14} className="animate-spin" />}
-                  <span>{isAssigning ? "Assigning..." : "Assign Pilot Task"}</span>
+                  <span>{isAssigning ? "Forwarding..." : "Forward to Pilot Manager"}</span>
                 </button>
               </div>
             </form>
@@ -780,110 +700,316 @@ export default function PilotManagerDashboard() {
         </div>
       )}
 
-      {/* Clean Task Details Modal */}
-      {managedTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="text-base font-bold text-[#10334A]">Pilot Task Details</h3>
-              <button 
-                onClick={() => setManagedTask(null)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+      {/* Modal: Pilot Eligible Startups for Selected PS (Dept Admin) */}
+      {selectedTaskForStartups && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/50">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                    Challenge
+                  </span>
+                  <span className="text-xs text-slate-400 font-medium">
+                    {selectedTaskForStartups.dateAssigned}
+                  </span>
+                </div>
+                <h2 className="text-lg font-bold text-[#10334A]">
+                  {selectedTaskForStartups.topic}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilot-eligible startups shortlisted for this challenge. Review trial status, ratings, and workspaces.
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedTaskForStartups(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
-            
-            <div className="p-5 space-y-4">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                    managedTask.status?.toLowerCase().includes('sealed')
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : managedTask.status?.toLowerCase().includes('sandbox')
-                      ? 'bg-blue-50 text-blue-800 border-blue-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}>
-                    {managedTask.status}
-                  </span>
 
-                  {managedTask.dateAssigned && (
-                    <span className="text-xs text-slate-400">
-                      Assigned {managedTask.dateAssigned}
-                    </span>
-                  )}
+            {/* Modal Body: Startups Table */}
+            <div className="p-5 overflow-y-auto flex-1">
+              {(!selectedTaskForStartups.startups || selectedTaskForStartups.startups.length === 0) ? (
+                <div className="text-center py-12 text-slate-400 text-sm">
+                  No pilot-eligible startups found for this problem statement.
                 </div>
+              ) : (
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th className="py-3 px-4">Startup</th>
+                        <th className="py-3 px-4">Pilot Status</th>
+                        <th className="py-3 px-4">Field Rating</th>
+                        <th className="py-3 px-4 text-right">Pilot</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {selectedTaskForStartups.startups.map((st: any) => {
+                        const isCompleted = st.pilotStatus === "COMPLETED" || st.pilotStatus === "FINAL_APPROVED" || st.pilotStatus === "VALIDATED";
+                        const isActive = st.pilotStatus === "PILOT_ACTIVE" || st.pilotStatus === "ACTIVE";
 
-                <h4 className="text-base font-bold text-[#10334A]">{managedTask.topic}</h4>
-              </div>
-              
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
-                {managedTask.description || "No description provided."}
-              </div>
+                        return (
+                          <tr key={st.id} className="hover:bg-slate-50/60 transition-colors">
+                            <td className="py-3.5 px-4 font-bold text-[#10334A]">
+                              <div className="text-sm">{st.name}</div>
+                              <div className="text-[11px] text-slate-400 font-medium">
+                                DPIIT: {st.dpiitNumber || "Verified"}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              {isActive ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                                  Active Pilot
+                                </span>
+                              ) : isCompleted ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 size={12} className="text-emerald-600" />
+                                  Completed
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                  <Clock size={12} className="text-amber-600" />
+                                  Awaiting Pilot
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              {!st.allMilestonesVerified ? (
+                                <span 
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-400 bg-slate-50 border border-slate-200 cursor-not-allowed"
+                                  title="Rating is locked until all milestone deliverables & evidence are verified by the Pilot Manager"
+                                >
+                                  <Lock size={11} className="text-slate-400" />
+                                  <span>Rating Locked</span>
+                                </span>
+                              ) : st.avgRating ? (
+                                <Link
+                                  href={st.pilotId ? `/pilots/${st.pilotId}/feedback` : `/pilots`}
+                                  className="inline-flex items-center gap-1.5 hover:underline"
+                                  title="View ratings"
+                                >
+                                  <span className="font-bold text-orange-600 text-xs">★ {st.avgRating}/5.0</span>
+                                  <span className="text-[10px] text-slate-400 font-medium">({st.ratingCount || 1} reviews)</span>
+                                </Link>
+                              ) : (
+                                <span className="text-slate-400 text-[11px] font-medium">No ratings yet</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              {/* Dept Admin: Manage popup controls */}
+                              {isDeptAdmin ? (
+                                <div className="flex items-center justify-end gap-2">
+                                  {(isActive || isCompleted) && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <CheckCircle2 size={12} className="text-emerald-600" />
+                                      {isCompleted ? "Completed" : "Active in Pilots"}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setManageStartup({
+                                        ...st,
+                                        challengeTopic: selectedTaskForStartups.topic,
+                                        challengeId: selectedTaskForStartups.challengeId,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                                    title="Manage pilot workspace & demo data"
+                                  >
+                                    <Settings size={12} />
+                                    <span>Manage</span>
+                                    <ChevronRight size={12} />
+                                  </button>
+                                </div>
+                              ) : (
+                                /* Pilot Manager: Start control & Workspace link */
+                                isActive || isCompleted ? (
+                                  <div className="flex items-center justify-end gap-2">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <CheckCircle2 size={12} className="text-emerald-600" />
+                                      Active in Pilots
+                                    </span>
+                                    {st.pilotId && (
+                                      <Link
+                                        href={`/pilots/${st.pilotId}`}
+                                        className="inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+                                      >
+                                        <span>Workspace</span>
+                                        <ExternalLink size={11} />
+                                      </Link>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartPilot(selectedTaskForStartups, st)}
+                                    disabled={startingPilotId === (st.pilotId || st.id)}
+                                    className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs hover:shadow-xs"
+                                  >
+                                    {startingPilotId === (st.pilotId || st.id) ? (
+                                      <Loader2 size={12} className="animate-spin" />
+                                    ) : (
+                                      <Play size={11} className="fill-current" />
+                                    )}
+                                    <span>{startingPilotId === (st.pilotId || st.id) ? "Starting..." : "Start"}</span>
+                                  </button>
+                                )
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
 
-              {managedTask.attachmentName && (
-                <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText size={16} className="text-blue-600 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-800 truncate">{managedTask.attachmentName}</p>
-                      <p className="text-[11px] text-slate-400">{formatFileSize(managedTask.attachmentSize)}</p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-blue-600 font-semibold rounded-lg text-xs">
-                    <Download size={13} /> Attached
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex justify-end">
+              <button
+                onClick={() => setSelectedTaskForStartups(null)}
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Startup Pilot Modal (Dept Admin) */}
+      {manageStartup && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-100 bg-slate-50/80 flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full font-mono">
+                    Pilot Management
                   </span>
+                  <span className="text-xs text-slate-400">
+                    DPIIT: {manageStartup.dpiitNumber || "Verified"}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-[#10334A] leading-snug">
+                  {manageStartup.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-sm" title={manageStartup.challengeTopic}>
+                  {manageStartup.challengeTopic}
+                </p>
+              </div>
+              <button
+                onClick={() => setManageStartup(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-4">
+              {manageMessage && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                    manageMessage.type === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}
+                >
+                  {manageMessage.type === "success" ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
+                  <span>{manageMessage.text}</span>
                 </div>
               )}
 
-              {/* Actions */}
-              <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
-                <button 
-                  onClick={() => setRevokeWarningTask(managedTask)}
-                  className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs transition-colors cursor-pointer"
-                >
-                  Revoke Task
-                </button>
-
-                <button 
-                  onClick={() => setManagedTask(null)}
-                  className="px-4 py-1.5 rounded-lg bg-[#10334A] text-white font-semibold hover:bg-[#1a4a6b] transition-colors text-xs cursor-pointer"
-                >
-                  Close
-                </button>
+              {/* Option 1: Open Workspace */}
+              <div className="p-4 rounded-xl border border-slate-200 hover:border-blue-300 bg-white transition-all shadow-2xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
+                      <ExternalLink size={16} />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#10334A]">Open Workspace</h4>
+                      <p className="text-[11px] text-slate-500">Access full pilot milestones, telemetry, and evidence</p>
+                    </div>
+                  </div>
+                  <Link
+                    href={manageStartup.pilotId ? `/pilots/${manageStartup.pilotId}` : `/pilots`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors shadow-2xs shrink-0"
+                  >
+                    <span>Open Workspace</span>
+                    <ChevronRight size={12} />
+                  </Link>
+                </div>
               </div>
+
+              {/* Option 2: Demo Data */}
+              <div className="p-4 rounded-xl border border-slate-200 hover:border-purple-300 bg-white transition-all shadow-2xs space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center font-bold shrink-0 mt-0.5">
+                      <Sparkles size={16} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs font-bold text-[#10334A]">Demo Data</h4>
+                        <span className="text-[10px] font-bold uppercase bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded font-mono">
+                          Simulate
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5 leading-normal">
+                        Generates submitted milestone deliverables, evidence reports, and attachments for this startup.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateStartupDemoMilestones(manageStartup)}
+                    disabled={isGeneratingMilestones}
+                    title="Generates realistic demo milestones and submitted evidence for this startup's pilot workspace so the Pilot Manager can review and verify them"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isGeneratingMilestones ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin text-purple-200" />
+                        <span>Generating Demo Data...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={13} className="text-purple-200" />
+                        <span>Demo Data</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setManageStartup(null)}
+                className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Revoke Warning Modal */}
-      {revokeWarningTask && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="p-5">
-              <h3 className="text-base font-bold text-slate-900 mb-2">Revoke Task?</h3>
-              <p className="text-xs text-slate-600 mb-5 leading-relaxed">
-                Are you sure you want to revoke <strong>"{revokeWarningTask.topic}"</strong>? This action cannot be undone.
-              </p>
-              <div className="flex gap-2 justify-end">
-                <button 
-                  onClick={() => setRevokeWarningTask(null)}
-                  className="px-3 py-1.5 rounded-lg text-slate-600 font-medium hover:bg-slate-50 transition-colors text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleRevoke}
-                  className="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors text-xs flex items-center gap-1.5 cursor-pointer"
-                >
-                  Revoke
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

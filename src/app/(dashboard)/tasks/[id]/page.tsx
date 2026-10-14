@@ -34,9 +34,33 @@ export default async function TaskActionPage({ params }: { params: Promise<{ id:
     redirect(`/studio/new?task=${task.id}&title=${encodeURIComponent(task.topic)}`);
   }
 
-  // PUBLISHED -> open evaluation tab in the CO's dashboard
+  // PUBLISHED -> open applications (Stage 1) or evaluations (Stage 2)
   if (rawStatus === 'PUBLISHED') {
-    redirect(challenge ? `/evaluations?challengeId=${challenge.id}` : `/evaluations`);
+    let hasStageOneCompleted = false;
+    if (challenge) {
+      const isForwarded = await prisma.auditEvent.findFirst({
+        where: {
+          objectType: "Challenge",
+          objectId: challenge.id,
+          action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+        },
+      });
+
+      const stage2Apps = await prisma.application.count({
+        where: {
+          challengeId: challenge.id,
+          status: { in: ["STAGE2_SUBMITTED", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT"] },
+        },
+      });
+
+      hasStageOneCompleted = Boolean(isForwarded) || stage2Apps > 0;
+    }
+
+    if (hasStageOneCompleted) {
+      redirect(challenge ? `/evaluations?challengeId=${challenge.id}` : `/evaluations`);
+    } else {
+      redirect(challenge ? `/applications?challengeId=${challenge.id}` : `/applications`);
+    }
   }
 
   // UNDER_REVIEW / SENT FOR APPROVAL -> clean tab with status & View in Detail button

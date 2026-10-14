@@ -248,15 +248,15 @@ export function UdyamPipelineLoader({
       {showText && (
         <motion.div
           className="flex flex-col items-center justify-center text-center mt-3 pointer-events-none"
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{
-            opacity: [0, 1],
-            y: [10, 0],
+            opacity: 1,
+            y: 0,
           }}
           transition={{
-            duration: 0.55,
+            duration: 0.35,
             ease: "easeOut",
-            delay: 0.45,
+            delay: 0.05,
           }}
         >
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900 leading-tight">

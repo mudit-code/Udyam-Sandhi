@@ -3,9 +3,27 @@ import { getSimulationUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PilotsClient } from "@/components/pilots/PilotsClient";
 
+export const dynamic = "force-dynamic";
+
 export default async function PilotsPage() {
   const user = await getSimulationUser();
   if (!user) redirect("/");
+
+  // Guard: Pilot list is reserved strictly for Department Admin / Admin, Pilot Managers, and Startups (their own proposals).
+  // Challenge Owners cannot access the pilot desk.
+  const isDeptAdmin = user.roles.some((r: any) =>
+    ["DEPARTMENT_ADMIN", "ADMIN"].includes(r.role?.name || (r as any).name)
+  );
+  const isPilotManager = user.roles.some((r: any) =>
+    (r.role?.name || (r as any).name) === "PILOT_MANAGER"
+  );
+  const isStartup = user.roles.some((r: any) =>
+    (r.role?.name || (r as any).name) === "STARTUP"
+  );
+
+  if (!isDeptAdmin && !isPilotManager && !isStartup) {
+    redirect("/evaluations");
+  }
 
   const pilotSelect = {
     id: true,
@@ -37,6 +55,15 @@ export default async function PilotsPage() {
   if (user.roles.some((r) => r.role.name === "STARTUP") && user.startupId) {
     pilots = await prisma.pilot.findMany({
       where: { application: { startupId: user.startupId } },
+      select: pilotSelect,
+    });
+  } else if (isPilotManager && !isDeptAdmin) {
+    // For Pilot Manager: only show pilots that have been forwarded/started into active/completed state
+    pilots = await prisma.pilot.findMany({
+      where: {
+        status: { in: ["PILOT_ACTIVE", "ACTIVE", "COMPLETED", "VALIDATED", "FINAL_APPROVED"] },
+        ...(user.departmentId ? { challenge: { departmentId: user.departmentId } } : {}),
+      },
       select: pilotSelect,
     });
   } else {

@@ -14,6 +14,7 @@ import {
   ArrowRight,
   AlertCircle
 } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 export interface ChallengeItem {
   id: string;
@@ -34,7 +35,11 @@ export function ChallengeStudioClient({
   challenges: initialChallenges,
   isOwner = true,
 }: ChallengeStudioClientProps) {
-  const [challenges] = useState<ChallengeItem[]>(initialChallenges);
+  const [challenges, setChallenges] = useState<ChallengeItem[]>(initialChallenges);
+
+  useEffect(() => {
+    setChallenges(initialChallenges);
+  }, [initialChallenges]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | "DRAFT" | "UNDER_REVIEW" | "REVISION" | "PUBLISHED">("ALL");
 
@@ -260,16 +265,19 @@ export function ChallengeStudioClient({
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search challenges, domain..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest challenges" />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search challenges, domain..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+            />
+          </div>
         </div>
       </div>
 

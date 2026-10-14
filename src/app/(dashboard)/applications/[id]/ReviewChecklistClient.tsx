@@ -9,7 +9,6 @@ import {
   AlertTriangle, 
   ShieldCheck, 
   ShieldAlert, 
-  Star, 
   Loader2 
 } from "lucide-react";
 import { DemoFillButton } from "@/components/demo/DemoFillButton";
@@ -18,6 +17,7 @@ import { getEligibilityReviewDemoVariant } from "@/lib/demo/demoFill";
 interface ReviewChecklistClientProps {
   applicationId: string;
   isOwner: boolean;
+  isWindowClosed?: boolean;
   status: string;
   submittedOnTime: boolean;
   isFormatPlausible: boolean;
@@ -35,6 +35,7 @@ const REASON_OPTIONS = [
 export function ReviewChecklistClient({
   applicationId,
   isOwner,
+  isWindowClosed = true,
   status,
   submittedOnTime,
   isFormatPlausible,
@@ -61,15 +62,12 @@ export function ReviewChecklistClient({
     initialData?.eligibilityReasonCodes || []
   );
   const [remark, setRemark] = useState(initialData?.eligibilityRemark || "");
-  const [approachFitRating, setApproachFitRating] = useState<number>(
-    initialData?.approachFitRating || 4
-  );
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Can review only if application is submitted or in revision
-  const canReview = isOwner && (status === "APPLICATION_SUBMITTED" || status === "NEEDS_CORRECTION");
+  // Can review only if application is submitted or in revision and window is closed
+  const canReview = isOwner && (status === "APPLICATION_SUBMITTED" || status === "NEEDS_CORRECTION") && isWindowClosed;
 
   const handleReasonToggle = (code: string) => {
     setSelectedReasons((prev) =>
@@ -86,9 +84,6 @@ export function ReviewChecklistClient({
     setDecision(variant.decision === "NEEDS_CORRECTION" ? "NOT_ELIGIBLE" : variant.decision as any);
     setSelectedReasons(variant.reasonCodes);
     setRemark(variant.eligibilityRemark);
-    if (variant.approachFitRating) {
-      setApproachFitRating(variant.approachFitRating);
-    }
     setError(null);
   };
 
@@ -118,10 +113,6 @@ export function ReviewChecklistClient({
         setError("You must tick 'I checked the certificate' before marking Eligible.");
         return;
       }
-      if (!approachFitRating || approachFitRating < 1 || approachFitRating > 5) {
-        setError("Approach Fit Rating (1 to 5) is required for Eligible applications.");
-        return;
-      }
     } else {
       if (selectedReasons.length === 0) {
         setError("Please select at least one reason code for ineligibility.");
@@ -143,7 +134,6 @@ export function ReviewChecklistClient({
         areaFitConfirmed,
         reasonCodes: selectedReasons,
         remark: remark.trim(),
-        approachFitRating: decision === "ELIGIBLE" ? approachFitRating : undefined,
       });
       router.refresh();
     } catch (err: any) {
@@ -171,6 +161,18 @@ export function ReviewChecklistClient({
           <DemoFillButton onFill={handleDemoFill} />
         )}
       </div>
+
+      {!isWindowClosed && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-start gap-2.5">
+          <AlertTriangle size={16} className="text-amber-700 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold block">Application Submission Window is Open</span>
+            <span className="text-[11px] text-amber-800">
+              Applications are currently arriving. Individual evaluation and review decisions are locked until the application window is closed by the Department Admin.
+            </span>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-800 flex items-center gap-2">
@@ -362,42 +364,21 @@ export function ReviewChecklistClient({
 
         {/* SUB-SECTION: Eligible Details */}
         {decision === "ELIGIBLE" && (
-          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-4 animate-in fade-in">
-            <div>
-              <label className="text-xs font-bold text-emerald-950 block mb-1">
-                Approach Fit Rating (1–5) <span className="text-red-500">*</span>
-              </label>
-              <p className="text-[11px] text-emerald-900 leading-normal mb-2 italic">
-                Guide: &ldquo;How clearly does the approach address the stated measure and guardrails?&rdquo;
-              </p>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => setApproachFitRating(val)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                      approachFitRating === val
-                        ? "bg-emerald-700 text-white shadow-xs"
-                        : "bg-white text-emerald-900 border border-emerald-300 hover:bg-emerald-100"
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
+          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3 animate-in fade-in">
+            <div className="flex items-center gap-2 text-emerald-900 text-xs font-bold">
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <span>Startup marked Eligible for Stage 2 Longlist</span>
             </div>
-
             <div>
               <label className="text-xs font-bold text-emerald-950 block mb-1">
-                One-Line Note <span className="text-emerald-700 font-normal">(optional)</span>
+                Reviewer Note <span className="text-emerald-700 font-normal">(optional)</span>
               </label>
               <input
                 type="text"
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                placeholder="Brief justification of fit rating..."
-                className="w-full p-2.5 bg-white border border-emerald-300 rounded-xl text-xs text-slate-800 outline-none"
+                placeholder="Optional notes or remarks regarding eligibility confirmation..."
+                className="w-full p-2.5 bg-white border border-emerald-300 rounded-xl text-xs text-slate-800 outline-none placeholder:text-slate-400"
               />
             </div>
           </div>

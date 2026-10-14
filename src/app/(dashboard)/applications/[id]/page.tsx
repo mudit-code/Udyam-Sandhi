@@ -98,6 +98,10 @@ export default async function ApplicationDetailPage({
     );
   };
 
+  const isWindowClosed = application.challenge.applicationsCloseAt
+    ? new Date(application.challenge.applicationsCloseAt) <= new Date()
+    : false;
+
   return (
     <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300">
       
@@ -373,6 +377,7 @@ export default async function ApplicationDetailPage({
             <ReviewChecklistClient
               applicationId={application.id}
               isOwner={isChallengeOwner}
+              isWindowClosed={isWindowClosed}
               status={application.status}
               submittedOnTime={isSubmittedOnTime}
               isFormatPlausible={isFormatPlausible}
@@ -384,7 +389,6 @@ export default async function ApplicationDetailPage({
                 areaFitConfirmed: application.areaFitConfirmed,
                 eligibilityReasonCodes: application.eligibilityReasonCodes,
                 eligibilityRemark: application.eligibilityRemark,
-                approachFitRating: application.approachFitRating,
               }}
             />
           )}

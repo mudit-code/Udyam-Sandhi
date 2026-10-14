@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { RoleSelect } from "@/components/RoleSelect";
 
-export default function LoginClient() {
+export default function LoginClient({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
@@ -44,10 +44,15 @@ export default function LoginClient() {
 
   return (
     <div className="min-h-screen bg-[#F6EFE9] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="max-w-md w-full mb-4">
+      <div className="max-w-md w-full mb-4 flex items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-1.5 text-slate-500 hover:text-[#10334A] font-medium text-sm transition-colors">
           &larr; Back to Portal
         </Link>
+        {isLoggedIn && (
+          <Link href="/dashboard" className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1 rounded-full transition-colors">
+            Go to Dashboard &rarr;
+          </Link>
+        )}
       </div>
 
       <div className="max-w-md w-full shrink-0 bg-[#FAFAFA] rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
@@ -108,11 +113,18 @@ export default function LoginClient() {
           <button 
             type="submit" 
             disabled={loading}
-            className="w-full bg-orange-600 text-white font-bold py-3 rounded-xl hover:bg-orange-700 focus:ring-4 focus:ring-orange-600/30 transition-all shadow-lg shadow-orange-600/20 disabled:opacity-50 mt-4"
+            className="w-full bg-orange-600 text-white font-bold py-3 rounded-xl hover:bg-orange-700 focus:ring-4 focus:ring-orange-600/30 transition-all shadow-lg shadow-orange-600/20 disabled:opacity-50 mt-4 cursor-pointer"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
+
+        <p className="text-center text-sm text-slate-500 mt-6">
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="text-orange-600 font-bold hover:underline">
+            Sign Up
+          </Link>
+        </p>
       </div>
     </div>
   );

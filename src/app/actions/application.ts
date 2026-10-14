@@ -145,22 +145,7 @@ export async function createAndSubmitApplicationService({
     }
   }
 
-  // 4. Auto-assign evaluator: strictly the challenge's Challenge Owner
-  if (challenge.ownerUserId) {
-    const existingAssignment = await prisma.evaluationAssignment.findFirst({
-      where: { applicationId: application.id, evaluatorId: challenge.ownerUserId },
-    });
-    if (!existingAssignment) {
-      await prisma.evaluationAssignment.create({
-        data: {
-          applicationId: application.id,
-          evaluatorId: challenge.ownerUserId,
-        },
-      });
-    }
-  }
-
-  // 5. Audit Log
+  // 4. Audit Log
   await prisma.auditEvent.create({
     data: {
       actorId,
@@ -188,9 +173,9 @@ export async function startApplication(challengeId: string) {
     throw new Error("Challenge is not published or does not exist");
   }
 
-  const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+  const isDemo = false;
 
-  if (!isDemo && challenge.applicationsCloseAt && new Date(challenge.applicationsCloseAt) < new Date()) {
+  if (challenge.applicationsCloseAt && new Date(challenge.applicationsCloseAt) < new Date()) {
     throw new Error("Applications for this challenge are closed.");
   }
 
@@ -210,7 +195,7 @@ export async function startApplication(challengeId: string) {
         challengeId,
         startupId: user.startupId,
         status: "DRAFT",
-        isDemo: isDemo,
+        isDemo: false,
       },
     });
   }
@@ -408,14 +393,15 @@ export async function reviewEligibility({
     !application.challenge.applicationsCloseAt ||
     new Date(application.challenge.applicationsCloseAt) > new Date();
 
+  if (isWindowOpen) {
+    throw new Error("Application window is still open. Actions are locked until the application window closes.");
+  }
+
   let finalStatus: string;
 
   if (decision === "ELIGIBLE") {
     if (!recognitionChecked) {
       throw new Error("Recognition must be confirmed by checking the certificate before marking Eligible.");
-    }
-    if (!approachFitRating || approachFitRating < 1 || approachFitRating > 5) {
-      throw new Error("Approach fit rating (1 to 5) is required for eligible applications.");
     }
     finalStatus = "ELIGIBLE";
   } else {
@@ -448,7 +434,7 @@ export async function reviewEligibility({
       areaFitConfirmed,
       eligibilityReasonCodes: finalStatus === "ELIGIBLE" ? [] : reasonCodes,
       eligibilityRemark: remark.trim(),
-      approachFitRating: finalStatus === "ELIGIBLE" ? approachFitRating : null,
+      approachFitRating: null,
       reviewedById: user.id,
       reviewedAt: new Date(),
     },
@@ -471,7 +457,6 @@ export async function reviewEligibility({
       oldValue: oldStatus,
       newValue: JSON.stringify({
         status: finalStatus,
-        rating: approachFitRating,
         reasons: reasonCodes,
         remark: remark.trim(),
       }),
@@ -556,19 +541,15 @@ export async function confirmLonglistAction(challengeId: string) {
   const eligibleApps = await prisma.application.findMany({
     where: { challengeId, status: "ELIGIBLE" },
     orderBy: [
-      { approachFitRating: "desc" },
       { firstSubmittedAt: "asc" },
     ],
   });
-
-  const N = challenge.proposalsToEvaluate || 4;
 
   let rank = 1;
   const longlistUpdates = [];
 
   for (const app of eligibleApps) {
-    const isTopN = rank <= N;
-    const newStatus = isTopN ? "LONGLISTED" : "NOT_ADVANCED";
+    const newStatus = "LONGLISTED";
 
     await prisma.application.update({
       where: { id: app.id },
@@ -582,7 +563,6 @@ export async function confirmLonglistAction(challengeId: string) {
       appId: app.id,
       rank,
       status: newStatus,
-      rating: app.approachFitRating,
     });
 
     rank++;
@@ -596,9 +576,7 @@ export async function confirmLonglistAction(challengeId: string) {
       objectId: challengeId,
       newValue: JSON.stringify({
         totalEligible: eligibleApps.length,
-        cutoffN: N,
-        longlistedCount: Math.min(eligibleApps.length, N),
-        notAdvancedCount: Math.max(0, eligibleApps.length - N),
+        longlistedCount: eligibleApps.length,
         updates: longlistUpdates,
       }),
     },
@@ -606,13 +584,17 @@ export async function confirmLonglistAction(challengeId: string) {
 
   revalidatePath(`/applications`);
   revalidatePath(`/evaluations`);
-  return { success: true, count: eligibleApps.length, longlisted: Math.min(eligibleApps.length, N) };
+  return { success: true, count: eligibleApps.length, longlisted: eligibleApps.length };
 }
 
 /**
- * Action: Forward Longlisted Applications to Evaluations Desk
+ * Action: Forward Longlisted Applications to Stage 2 / Evaluations Desk
  * Triggered after application window closes to push applications into Stage 2 evaluations.
  */
+export async function forwardToStage2Action(challengeId: string) {
+  return forwardToEvaluationsAction(challengeId);
+}
+
 export async function forwardToEvaluationsAction(challengeId: string) {
   const user = await getSimulationUser();
   if (!user) throw new Error("Unauthorized");
@@ -630,27 +612,41 @@ export async function forwardToEvaluationsAction(challengeId: string) {
 
   const evaluatorId = challenge.ownerUserId || user.id;
 
-  // Auto-create evaluation assignments for all longlisted / stage 2 applications
+  // Auto-create evaluation assignments ONLY for applications that have actually submitted Stage 2
   let assignedCount = 0;
   for (const app of challenge.applications) {
-    const existing = await prisma.evaluationAssignment.findFirst({
-      where: { applicationId: app.id, evaluatorId },
-    });
-    if (!existing) {
-      await prisma.evaluationAssignment.create({
-        data: {
-          applicationId: app.id,
-          evaluatorId,
-        },
+    if (app.status === "STAGE2_SUBMITTED" || app.status === "EVALUATION") {
+      const existing = await prisma.evaluationAssignment.findFirst({
+        where: { applicationId: app.id, evaluatorId },
       });
-      assignedCount++;
+      if (!existing) {
+        await prisma.evaluationAssignment.create({
+          data: {
+            applicationId: app.id,
+            evaluatorId,
+          },
+        });
+        assignedCount++;
+      }
     }
+  }
+
+  // Ensure any premature assignments for applications that have NOT submitted Stage 2 are cleaned up
+  const longlistedAppIds = challenge.applications
+    .filter((a) => a.status === "LONGLISTED")
+    .map((a) => a.id);
+  if (longlistedAppIds.length > 0) {
+    await prisma.evaluationAssignment.deleteMany({
+      where: {
+        applicationId: { in: longlistedAppIds },
+      },
+    });
   }
 
   await prisma.auditEvent.create({
     data: {
       actorId: user.id,
-      action: "FORWARDED_TO_STAGE2_EVALUATIONS",
+      action: "FORWARDED_TO_STAGE2",
       objectType: "Challenge",
       objectId: challengeId,
       newValue: JSON.stringify({
@@ -663,6 +659,7 @@ export async function forwardToEvaluationsAction(challengeId: string) {
   revalidatePath(`/applications`);
   revalidatePath(`/evaluations`);
   revalidatePath(`/roles/co`);
+  revalidatePath(`/tasks`);
 
   return { success: true, count: challenge.applications.length, assignedCount };
 }

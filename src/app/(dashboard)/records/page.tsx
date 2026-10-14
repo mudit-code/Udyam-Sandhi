@@ -3,6 +3,9 @@ import { getSimulationUser } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FileBadge, ChevronRight, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
+
+export const dynamic = "force-dynamic";
 
 export default async function RecordsPage() {
   const user = await getSimulationUser();
@@ -32,6 +35,7 @@ export default async function RecordsPage() {
           </h1>
           <p className="text-slate-500 mt-2 ml-15">Review verified pilot records and formal procurement decisions.</p>
         </div>
+        <TableRefreshButton title="Fetch latest verified records" />
       </div>
 
       <div className="grid grid-cols-1 gap-4">

@@ -20,7 +20,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const isGov = user.roles.some((r: any) => ['CHALLENGE_OWNER', 'DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER'].includes(r.role.name));
   const isStartup = user.roles.some((r: any) => ['STARTUP'].includes(r.role.name));
   const isDeptAdmin = user.roles.some((r: any) => r.role.name === 'DEPARTMENT_ADMIN');
-  const isChallengeOwner = user.roles.some((r: any) => r.role.name === 'CHALLENGE_OWNER');
+  const isChallengeOwner = !isDeptAdmin && user.roles.some((r: any) => r.role.name === 'CHALLENGE_OWNER');
+  const isPilotManager = !isDeptAdmin && user.roles.some((r: any) => r.role.name === 'PILOT_MANAGER');
 
   const header = (
     <div className="flex items-center justify-between w-full">
@@ -33,12 +34,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
       user={{
         name: user.name,
         initial: user.name.charAt(0),
-        role: ROLE_NAMES[user.roles[0]?.role.name] || user.roles[0]?.role.name.replace(/_/g, ' ') || 'User'
+        role: (() => {
+          const ROLE_PRIORITY = ['DEPARTMENT_ADMIN', 'PILOT_MANAGER', 'PROCUREMENT_OFFICER', 'CHALLENGE_OWNER', 'STARTUP'];
+          const roleNames = user.roles.map((r: any) => r.role.name);
+          const primary = ROLE_PRIORITY.find(rp => roleNames.includes(rp)) || roleNames[0];
+          return ROLE_NAMES[primary] || primary?.replace(/_/g, ' ') || 'User';
+        })()
       }}
       isGov={isGov}
       isStartup={isStartup}
       isDeptAdmin={isDeptAdmin}
       isChallengeOwner={isChallengeOwner}
+      isPilotManager={isPilotManager}
       header={header}
     >
       {children}

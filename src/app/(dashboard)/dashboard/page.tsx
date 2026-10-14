@@ -22,6 +22,7 @@ export default async function DashboardPage() {
   const isAuditor = user.roles.some(r => r.role.name === 'PROCUREMENT_OFFICER');
   const isDeptAdmin = user.roles.some(r => r.role.name === 'DEPARTMENT_ADMIN');
   const isChallengeOwner = user.roles.some(r => r.role.name === 'CHALLENGE_OWNER');
+  const isPilotManager = user.roles.some(r => r.role.name === 'PILOT_MANAGER');
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 sm:space-y-8">
@@ -37,6 +38,7 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap gap-3">
             {user.roles
               .filter((r: any) => !(isDeptAdmin && (r.role.name === 'CHALLENGE_OWNER' || r.role.name === 'PILOT_MANAGER')))
+              .filter((r: any) => !(isPilotManager && r.role.name === 'CHALLENGE_OWNER'))
               .map((r: any) => (
               <span key={r.roleId} className="px-3 py-1 bg-slate-100 text-[#405C66] text-sm rounded-lg font-bold border border-slate-200 shadow-sm">
                 {ROLE_NAMES[r.role.name] || r.role.name.replace(/_/g, ' ')}
@@ -70,8 +72,8 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        {/* Challenge Owner: Assigned Tasks */}
-        {!isDeptAdmin && isChallengeOwner && (
+        {/* Challenge Owner: Assigned Tasks (hidden for PM) */}
+        {!isDeptAdmin && isChallengeOwner && !isPilotManager && (
           <Link href="/tasks" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <ListTodo size={24} />
@@ -81,8 +83,19 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        {/* Challenge Owner: Create Challenge (Hidden for Dept Admin) */}
-        {!isDeptAdmin && isChallengeOwner && (
+        {/* Pilot Manager: Assigned Tasks */}
+        {!isDeptAdmin && isPilotManager && (
+          <Link href="/tasks" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
+            <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <ListTodo size={24} />
+            </div>
+            <h3 className="font-bold text-[#10334A] mb-2">Tasks from Admin</h3>
+            <p className="text-sm text-slate-500 flex-1">View and execute pilot trial tasks assigned to you by the Department Admin.</p>
+          </Link>
+        )}
+
+        {/* Challenge Owner: Create Challenge (hidden for PM) */}
+        {!isDeptAdmin && isChallengeOwner && !isPilotManager && (
           <Link href="/studio/new" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Flag size={24} />
@@ -97,12 +110,12 @@ export default async function DashboardPage() {
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Rocket size={24} />
             </div>
-            <h3 className="font-bold text-[#10334A] mb-2">Discover Opportunities</h3>
+            <h3 className="font-bold text-[#10334A] mb-2">Challenges</h3>
             <p className="text-sm text-slate-500 flex-1">Browse published government challenges and submit your Stage A application.</p>
           </Link>
         )}
 
-        {isGov && !isDeptAdmin && (
+        {isGov && !isDeptAdmin && !isPilotManager && (
           <Link href="/evaluations" className="group bg-white p-6 rounded-2xl border shadow-sm hover:border-orange-300 hover:shadow-md transition-all text-left flex flex-col">
             <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <CheckCircle size={24} />

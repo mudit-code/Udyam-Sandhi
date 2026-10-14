@@ -74,6 +74,11 @@ export const getSimulationUser = cache(async (): Promise<SimulationUser | null> 
     return null;
   }
 
+  // Fast-path for simulated demo personas (instant resolution, 0ms DB latency)
+  if (MOCK_USERS[userId]) {
+    return MOCK_USERS[userId] as unknown as SimulationUser;
+  }
+
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },

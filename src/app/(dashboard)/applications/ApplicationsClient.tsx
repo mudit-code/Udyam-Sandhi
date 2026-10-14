@@ -24,6 +24,7 @@ import {
 import { confirmLonglistAction, forwardToEvaluationsAction } from "@/app/actions/application";
 import { fastTrackLonglistAction } from "@/app/actions/demo";
 import { Stage2SubmissionModal } from "@/components/Stage2SubmissionModal";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 interface ApplicationsClientProps {
   applications: any[];
@@ -32,6 +33,7 @@ interface ApplicationsClientProps {
   isChallengeOwner: boolean;
   challenges: any[];
   filterChallengeId?: string;
+  forwardedChallengeIds?: string[];
 }
 
 export function ApplicationsClient({
@@ -41,6 +43,7 @@ export function ApplicationsClient({
   isChallengeOwner,
   challenges,
   filterChallengeId,
+  forwardedChallengeIds = [],
 }: ApplicationsClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>("ALL");
@@ -50,12 +53,23 @@ export function ApplicationsClient({
     challenges.find((c) => applications.some((a) => a.challengeId === c.id))?.id ||
     (challenges.length > 0 ? challenges[0].id : "")
   );
+  const [localForwardedIds, setLocalForwardedIds] = useState<string[]>(forwardedChallengeIds);
   const [isConfirmingLonglist, setIsConfirmingLonglist] = useState(false);
   const [longlistMessage, setLonglistMessage] = useState<string | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [stage2App, setStage2App] = useState<any>(null);
   const [isAutoChecking, setIsAutoChecking] = useState(false);
   const [isForwarding, setIsForwarding] = useState(false);
+
+  useEffect(() => {
+    if (filterChallengeId) {
+      setSelectedChallengeId(filterChallengeId);
+    }
+  }, [filterChallengeId]);
+
+  useEffect(() => {
+    setLocalForwardedIds(forwardedChallengeIds);
+  }, [forwardedChallengeIds]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
@@ -104,7 +118,17 @@ export function ApplicationsClient({
   }, [challengeApps]);
 
   const longlistedCount = useMemo(
-    () => challengeApps.filter((a) => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED").length,
+    () =>
+      challengeApps.filter((a) =>
+        [
+          "LONGLISTED",
+          "STAGE2_SUBMITTED",
+          "EVALUATION",
+          "EVALUATION_COMPLETED",
+          "SHORTLISTED_FOR_PILOT",
+          "NOT_SHORTLISTED",
+        ].includes(a.status)
+      ).length,
     [challengeApps]
   );
   const eligibleOnlyCount = useMemo(
@@ -157,8 +181,6 @@ export function ApplicationsClient({
     return challengeApps
       .filter((a) => a.status === "ELIGIBLE" || a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED" || a.status === "NOT_ADVANCED")
       .sort((a, b) => {
-        const ratingDiff = (b.approachFitRating || 0) - (a.approachFitRating || 0);
-        if (ratingDiff !== 0) return ratingDiff;
         const dateA = a.firstSubmittedAt ? new Date(a.firstSubmittedAt).getTime() : 0;
         const dateB = b.firstSubmittedAt ? new Date(b.firstSubmittedAt).getTime() : 0;
         return dateA - dateB;
@@ -166,15 +188,30 @@ export function ApplicationsClient({
   }, [challengeApps]);
 
   const N = selectedChallenge?.proposalsToEvaluate || 4;
-  const isLonglistAlreadyConfirmed = challengeApps.some((a) => a.status === "LONGLISTED" || a.status === "STAGE2_SUBMITTED" || a.status === "NOT_ADVANCED");
+  const isSelectedChallengeForwarded = Boolean(localForwardedIds.includes(selectedChallengeId));
+  const isStage2Started = useMemo(() => {
+    if (!selectedChallengeId) return false;
+    if (localForwardedIds.includes(selectedChallengeId)) return true;
+    if (selectedChallenge && ["EVALUATION", "PILOT", "COMPLETED"].includes(selectedChallenge.status)) return true;
+    return challengeApps.some((a) =>
+      [
+        "STAGE2_SUBMITTED",
+        "EVALUATION",
+        "EVALUATION_COMPLETED",
+        "SHORTLISTED_FOR_PILOT",
+        "NOT_SHORTLISTED",
+      ].includes(a.status)
+    );
+  }, [selectedChallengeId, localForwardedIds, selectedChallenge, challengeApps]);
+  const isLonglistAlreadyConfirmed = longlistedCount > 0;
 
   const handleAutoCheckLonglist = async () => {
-    if (!selectedChallengeId) return;
+    if (!selectedChallengeId || isStage2Started) return;
     setIsAutoChecking(true);
     setLonglistMessage(null);
     try {
       const res = await fastTrackLonglistAction(selectedChallengeId);
-      setLonglistMessage(`Submissions auto-reviewed: Longlisted Top ${res.longlisted} proposals. Window remains open for new submissions.`);
+      setLonglistMessage(`Submissions auto-reviewed: Longlisted all ${res.longlisted} eligible proposals.`);
       router.refresh();
     } catch (err: any) {
       setLonglistMessage(err.message || "Failed to auto-check submissions");
@@ -183,15 +220,18 @@ export function ApplicationsClient({
     }
   };
 
-  const handleForwardToEvaluations = async () => {
+  const handleForwardToStage2 = async () => {
     if (!selectedChallengeId) return;
     setIsForwarding(true);
     setLonglistMessage(null);
     try {
       await forwardToEvaluationsAction(selectedChallengeId);
-      router.push(`/evaluations?challengeId=${selectedChallengeId}`);
+      setLocalForwardedIds(prev => [...new Set([...prev, selectedChallengeId])]);
+      setLonglistMessage("Results forwarded to Stage 2! Longlisted startups can now fill their Stage 2 proposal forms.");
+      router.refresh();
     } catch (err: any) {
-      setLonglistMessage(err.message || "Failed to forward to evaluations");
+      setLonglistMessage(err.message || "Failed to forward to Stage 2");
+    } finally {
       setIsForwarding(false);
     }
   };
@@ -202,7 +242,7 @@ export function ApplicationsClient({
     setLonglistMessage(null);
     try {
       const res = await confirmLonglistAction(selectedChallengeId);
-      setLonglistMessage(`Longlist confirmed successfully: Top ${res.longlisted} advanced to Stage 2 evaluations.`);
+      setLonglistMessage(`Longlist confirmed successfully: All ${res.longlisted} eligible startups advanced.`);
       router.refresh();
     } catch (err: any) {
       setLonglistMessage(err.message || "Failed to confirm longlist");
@@ -227,7 +267,6 @@ export function ApplicationsClient({
       "Startup Name",
       "DPIIT Number",
       "Status",
-      "Approach Fit Rating",
       "Submitted Date",
       "Operating Sectors",
       "Review Remarks / Reason",
@@ -266,7 +305,6 @@ export function ApplicationsClient({
       escapeCsv(app.startup?.name || "Startup"),
       escapeCsv(app.startup?.dpiitNumber || "N/A"),
       escapeCsv(formatStatus(app.status)),
-      escapeCsv(app.approachFitRating ? `${app.approachFitRating}/5` : "Unrated"),
       escapeCsv(app.firstSubmittedAt ? new Date(app.firstSubmittedAt).toISOString().split("T")[0] : "N/A"),
       escapeCsv((app.startup?.sectorTags || []).join(", ")),
       escapeCsv(app.eligibilityRemark || (app.eligibilityReasonCodes || []).join("; ") || "Verified"),
@@ -335,7 +373,7 @@ export function ApplicationsClient({
             color: "bg-purple-100 text-purple-900 border-purple-300",
             dot: "bg-purple-600",
             icon: <Presentation size={12} className="text-purple-700" />,
-            desc: "Stage 2 technical proposal and attachments submitted for scoring.",
+            desc: "Stage 2 technical proposal qualified. Pilot trial allocation is awaited.",
           };
         case "LONGLISTED":
           return {
@@ -441,11 +479,6 @@ export function ApplicationsClient({
               {challengeApps.length}
             </span>
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {isStartup
-              ? "Track Stage 1 proposal review verdicts, requested corrections, and longlist selections."
-              : "Review eligibility, assign 1–5 approach fit ratings, and confirm the Top-N longlist cut-off."}
-          </p>
         </div>
 
         {/* Challenge selector for Challenge Owner if multiple challenges */}
@@ -494,98 +527,103 @@ export function ApplicationsClient({
               Governance
             </span>
             <span className="text-slate-600 truncate">
-              <strong>{selectedChallenge.title}</strong>: Cut-off places (Top N): <strong className="text-slate-900">{N}</strong> • Window:{" "}
+              Window:{" "}
               <strong className={isWindowClosed ? "text-red-700" : "text-emerald-700"}>
-                {isWindowClosed ? "Closed" : "Open"}
+                {isWindowClosed ? "Closed" : "Open (Submissions Arriving)"}
               </strong>
+              {longlistedCount > 0 && (
+                <> • Longlist: <strong className="text-purple-700 font-bold">{longlistedCount} Startups</strong></>
+              )}
             </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             {!isWindowClosed ? (
-              pendingCount > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-slate-500 text-xs italic hidden md:inline">
+                  Window is open — actions unlock once closed by Admin
+                </span>
                 <button
                   type="button"
-                  onClick={handleAutoCheckLonglist}
-                  disabled={isAutoChecking}
-                  className="px-3.5 py-1.5 bg-[#F28832] hover:bg-[#e07722] disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
+                  disabled
+                  title="Actions locked until application window closes"
+                  className="px-3.5 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-semibold cursor-not-allowed flex items-center gap-1.5 opacity-80"
                 >
-                  {isAutoChecking ? (
-                    <>
-                      <Loader2 size={13} className="animate-spin" />
-                      <span>Reviewing Submissions...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={13} />
-                      <span>Auto-Check &amp; Longlist ({pendingCount})</span>
-                    </>
-                  )}
+                  <Clock size={12} />
+                  <span>Actions Locked ({challengeApps.length} Received)</span>
                 </button>
-              ) : isLonglistAlreadyConfirmed ? (
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <CheckCircle2 size={12} className="text-emerald-600" />
-                    <span>Top-{N} Longlisted (Intake Open)</span>
-                  </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                {isStage2Started ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled
+                      title="Auto Check is disabled: Stage 2 has already started."
+                      className="px-3.5 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-semibold cursor-not-allowed flex items-center gap-1.5 opacity-75"
+                    >
+                      <Sparkles size={13} className="text-slate-400" />
+                      <span>Auto Check (Disabled in Stage 2)</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+                      <CheckCircle2 size={12} className="text-purple-600" />
+                      <span>Forwarded to Stage 2</span>
+                    </span>
+                    <Link
+                      href={`/evaluations?challengeId=${selectedChallengeId}`}
+                      className="px-3 py-1.5 bg-[#10334A] hover:bg-slate-900 text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <span>Evaluations Desk</span>
+                      <ChevronRight size={12} />
+                    </Link>
+                  </div>
+                ) : longlistedCount === 0 ? (
                   <button
                     type="button"
                     onClick={handleAutoCheckLonglist}
-                    disabled={isAutoChecking}
-                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium border border-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Re-run auto check"
+                    disabled={isAutoChecking || challengeApps.length === 0 || isStage2Started}
+                    title={isStage2Started ? "Auto Check is disabled: Stage 2 has already started." : undefined}
+                    className="px-3.5 py-1.5 bg-[#F28832] hover:bg-[#e07722] disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
                   >
-                    {isAutoChecking ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
-                    <span>Re-check</span>
+                    {isAutoChecking ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        <span>Auto Checking...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={13} />
+                        <span>Auto Check</span>
+                      </>
+                    )}
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleAutoCheckLonglist}
-                  disabled={isAutoChecking || challengeApps.length === 0}
-                  className="px-3 py-1.5 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
-                >
-                  {isAutoChecking ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" />
-                      <span>Checking...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={12} className="text-orange-400" />
-                      <span>Auto-Check Applications</span>
-                    </>
-                  )}
-                </button>
-              )
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleForwardToEvaluations}
-                  disabled={isForwarding}
-                  className="px-3.5 py-1.5 bg-[#10334A] hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
-                >
-                  {isForwarding ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" />
-                      <span>Forwarding...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ArrowRight size={12} />
-                      <span>Forward to Evaluations (Stage 2)</span>
-                    </>
-                  )}
-                </button>
-                <Link
-                  href={`/evaluations?challengeId=${selectedChallengeId}`}
-                  className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-2xs"
-                >
-                  <span>Evaluation Desk</span>
-                  <ChevronRight size={12} />
-                </Link>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <CheckCircle2 size={12} className="text-emerald-600" />
+                      <span>Longlist Ready ({longlistedCount} Startups)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleForwardToStage2}
+                      disabled={isForwarding}
+                      className="px-3.5 py-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5"
+                    >
+                      {isForwarding ? (
+                        <>
+                          <Loader2 size={12} className="animate-spin" />
+                          <span>Forwarding to Stage 2...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowRight size={12} />
+                          <span>Forward to Stage 2</span>
+                        </>
+                      )}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -594,36 +632,47 @@ export function ApplicationsClient({
 
       {/* Startup: Stage 2 Technical Proposal Announcement Banner */}
       {isStartup && startupLonglistedApp && (
-        <div className="shrink-0 bg-gradient-to-r from-purple-50 via-indigo-50/70 to-purple-50 border border-purple-200 rounded-xl p-3 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-200">
-          <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-              <Presentation size={16} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-purple-950 text-sm">
-                  🎉 Stage 2 Qualified: {startupLonglistedApp.startup?.name}
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-900">
-                  {startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "Dossier Submitted" : "Action Required"}
-                </span>
+        (localForwardedIds.includes(startupLonglistedApp.challengeId) || startupLonglistedApp.status === "STAGE2_SUBMITTED") ? (
+          <div className="shrink-0 bg-gradient-to-r from-purple-50 via-indigo-50/70 to-purple-50 border border-purple-200 rounded-xl p-3 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-200">
+            <div className="flex items-start gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                <Presentation size={16} />
               </div>
-              <p className="text-slate-600 text-xs mt-0.5 leading-snug">
-                {startupLonglistedApp.status === "STAGE2_SUBMITTED"
-                  ? `Your Stage 2 technical presentation deck, prototype demo video, and 90-day trial plan have been submitted to the Challenge Owner's Evaluation Desk.`
-                  : `Your Stage 1 proposal has been longlisted! Please submit your Stage 2 Pitch Deck (PPT/PDF), Prototype Demo link, and Technical Specs to proceed to scoring.`}
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-purple-950 text-sm">
+                    🎉 Stage 2 Qualified: {startupLonglistedApp.startup?.name}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-900">
+                    {startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "Dossier Submitted" : "Stage 2 Form Open"}
+                  </span>
+                </div>
+                <p className="text-slate-600 text-xs mt-0.5 leading-snug">
+                  {startupLonglistedApp.status === "STAGE2_SUBMITTED"
+                    ? `Your Stage 2 technical presentation deck, prototype demo video, and 90-day trial plan have been qualified. Pilot trial allocation and workspace initiation are currently awaited.`
+                    : `Your Stage 1 proposal has been longlisted! Please submit your Stage 2 Pitch Deck (PPT/PDF), Prototype Demo link, and Technical Specs to proceed to scoring.`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStage2App(startupLonglistedApp)}
+              className="shrink-0 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Presentation size={13} />
+              <span>{startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "View / Edit Stage 2 Dossier" : "Fill Stage 2 Form"}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-3 shadow-2xs flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-slate-700">
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <span>
+                <strong>Stage 1 Proposal Longlisted:</strong> Challenge Owner has qualified your proposal. The Stage 2 technical proposal form will be published once Stage 1 concludes.
+              </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setStage2App(startupLonglistedApp)}
-            className="shrink-0 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Presentation size={13} />
-            <span>{startupLonglistedApp.status === "STAGE2_SUBMITTED" ? "View / Edit Stage 2 Dossier" : "Fill Stage 2 Form"}</span>
-          </button>
-        </div>
+        )
       )}
 
       {/* Filter Tabs & Search Bar */}
@@ -687,17 +736,20 @@ export function ApplicationsClient({
           </button>
         </div>
 
-        {/* Right Controls: Search & CSV Export */}
+        {/* Right Controls: Refresh, CSV Export & Search */}
         <div className="flex items-center gap-2">
+          {/* Refresh Table Button */}
+          <TableRefreshButton title="Fetch latest applications" />
+
           {/* CSV Export Dropdown */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer transition-colors whitespace-nowrap"
             >
               <Download size={13} className="text-slate-500" />
-              <span>Export CSV</span>
+              <span>CSV</span>
               <ChevronDown size={12} className="text-slate-400" />
             </button>
 
@@ -830,11 +882,10 @@ export function ApplicationsClient({
       <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         
         {/* Table / List Header Row (Pinned) */}
-        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.8fr)_150px_140px_100px_110px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
+        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,2fr)_150px_160px_130px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
           <div>Startup &amp; Proposal</div>
           <div>Status</div>
           <div>Challenge / Dept</div>
-          <div>Fit Rating</div>
           <div>Submitted</div>
           <div className="text-right">Action</div>
         </div>
@@ -863,7 +914,7 @@ export function ApplicationsClient({
               return (
                 <div 
                   key={app.id} 
-                  className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.8fr)_150px_140px_100px_110px_120px] gap-2 md:gap-4 md:items-center"
+                  className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,2fr)_150px_160px_130px_120px] gap-2 md:gap-4 md:items-center"
                 >
                   {/* Startup & Proposal Title */}
                   <div className="flex items-start gap-2.5 min-w-0">
@@ -885,9 +936,7 @@ export function ApplicationsClient({
                         )}
                       </div>
 
-                      <div className="text-xs text-slate-500 truncate mt-0.5" title={app.challenge?.title}>
-                        {app.challenge?.title || "Challenge Statement"}
-                      </div>
+
 
                       {app.eligibilityRemark && (
                         <div className="mt-1 flex items-center gap-1 text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded max-w-full truncate" title={app.eligibilityRemark}>
@@ -916,17 +965,6 @@ export function ApplicationsClient({
                     </span>
                   </div>
 
-                  {/* Approach Fit Rating */}
-                  <div className="flex items-center text-xs">
-                    {app.approachFitRating ? (
-                      <span className="inline-flex items-center gap-1 font-bold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-md">
-                        ★ {app.approachFitRating}/5
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 text-xs">—</span>
-                    )}
-                  </div>
-
                   {/* Submitted Date */}
                   <div className="text-xs text-slate-500 whitespace-nowrap">
                     {app.firstSubmittedAt
@@ -945,14 +983,20 @@ export function ApplicationsClient({
                         <span>Resubmit</span>
                       </Link>
                     ) : isStartup && (app.status === "LONGLISTED" || app.status === "STAGE2_SUBMITTED") ? (
-                      <button 
-                        type="button"
-                        onClick={() => setStage2App(app)} 
-                        className="inline-flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs cursor-pointer"
-                      >
-                        <Presentation size={12} />
-                        <span>{app.status === "STAGE2_SUBMITTED" ? "Stage 2 Dossier" : "Stage 2 Form"}</span>
-                      </button>
+                      (localForwardedIds.includes(app.challengeId) || app.status === "STAGE2_SUBMITTED") ? (
+                        <button 
+                          type="button"
+                          onClick={() => setStage2App(app)} 
+                          className="inline-flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                        >
+                          <Presentation size={12} />
+                          <span>{app.status === "STAGE2_SUBMITTED" ? "Stage 2 Dossier" : "Fill Stage 2 Form"}</span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 bg-purple-50 text-purple-700 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-purple-200">
+                          <span>Awaiting Stage 2</span>
+                        </span>
+                      )
                     ) : isStartup && app.status === "DRAFT" ? (
                       <Link 
                         href={targetUrl} 
@@ -962,13 +1006,23 @@ export function ApplicationsClient({
                         <ChevronRight size={12} />
                       </Link>
                     ) : isChallengeOwner && app.status === "APPLICATION_SUBMITTED" ? (
-                      <Link 
-                        href={targetUrl} 
-                        className="inline-flex items-center gap-1 bg-[#F28832] hover:bg-[#e07722] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
-                      >
-                        <span>Review</span>
-                        <ChevronRight size={12} />
-                      </Link>
+                      !isWindowClosed ? (
+                        <span 
+                          className="inline-flex items-center gap-1 bg-slate-100 text-slate-400 text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 cursor-not-allowed"
+                          title="Actions locked until application window closes"
+                        >
+                          <Clock size={11} />
+                          <span>Window Open</span>
+                        </span>
+                      ) : (
+                        <Link 
+                          href={targetUrl} 
+                          className="inline-flex items-center gap-1 bg-[#F28832] hover:bg-[#e07722] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                        >
+                          <span>Review</span>
+                          <ChevronRight size={12} />
+                        </Link>
+                      )
                     ) : (
                       <Link 
                         href={targetUrl} 

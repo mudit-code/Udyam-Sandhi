@@ -473,7 +473,7 @@ export function getEligibilityReviewDemoVariant(variantIndex: number) {
   const idx = variantIndex % 3;
 
   if (idx === 0) {
-    // Variant 1: Eligible, Top Rating (5)
+    // Variant 1: Eligible
     return {
       submittedOnTime: true,
       recognitionChecked: true,
@@ -481,7 +481,7 @@ export function getEligibilityReviewDemoVariant(variantIndex: number) {
       conflictDeclared: false,
       conflictNotes: "",
       decision: "ELIGIBLE",
-      approachFitRating: 5,
+      approachFitRating: null,
       eligibilityRemark:
         "Thorough and well-evidenced technical approach directly tackling stated KPI and guardrails with clear risk mitigation.",
       reasonCodes: [],

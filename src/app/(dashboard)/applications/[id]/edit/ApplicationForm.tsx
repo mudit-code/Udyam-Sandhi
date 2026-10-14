@@ -390,7 +390,7 @@ export default function ApplicationForm({
           {/* Fixed Rule Sentence */}
           <div className="pt-2 border-t border-slate-200/80">
             <p className="text-xs font-semibold text-slate-600 italic">
-              &ldquo;If eligible applicants exceed the places, they are ranked by approach fit; ties go to the earlier submission.&rdquo;
+              &ldquo;All startups marked eligible by the Challenge Owner advance to the Stage 2 longlist in order of submission timestamp.&rdquo;
             </p>
           </div>
         </div>

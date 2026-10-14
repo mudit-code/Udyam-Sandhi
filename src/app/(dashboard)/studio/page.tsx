@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { DepartmentAdminApprovalsClient } from "@/components/studio/DepartmentAdminApprovalsClient";
 import { ChallengeStudioClient } from "@/components/studio/ChallengeStudioClient";
 
+export const dynamic = "force-dynamic";
+
 export default async function StudioDashboard({
   searchParams
 }: {

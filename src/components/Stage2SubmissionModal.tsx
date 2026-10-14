@@ -49,7 +49,7 @@ export function Stage2SubmissionModal({
     setFormData({
       executiveSummary: `Detailed Stage 2 Technical Proposal for "${application?.challenge?.title || "Problem Statement"}". Our team has engineered a low-latency edge-inference module coupled with resilient cloud analytics. The solution satisfies all published technical parameters, latency thresholds, and municipal security standards.`,
       techArchitecture: `Hardware: Edge micro-controllers with integrated cellular IoT failover. Software: Containerized microservices, Kafka event streams, AES-256 data encryption at rest and in transit, and standardized OpenAPI REST endpoints for departmental integration.`,
-      deckFileName: `${sName.replace(/\s+/g, "_")}_Stage2_Technical_Pitch_Deck.pdf`,
+      deckFileName: `${sName.replace(/\s+/g, "_")}_Stage2_Technical_Pitch_Deck.pptx`,
       demoUrl: `https://demo.sandbox.gov.in/preview/${application?.startupId || "s-01"}`,
       specsFileName: `${sName.replace(/\s+/g, "_")}_Bill_Of_Materials_Specs.pdf`,
       trialPlanFileName: `${sName.replace(/\s+/g, "_")}_90Day_Municipal_Trial_Plan.pdf`,

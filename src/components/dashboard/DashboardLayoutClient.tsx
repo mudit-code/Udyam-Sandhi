@@ -48,6 +48,7 @@ export function DashboardLayoutClient({
   isStartup,
   isDeptAdmin = false,
   isChallengeOwner = false,
+  isPilotManager = false,
   header, 
   children 
 }: { 
@@ -56,6 +57,7 @@ export function DashboardLayoutClient({
   isStartup: boolean;
   isDeptAdmin?: boolean;
   isChallengeOwner?: boolean;
+  isPilotManager?: boolean;
   header: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -223,32 +225,37 @@ export function DashboardLayoutClient({
                     </>
                   )}
 
-                  {/* Challenge Owner / Other Gov: Challenge Studio (Hidden for Dept Admin) */}
-                  {!isDeptAdmin && (
+                  {/* Challenge Owner items: only when CO and NOT a Pilot Manager */}
+                  {!isDeptAdmin && !isPilotManager && (
                     <>
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/tasks" icon={ListTodo} label="Tasks" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/studio" icon={Flag} label="Challenge Studio" />
                     </>
                   )}
 
-                  {!isDeptAdmin && (
+                  {!isDeptAdmin && !isPilotManager && (
                     <>
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/applications" icon={FileText} label="Applications" />
                       <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/evaluations" icon={CheckCircle} label="Evaluations" />
                     </>
+                  )}
+
+                  {/* Pilot Manager: Tasks from Admin */}
+                  {!isDeptAdmin && isPilotManager && (
+                    <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/tasks" icon={ListTodo} label="Tasks" />
                   )}
                 </>
               )}
 
               {isStartup && (
                 <>
-                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/discovery" icon={Flag} label="Discover Challenges" />
+                  <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/discovery" icon={Flag} label="Challenges" />
                   <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/applications" icon={FileText} label="My Applications" />
                 </>
               )}
 
-              {/* Pilots & Solutions: Visible for Admin, Startups, PM, PO. Hidden ONLY for Challenge Owner (CO) */}
-              {(isDeptAdmin || !isGov || !(isChallengeOwner || user.role?.toLowerCase().includes("challenge owner") || user.role?.includes("(CO)"))) && (
+              {/* Pilots & Solutions: Visible for Admin, Startups, PM, PO. Hidden ONLY for pure Challenge Owner (CO without PM) */}
+              {(isDeptAdmin || isPilotManager || !isGov || !(isChallengeOwner || user.role?.toLowerCase().includes("challenge owner") || user.role?.includes("(CO)"))) && (
                 <>
                   <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/pilots" icon={Rocket} label="Pilots" />
                   <NavLink isSidebarOpen={isSidebarOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} href="/solutions" icon={Globe} label="Solutions" />
@@ -388,7 +395,7 @@ export function DashboardLayoutClient({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto w-full min-w-0">
+      <div className={`flex-1 flex flex-col h-screen ${isDashboardTabLoading ? 'overflow-hidden' : 'overflow-y-auto'} w-full min-w-0 relative`}>
         <header className="h-16 border-b bg-white flex items-center px-4 sm:px-8 sticky top-0 z-10 shadow-sm shrink-0">
           <div className="flex items-center w-full">
             <button 
@@ -419,7 +426,10 @@ export function DashboardLayoutClient({
           {isDashboardTabLoading && (
             <div 
               aria-label="Loading dashboard content"
-              className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/85 backdrop-blur-xs transition-opacity duration-150 min-h-[calc(100vh-4rem)]"
+              className="fixed inset-0 top-16 z-50 flex items-center justify-center bg-slate-50/90 backdrop-blur-xs transition-opacity duration-150 pointer-events-auto max-md:!left-0"
+              style={{
+                left: isSidebarOpen ? `${sidebarWidth}px` : '80px',
+              }}
             >
               <UdyamPipelineLoader
                 fullScreen={false}

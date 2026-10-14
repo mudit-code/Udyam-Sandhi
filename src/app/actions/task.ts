@@ -25,9 +25,32 @@ export async function getTasksAction() {
   const challenges = topics.length > 0
     ? await prisma.challenge.findMany({
         where: { title: { in: topics } },
-        select: { id: true, title: true, status: true, returnRemarks: true }
+        select: { 
+          id: true, 
+          title: true, 
+          status: true, 
+          returnRemarks: true,
+          applications: {
+            select: {
+              id: true,
+              status: true,
+            }
+          }
+        }
       })
     : [];
+
+  const forwardedAudits = challenges.length > 0
+    ? await prisma.auditEvent.findMany({
+        where: {
+          objectType: "Challenge",
+          objectId: { in: challenges.map((c: any) => c.id) },
+          action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+        },
+        select: { objectId: true },
+      })
+    : [];
+  const forwardedChallengeIds = new Set(forwardedAudits.map((a: any) => a.objectId));
 
   const challengeMap = new Map<string, any>();
   for (const ch of challenges) {
@@ -56,6 +79,13 @@ export async function getTasksAction() {
       }
     }
 
+    const isForwarded = ch ? forwardedChallengeIds.has(ch.id) : false;
+    const hasStage2Submitted = ch ? ch.applications?.some(
+      (app: any) =>
+        ["STAGE2_SUBMITTED", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT"].includes(app.status)
+    ) : false;
+    const hasStageOneCompleted = isForwarded || hasStage2Submitted;
+
     return {
       id: t.id,
       topic: t.topic,
@@ -63,12 +93,13 @@ export async function getTasksAction() {
       priority: t.priority,
       status: displayStatus,
       rawStatus,
+      hasStageOneCompleted: Boolean(hasStageOneCompleted),
       challengeId: ch ? ch.id : null,
       attachmentName: t.attachmentName || null,
       attachmentSize: t.attachmentSize || null,
       attachmentType: t.attachmentType || null,
       attachmentUrl: t.attachmentUrl || null,
-      dateAssigned: t.createdAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      dateAssigned: new Date(t.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     };
   });
 }

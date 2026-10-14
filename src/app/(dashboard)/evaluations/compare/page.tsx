@@ -3,6 +3,9 @@ import { getSimulationUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, GitCompare, BadgeCheck, Shield } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
+
+export const dynamic = "force-dynamic";
 
 export default async function CompareStartupsPage({
   searchParams,
@@ -138,14 +141,17 @@ export default async function CompareStartupsPage({
         <ArrowLeft size={14} /> Back to Evaluations
       </Link>
 
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-          <GitCompare size={20} className="text-white" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
+            <GitCompare size={20} className="text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#10334A]">Startup Proposal Comparison</h1>
+            <p className="text-sm text-slate-500">Side-by-side evaluation of {startups.length} competing startups</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-extrabold text-[#10334A]">Startup Proposal Comparison</h1>
-          <p className="text-sm text-slate-500">Side-by-side evaluation of {startups.length} competing startups</p>
-        </div>
+        <TableRefreshButton title="Fetch latest comparison data" />
       </div>
 
       {startups.length < 2 ? (

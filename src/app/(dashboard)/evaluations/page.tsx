@@ -3,6 +3,8 @@ import { getSimulationUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { EvaluationsClient } from "./EvaluationsClient";
 
+export const dynamic = "force-dynamic";
+
 export default async function EvaluationsPage({
   searchParams,
 }: {
@@ -44,11 +46,20 @@ export default async function EvaluationsPage({
     ],
   };
 
-  // Auto-ensure evaluation assignments exist for LONGLISTED / STAGE2 applications
-  // for challenges owned by this user or in their department
-  const unassignedLonglisted = await prisma.application.findMany({
+  // Clean up any premature assignments for applications that have not submitted Stage 2
+  await prisma.evaluationAssignment.deleteMany({
     where: {
-      status: { in: ["LONGLISTED", "STAGE2_SUBMITTED", "EVALUATION", "EVALUATION_COMPLETED"] },
+      application: {
+        status: { in: ["APPLICATION_SUBMITTED", "ELIGIBLE", "INELIGIBLE", "NEEDS_CORRECTION", "LONGLISTED"] },
+      },
+    },
+  });
+
+  // Auto-ensure evaluation assignments exist strictly for applications that have SUBMITTED Stage 2
+  // for challenges owned by this user or in their department
+  const unassignedStage2 = await prisma.application.findMany({
+    where: {
+      status: { in: ["STAGE2_SUBMITTED", "EVALUATION", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT", "NOT_SHORTLISTED"] },
       challenge: challengeFilter,
       evaluations: {
         none: { evaluatorId: user.id },
@@ -56,7 +67,7 @@ export default async function EvaluationsPage({
     },
   });
 
-  for (const app of unassignedLonglisted) {
+  for (const app of unassignedStage2) {
     await prisma.evaluationAssignment.create({
       data: {
         applicationId: app.id,
@@ -72,13 +83,13 @@ export default async function EvaluationsPage({
     orderBy: { createdAt: "desc" },
   });
 
-  // Fetch assignments strictly for this Challenge Owner's LONGLISTED / STAGE 2 applications
+  // Fetch assignments strictly for applications that have SUBMITTED Stage 2
   const assignments = await prisma.evaluationAssignment.findMany({
     where: {
       evaluatorId: user.id,
       application: {
         challenge: challengeFilter,
-        status: { in: ["LONGLISTED", "STAGE2_SUBMITTED", "EVALUATION", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT", "NOT_SHORTLISTED"] },
+        status: { in: ["STAGE2_SUBMITTED", "EVALUATION", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT", "NOT_SHORTLISTED"] },
       },
     },
     include: {
@@ -95,14 +106,14 @@ export default async function EvaluationsPage({
     orderBy: { id: "desc" },
   });
 
-  // Check if there are applications in intake awaiting eligibility / longlist
+  // Check if there are applications in intake or longlisted awaiting Stage 2 submission
   const pendingIntakeApps = await prisma.application.findMany({
     where: {
       challenge: {
         ...challengeFilter,
         ...(challengeId ? { id: challengeId } : {}),
       },
-      status: { in: ["APPLICATION_SUBMITTED", "ELIGIBLE", "NEEDS_CORRECTION"] },
+      status: { in: ["APPLICATION_SUBMITTED", "ELIGIBLE", "NEEDS_CORRECTION", "LONGLISTED"] },
     },
     include: { challenge: true },
     orderBy: { id: "desc" },

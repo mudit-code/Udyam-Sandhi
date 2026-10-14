@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Compass
 } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 export interface PilotItem {
   id: string;
@@ -42,9 +43,13 @@ interface PilotsClientProps {
 }
 
 export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
-  const [pilots] = useState<PilotItem[]>(initialPilots);
+  const [pilots, setPilots] = useState<PilotItem[]>(initialPilots);
+
+  useEffect(() => {
+    setPilots(initialPilots);
+  }, [initialPilots]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState<"ALL" | "ACTIVE" | "VALIDATION" | "COMPLETED">("ALL");
+  const [selectedFilter, setSelectedFilter] = useState<"ALL" | "AWAITING" | "ACTIVE" | "VALIDATION" | "COMPLETED">("ALL");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
@@ -74,9 +79,13 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
   }, [searchQuery, selectedFilter, pageSize]);
 
   const counts = useMemo(() => {
+    const awaiting = pilots.filter(p => {
+      const s = (p.status || "").toUpperCase();
+      return s === "AWAITING" || s.includes("AWAIT");
+    }).length;
     const active = pilots.filter(p => {
       const s = (p.status || "").toUpperCase();
-      return s === "ACTIVE" || s.includes("SANDBOX") || s.includes("PROGRESS") || s === "DRAFT";
+      return (s.includes("ACTIVE") && !s.includes("AWAIT")) || s.includes("SANDBOX") || s.includes("PROGRESS");
     }).length;
     const validation = pilots.filter(p => {
       const s = (p.status || "").toUpperCase();
@@ -89,6 +98,7 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
 
     return {
       all: pilots.length,
+      awaiting,
       active,
       validation,
       completed,
@@ -108,8 +118,11 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
       }
 
       const s = (p.status || "").toUpperCase();
+      if (selectedFilter === "AWAITING") {
+        return s === "AWAITING" || s.includes("AWAIT");
+      }
       if (selectedFilter === "ACTIVE") {
-        return s === "ACTIVE" || s.includes("SANDBOX") || s.includes("PROGRESS") || s === "DRAFT";
+        return (s.includes("ACTIVE") && !s.includes("AWAIT")) || s.includes("SANDBOX") || s.includes("PROGRESS");
       }
       if (selectedFilter === "VALIDATION") {
         return s.includes("VALIDAT") || s.includes("REVIEW") || s.includes("EVAL");
@@ -133,6 +146,14 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
 
   const getStatusConfig = (status: string) => {
     const s = (status || "").toUpperCase();
+    if (s === "AWAITING" || s.includes("AWAIT")) {
+      return { 
+        label: "Awaiting",
+        color: "bg-amber-50 text-amber-800 border-amber-200", 
+        dot: "bg-amber-500",
+        icon: <Clock size={12} className="text-amber-600" /> 
+      };
+    }
     if (s.includes("COMPLET") || s.includes("APPROV") || s.includes("SUCCESS") || s.includes("FINISHED")) {
       return { 
         label: s.replace(/_/g, " "),
@@ -150,7 +171,7 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
       };
     }
     return { 
-      label: s ? s.replace(/_/g, " ") : "Active Sandbox",
+      label: s.includes("ACTIVE") ? "Pilot Active" : s ? s.replace(/_/g, " ") : "Active Sandbox",
       color: "bg-blue-50 text-blue-800 border-blue-200", 
       dot: "bg-blue-500",
       icon: <Activity size={12} className="text-blue-600" /> 
@@ -199,6 +220,17 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
           </button>
           <button
             type="button"
+            onClick={() => setSelectedFilter("AWAITING")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              selectedFilter === "AWAITING" 
+                ? "bg-white text-amber-800 shadow-xs font-semibold" 
+                : "hover:text-slate-900"
+            }`}
+          >
+            Awaiting <span className="opacity-70 ml-1">({counts.awaiting})</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setSelectedFilter("ACTIVE")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               selectedFilter === "ACTIVE" 
@@ -232,28 +264,30 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search pilots..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest pilots" />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search pilots..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
         </div>
       </div>
 
       {/* Clean Table Card */}
       <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         
-        {/* Table / List Header Row (Pinned) */}
-        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.2fr)_140px_160px_160px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
-          <div>Project / Challenge Statement</div>
-          <div>Stage / Status</div>
+        {/* Table / List Header Row (Pinned) - Startup -> PS -> Status -> Action */}
+        <div className="shrink-0 hidden md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px_120px] gap-4 px-5 py-3 bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider items-center">
           <div>Startup</div>
-          <div>Department</div>
+          <div>Project / Challenge Statement</div>
+          <div>Status</div>
           <div className="text-right">Action</div>
         </div>
 
@@ -265,42 +299,36 @@ export function PilotsClient({ pilots: initialPilots }: PilotsClientProps) {
             return (
               <div 
                 key={pilot.id} 
-                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.2fr)_140px_160px_160px_120px] gap-2 md:gap-4 md:items-center"
+                className="px-5 py-3.5 sm:py-4 border-b border-slate-200/80 even:bg-slate-50/50 odd:bg-white hover:bg-orange-50/40 transition-colors flex flex-col md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px_120px] gap-2 md:gap-4 md:items-center"
               >
-                {/* Title & Dot */}
+                {/* 1. Startup */}
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${statusConfig.dot}`} />
-                  
+                  <span className="font-bold text-slate-900 text-sm truncate" title={pilot.application.startup.name}>
+                    {pilot.application.startup.name}
+                  </span>
+                </div>
+
+                {/* 2. PS / Challenge Statement */}
+                <div className="min-w-0">
                   <Link
                     href={`/pilots/${pilot.id}`}
-                    className="text-left font-medium text-slate-900 hover:text-blue-600 transition-colors text-sm truncate"
+                    className="text-left font-medium text-slate-900 hover:text-blue-600 transition-colors text-sm truncate block"
                     title={pilot.challenge.title}
                   >
                     {pilot.challenge.title}
                   </Link>
                 </div>
 
-                {/* Status Pill */}
+                {/* 3. Status Pill */}
                 <div className="flex items-center">
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${statusConfig.color}`}>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${statusConfig.color}`}>
                     {statusConfig.icon}
-                    <span className="capitalize">{statusConfig.label.toLowerCase()}</span>
+                    <span>{statusConfig.label}</span>
                   </span>
                 </div>
 
-                {/* Startup */}
-                <div className="flex items-center min-w-0 text-xs">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200 truncate max-w-[150px]" title={pilot.application.startup.name}>
-                    {pilot.application.startup.name}
-                  </span>
-                </div>
-
-                {/* Department */}
-                <div className="text-xs text-slate-600 truncate" title={pilot.challenge.department?.name || "General"}>
-                  {pilot.challenge.department?.name || "—"}
-                </div>
-
-                {/* Action Button */}
+                {/* 4. Action Button */}
                 <div className="flex items-center justify-end pt-1 md:pt-0">
                   <Link 
                     href={`/pilots/${pilot.id}`} 

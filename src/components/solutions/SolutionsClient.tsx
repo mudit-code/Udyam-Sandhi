@@ -13,6 +13,7 @@ import {
   Building2,
   Globe
 } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 export interface SolutionRecordItem {
   id: string;
@@ -49,7 +50,11 @@ interface SolutionsClientProps {
 }
 
 export function SolutionsClient({ records: initialRecords }: SolutionsClientProps) {
-  const [records] = useState<SolutionRecordItem[]>(initialRecords);
+  const [records, setRecords] = useState<SolutionRecordItem[]>(initialRecords);
+
+  useEffect(() => {
+    setRecords(initialRecords);
+  }, [initialRecords]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | "VALIDATED" | "PROCUREMENT" | "ADOPTED">("ALL");
 
@@ -240,16 +245,19 @@ export function SolutionsClient({ records: initialRecords }: SolutionsClientProp
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search solutions, startups..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest solutions" />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search solutions, startups..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
         </div>
       </div>
 

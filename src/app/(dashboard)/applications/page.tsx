@@ -3,6 +3,8 @@ import { getSimulationUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { ApplicationsClient } from "./ApplicationsClient";
 
+export const dynamic = "force-dynamic";
+
 export default async function ApplicationsPage({
   searchParams,
 }: {
@@ -73,9 +75,26 @@ export default async function ApplicationsPage({
           challenge: { include: { department: true } },
           startup: true,
         },
-        orderBy: [{ approachFitRating: "desc" }, { firstSubmittedAt: "asc" }],
+        orderBy: { firstSubmittedAt: "asc" },
       }),
     ]);
+
+    if (filterChallengeId && !challenges.some((c) => c.id === filterChallengeId)) {
+      const extraCh = await prisma.challenge.findUnique({
+        where: { id: filterChallengeId },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          applicationsCloseAt: true,
+          proposalsToEvaluate: true,
+          pilotsToSelect: true,
+        },
+      });
+      if (extraCh) {
+        challenges = [extraCh, ...challenges];
+      }
+    }
   } else {
     // Other gov roles
     applications = await prisma.application.findMany({
@@ -94,6 +113,15 @@ export default async function ApplicationsPage({
     });
   }
 
+  const forwardedAudits = await prisma.auditEvent.findMany({
+    where: {
+      objectType: "Challenge",
+      action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+    },
+    select: { objectId: true },
+  });
+  const forwardedChallengeIds = forwardedAudits.map((a: any) => a.objectId);
+
   return (
     <ApplicationsClient
       applications={applications}
@@ -102,6 +130,7 @@ export default async function ApplicationsPage({
       isChallengeOwner={isChallengeOwner}
       challenges={challenges}
       filterChallengeId={filterChallengeId}
+      forwardedChallengeIds={forwardedChallengeIds}
     />
   );
 }

@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation";
 interface FastTrackLonglistButtonProps {
   challengeId: string;
   className?: string;
+  disabled?: boolean;
 }
 
-export function FastTrackLonglistButton({ challengeId, className = "" }: FastTrackLonglistButtonProps) {
+export function FastTrackLonglistButton({ challengeId, className = "", disabled = false }: FastTrackLonglistButtonProps) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -21,6 +22,7 @@ export function FastTrackLonglistButton({ challengeId, className = "" }: FastTra
   if (!isDemoMode) return null;
 
   const handleFastTrack = async () => {
+    if (disabled) return;
     setLoading(true);
     try {
       await fastTrackLonglistAction(challengeId);
@@ -36,9 +38,9 @@ export function FastTrackLonglistButton({ challengeId, className = "" }: FastTra
   return (
     <button
       onClick={handleFastTrack}
-      disabled={loading}
+      disabled={loading || disabled}
       className={`inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#10334A] hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer ${className}`}
-      title="Automatically completes eligibility reviews and confirms longlist for demo testing"
+      title={disabled ? "Fast-track disabled: Stage 2 has already started" : "Automatically completes eligibility reviews and confirms longlist for demo testing"}
     >
       {loading ? (
         <Loader2 size={14} className="animate-spin text-orange-400" />

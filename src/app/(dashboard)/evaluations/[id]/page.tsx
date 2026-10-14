@@ -43,6 +43,11 @@ export default async function EvaluationDetailPage({ params }: { params: Promise
     notFound();
   }
 
+  // Guard: proposals must have submitted Stage 2 before they can be scored
+  if (["LONGLISTED", "APPLICATION_SUBMITTED", "ELIGIBLE", "NEEDS_CORRECTION", "INELIGIBLE"].includes(assignment.application.status)) {
+    redirect("/evaluations");
+  }
+
   return (
     <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-300">
       
@@ -92,6 +97,7 @@ export default async function EvaluationDetailPage({ params }: { params: Promise
               applicationId={assignment.application.id}
               status={assignment.application.status}
               pilotId={assignment.application.pilots?.[0]?.id}
+              isPilotManager={user.roles.some((r: any) => (r.role?.name || (r as any).name) === "PILOT_MANAGER")}
             />
 
             <div className="space-y-4">

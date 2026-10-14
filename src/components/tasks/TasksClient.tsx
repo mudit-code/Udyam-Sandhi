@@ -15,6 +15,8 @@ import {
   RotateCcw,
   X
 } from "lucide-react";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
+import { getTasksAction } from "@/app/actions/task";
 
 export interface TaskItem {
   id: string;
@@ -23,6 +25,7 @@ export interface TaskItem {
   priority?: string;
   status: string;
   rawStatus?: string;
+  hasStageOneCompleted?: boolean;
   challengeId?: string | null;
   attachmentName?: string | null;
   attachmentSize?: number | null;
@@ -36,7 +39,22 @@ interface TasksClientProps {
 }
 
 export function TasksClient({ initialTasks }: TasksClientProps) {
-  const [tasks] = useState<TaskItem[]>(initialTasks);
+  const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
+
+  useEffect(() => {
+    setTasks(initialTasks);
+  }, [initialTasks]);
+
+  const handleRefreshTasks = async () => {
+    try {
+      const fresh = await getTasksAction();
+      if (fresh && Array.isArray(fresh)) {
+        setTasks(fresh);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | "ACTIVE" | "UNDER_REVIEW" | "REVISION" | "PUBLISHED">("ALL");
 
@@ -182,7 +200,10 @@ export function TasksClient({ initialTasks }: TasksClientProps) {
   const getTaskActionUrl = (task: TaskItem) => {
     const raw = (task.rawStatus || task.status || "").toUpperCase();
     if (raw.includes("PUBLISH")) {
-      return task.challengeId ? `/evaluations?challengeId=${task.challengeId}` : `/evaluations`;
+      if (task.hasStageOneCompleted) {
+        return task.challengeId ? `/evaluations?challengeId=${task.challengeId}` : `/evaluations`;
+      }
+      return task.challengeId ? `/applications?challengeId=${task.challengeId}` : `/applications`;
     }
     if (raw.includes("UNDER_REVIEW") || raw.includes("APPROVAL")) {
       return `/tasks/${task.id}`;
@@ -196,7 +217,9 @@ export function TasksClient({ initialTasks }: TasksClientProps) {
 
   const getActionLabel = (task: TaskItem) => {
     const raw = (task.rawStatus || task.status || "").toUpperCase();
-    if (raw.includes("PUBLISH")) return "Evaluations";
+    if (raw.includes("PUBLISH")) {
+      return task.hasStageOneCompleted ? "Evaluations" : "Applications";
+    }
     if (raw.includes("UNDER_REVIEW") || raw.includes("APPROVAL")) return "Status";
     if (raw.includes("REVISION")) return "Revise";
     // Work on task button text changed to "Work" as requested
@@ -294,16 +317,19 @@ export function TasksClient({ initialTasks }: TasksClientProps) {
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search tasks, topics..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest tasks" onRefresh={handleRefreshTasks} />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search tasks, topics..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -325,6 +351,7 @@ export function TasksClient({ initialTasks }: TasksClientProps) {
             const statusConfig = getStatusConfig(task.status, task.rawStatus);
             const actionLabel = getActionLabel(task);
             const isNavigating = navigatingTaskId === task.id;
+            const isBeforeFormulation = !task.challengeId && (task.rawStatus || task.status || "").toUpperCase().includes("ASSIGNED");
 
             return (
               <div 
@@ -344,7 +371,7 @@ export function TasksClient({ initialTasks }: TasksClientProps) {
                     >
                       {task.topic}
                     </button>
-                    {task.description && (
+                    {isBeforeFormulation && task.description && (
                       <p className="text-xs text-slate-500 line-clamp-1 mt-0.5" title={task.description}>
                         {task.description}
                       </p>

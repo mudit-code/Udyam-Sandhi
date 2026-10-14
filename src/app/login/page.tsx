@@ -1,18 +1,12 @@
-import { getSimulationUser } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import LoginClient from "./LoginClient";
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ switch?: string }>;
-}) {
-  const resolved = searchParams ? await searchParams : undefined;
-  const user = await getSimulationUser();
-  
-  if (user && !resolved?.switch) {
-    redirect("/dashboard");
-  }
+export const dynamic = "force-dynamic";
 
-  return <LoginClient />;
+export default async function LoginPage() {
+  const cookieStore = await cookies();
+  const isLoggedIn = Boolean(cookieStore.get("simulation_user")?.value);
+
+  return <LoginClient isLoggedIn={isLoggedIn} />;
 }
+

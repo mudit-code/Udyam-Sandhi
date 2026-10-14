@@ -12,10 +12,9 @@ import {
   CheckSquare, 
   Eye, 
   FileEdit,
-  ArrowLeft,
-  SlidersHorizontal
+  ArrowLeft
 } from "lucide-react";
-import { ChallengeManageModal } from "@/components/ChallengeManageModal";
+import { TableRefreshButton } from "@/components/TableRefreshButton";
 
 export interface ChallengeItem {
   id: string;
@@ -36,10 +35,13 @@ export function DepartmentAdminApprovalsClient({
   challenges: initialChallenges,
   notice
 }: DepartmentAdminApprovalsClientProps) {
-  const [challenges] = useState<ChallengeItem[]>(initialChallenges);
+  const [challenges, setChallenges] = useState<ChallengeItem[]>(initialChallenges);
+
+  useEffect(() => {
+    setChallenges(initialChallenges);
+  }, [initialChallenges]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<"ALL" | "UNDER_REVIEW" | "REVISION" | "PUBLISHED">("ALL");
-  const [manageChallengeId, setManageChallengeId] = useState<string | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
@@ -254,16 +256,19 @@ export function DepartmentAdminApprovalsClient({
           </button>
         </div>
 
-        {/* Minimal Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search challenges..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-          />
+        {/* Right Controls: Refresh & Search Input */}
+        <div className="flex items-center gap-2">
+          <TableRefreshButton title="Fetch latest approval requests" />
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search challenges..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -350,24 +355,14 @@ export function DepartmentAdminApprovalsClient({
                       <span>Guidance</span>
                     </Link>
                   ) : isPublished ? (
-                    <div className="flex items-center gap-1.5">
-                      <button 
-                        type="button"
-                        onClick={() => setManageChallengeId(challenge.id)}
-                        className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-[#10334A] border border-slate-200 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <SlidersHorizontal size={12} />
-                        <span>Manage</span>
-                      </button>
-                      <Link 
-                        href={`/studio/${challenge.id}`} 
-                        className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors border border-slate-200"
-                        title="View Brief"
-                      >
-                        <Eye size={12} />
-                        <span>Brief</span>
-                      </Link>
-                    </div>
+                    <Link 
+                      href={`/studio/${challenge.id}`} 
+                      className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors border border-slate-200"
+                      title="View Brief"
+                    >
+                      <Eye size={12} />
+                      <span>Brief</span>
+                    </Link>
                   ) : (
                     <Link 
                       href={`/studio/${challenge.id}`} 
@@ -446,18 +441,6 @@ export function DepartmentAdminApprovalsClient({
 
       </div>
 
-      {/* Challenge Governance Modal */}
-      {manageChallengeId && (
-        <ChallengeManageModal
-          isOpen={true}
-          challengeId={manageChallengeId}
-          userRoles={["DEPARTMENT_ADMIN", "ADMIN", "CHALLENGE_OWNER"]}
-          onClose={() => setManageChallengeId(null)}
-          onSuccess={() => {
-            window.location.reload();
-          }}
-        />
-      )}
     </div>
   );
 }

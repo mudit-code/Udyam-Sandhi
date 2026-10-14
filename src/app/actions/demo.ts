@@ -33,8 +33,8 @@ export async function getChallengeManageDataAction(challengeId: string) {
 
   if (!challenge) throw new Error("Challenge not found");
 
-  // Fetch aggregate status counts and challenge application IDs in parallel
-  const [statusGroups, demoCount, appList] = await Promise.all([
+  // Fetch aggregate status counts, pilots, and challenge application IDs in parallel
+  const [statusGroups, demoCount, appList, pilotsList] = await Promise.all([
     prisma.application.groupBy({
       by: ["status"],
       where: { challengeId },
@@ -46,6 +46,10 @@ export async function getChallengeManageDataAction(challengeId: string) {
     prisma.application.findMany({
       where: { challengeId },
       select: { id: true },
+    }),
+    prisma.pilot.findMany({
+      where: { challengeId },
+      select: { id: true, status: true },
     }),
   ]);
 
@@ -60,9 +64,47 @@ export async function getChallengeManageDataAction(challengeId: string) {
 
   const pendingReview = countByStatus["APPLICATION_SUBMITTED"] || 0;
   const needsCorrection = countByStatus["NEEDS_CORRECTION"] || 0;
-  const eligible = countByStatus["ELIGIBLE"] || 0;
   const notEligible = countByStatus["INELIGIBLE"] || 0;
-  const longlisted = countByStatus["LONGLISTED"] || 0;
+
+  // Applications that passed Stage 1 eligibility screening (including subsequent pipeline stages)
+  const nonEligibleStatuses = new Set([
+    "DRAFT",
+    "APPLICATION_SUBMITTED",
+    "NEEDS_CORRECTION",
+    "INELIGIBLE",
+  ]);
+  let eligible = 0;
+  for (const [st, count] of Object.entries(countByStatus)) {
+    if (!nonEligibleStatuses.has(st)) {
+      eligible += count;
+    }
+  }
+
+  // Proposals that reached longlist confirmation or further
+  const longlistedStatuses = new Set([
+    "LONGLISTED",
+    "STAGE2_SUBMITTED",
+    "EVALUATION",
+    "EVALUATION_COMPLETED",
+    "SHORTLISTED_FOR_PILOT",
+    "NOT_SHORTLISTED",
+  ]);
+  let longlisted = 0;
+  for (const [st, count] of Object.entries(countByStatus)) {
+    if (longlistedStatuses.has(st)) {
+      longlisted += count;
+    }
+  }
+
+  // Pilot stats: direct pilot records + applications shortlisted for pilot
+  const shortlistedForPilot = countByStatus["SHORTLISTED_FOR_PILOT"] || 0;
+  const totalPilots = Math.max(pilotsList.length, shortlistedForPilot);
+  const activePilots = pilotsList.filter((p) =>
+    ["ACTIVE", "PILOT_ACTIVE", "AWAITING", "IN_PROGRESS", "ACCEPTED"].includes(p.status)
+  ).length;
+  const completedPilots = pilotsList.filter((p) =>
+    ["COMPLETED", "VALIDATED", "FINAL_APPROVED"].includes(p.status)
+  ).length;
 
   const appIds = appList.map((a) => a.id);
 
@@ -86,6 +128,22 @@ export async function getChallengeManageDataAction(challengeId: string) {
     take: 20,
   });
 
+  // Check if applications have been forwarded to Stage 2 by the Challenge Owner
+  const forwardedEvent = await prisma.auditEvent.findFirst({
+    where: {
+      objectType: "Challenge",
+      objectId: challengeId,
+      action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+    },
+  });
+  const hasStage2Apps =
+    (countByStatus["STAGE2_SUBMITTED"] || 0) +
+      (countByStatus["EVALUATION_COMPLETED"] || 0) +
+      (countByStatus["SHORTLISTED_FOR_PILOT"] || 0) +
+      (countByStatus["NOT_SHORTLISTED"] || 0) >
+    0;
+  const isForwardedToStage2 = Boolean(forwardedEvent) || hasStage2Apps;
+
   return {
     challenge: {
       id: challenge.id,
@@ -105,7 +163,11 @@ export async function getChallengeManageDataAction(challengeId: string) {
       eligible,
       notEligible,
       longlisted,
+      pilots: totalPilots,
+      activePilots,
+      completedPilots,
       demoCount,
+      isForwardedToStage2,
     },
     auditLogs: auditLogs.map((log) => ({
       id: log.id,
@@ -386,6 +448,18 @@ export async function reopenApplicationWindowAction(challengeId: string) {
   });
   if (!challenge) throw new Error("Challenge not found");
 
+  // Prevent reopening window if applications have already been forwarded to Stage 2 by CO
+  const isForwarded = await prisma.auditEvent.findFirst({
+    where: {
+      objectType: "Challenge",
+      objectId: challengeId,
+      action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+    },
+  });
+  if (isForwarded) {
+    throw new Error("Cannot reopen application window: Applications have already been forwarded to Stage 2 by the Challenge Owner.");
+  }
+
   const oldCloseAt = challenge.applicationsCloseAt;
   const newCloseAt = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000);
 
@@ -534,6 +608,32 @@ export async function fastTrackLonglistAction(challengeId: string) {
     throw new Error("Unauthorized: You do not own this challenge.");
   }
 
+  // Guard: Auto-check is disabled once Stage 2 has started
+  const stage2Audit = await prisma.auditEvent.findFirst({
+    where: {
+      objectType: "Challenge",
+      objectId: challengeId,
+      action: { in: ["FORWARDED_TO_STAGE2", "FORWARDED_TO_STAGE2_EVALUATIONS"] },
+    },
+  });
+  const stage2AppCount = await prisma.application.count({
+    where: {
+      challengeId,
+      status: {
+        in: [
+          "STAGE2_SUBMITTED",
+          "EVALUATION",
+          "EVALUATION_COMPLETED",
+          "SHORTLISTED_FOR_PILOT",
+          "NOT_SHORTLISTED",
+        ],
+      },
+    },
+  });
+  if (stage2Audit || stage2AppCount > 0) {
+    throw new Error("Action disabled: Stage 2 has already started for this challenge.");
+  }
+
   // 1. Process all pending submitted applications
   const pendingApps = await prisma.application.findMany({
     where: { challengeId, status: "APPLICATION_SUBMITTED" },
@@ -568,15 +668,13 @@ export async function fastTrackLonglistAction(challengeId: string) {
         },
       });
     } else {
-      // Deterministic ratings: 5, 5, 4, 4, 4, 3, 3, 2...
-      const rating = i === 0 || i === 1 ? 5 : i < 5 ? 4 : i < 10 ? 3 : 2;
       await prisma.application.update({
         where: { id: app.id },
         data: {
           status: "ELIGIBLE",
           recognitionChecked: true,
           areaFitConfirmed: true,
-          approachFitRating: rating,
+          approachFitRating: null,
           reviewedById: user.id,
           reviewedAt: new Date(),
         },
@@ -591,31 +689,27 @@ export async function fastTrackLonglistAction(challengeId: string) {
     }
   }
 
-  // 2. DO NOT close window - keep it OPEN for further submissions until admin explicitly closes it!
-  // If previously expired by previous test bug, restore open deadline (+30 days)
-  if (challenge.applicationsCloseAt && new Date(challenge.applicationsCloseAt) <= new Date()) {
-    await prisma.challenge.update({
-      where: { id: challengeId },
-      data: { applicationsCloseAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
-    });
+  const isWindowOpen =
+    !challenge.applicationsCloseAt ||
+    new Date(challenge.applicationsCloseAt) > new Date();
+
+  if (isWindowOpen) {
+    throw new Error("Application window is still open. Actions are locked until the application window is closed by the Department Admin.");
   }
 
   // 3. Confirm Longlist directly for simulation
   const eligibleApps = await prisma.application.findMany({
     where: { challengeId, status: "ELIGIBLE" },
     orderBy: [
-      { approachFitRating: "desc" },
       { firstSubmittedAt: "asc" },
     ],
   });
 
-  const N = challenge.proposalsToEvaluate || 4;
   let rank = 1;
   const longlistUpdates = [];
 
   for (const elApp of eligibleApps) {
-    const isTopN = rank <= N;
-    const newStatus = isTopN ? "LONGLISTED" : "NOT_ADVANCED";
+    const newStatus = "LONGLISTED";
 
     await prisma.application.update({
       where: { id: elApp.id },
@@ -629,7 +723,6 @@ export async function fastTrackLonglistAction(challengeId: string) {
       appId: elApp.id,
       rank,
       status: newStatus,
-      rating: elApp.approachFitRating,
     });
 
     rank++;
@@ -643,9 +736,7 @@ export async function fastTrackLonglistAction(challengeId: string) {
       objectId: challengeId,
       newValue: JSON.stringify({
         totalEligible: eligibleApps.length,
-        cutoffN: N,
-        longlistedCount: Math.min(eligibleApps.length, N),
-        notAdvancedCount: Math.max(0, eligibleApps.length - N),
+        longlistedCount: eligibleApps.length,
         updates: longlistUpdates,
       }),
     },
@@ -655,7 +746,7 @@ export async function fastTrackLonglistAction(challengeId: string) {
   revalidatePath(`/evaluations`);
   revalidatePath(`/roles/co`);
 
-  return { success: true, longlisted: Math.min(eligibleApps.length, N) };
+  return { success: true, longlisted: eligibleApps.length };
 }
 
 /**
@@ -683,17 +774,18 @@ export async function generateStage2DemoDataAction(challengeId: string) {
   });
   if (!challenge) throw new Error("Challenge not found");
 
-  // Find all longlisted applications
+  // Find all eligible longlisted demo applications (demo generated applications only)
   const longlistedApps = await prisma.application.findMany({
     where: {
       challengeId,
       status: { in: ["LONGLISTED", "STAGE2_SUBMITTED"] },
+      isDemo: true,
     },
     include: { startup: true },
   });
 
   if (longlistedApps.length === 0) {
-    throw new Error("No longlisted applications found for this challenge. Please confirm longlist first.");
+    throw new Error("No eligible longlisted demo applications found for this challenge. Please ensure applications have been marked eligible and longlisted first.");
   }
 
   for (let i = 0; i < longlistedApps.length; i++) {
@@ -762,5 +854,332 @@ export async function generateStage2DemoDataAction(challengeId: string) {
   revalidatePath(`/roles/co`);
 
   return { success: true, count: longlistedApps.length };
+}
+
+/**
+ * Demo Evaluate Action:
+ * - Scores the Stage 2 evaluation list randomly across QCBS evaluation criteria.
+ * - Shortlists 2-3 random startups total.
+ * - ALWAYS shortlists manual-filled startups (app.isDemo === false).
+ * - Forwards shortlisted startups strictly to Admin's pilot list (creates Pilot and PilotMilestone records with PILOT_ACTIVE).
+ * - Non-shortlisted startups receive NOT_SHORTLISTED status and any previous pilot records are cleaned up.
+ * - Accessible to Challenge Owner and Admin for evaluation simulation.
+ */
+export async function demoEvaluateAction(challengeId?: string) {
+  checkDemoMode();
+
+  const user = await getSimulationUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Determine which challenges to evaluate
+  let targetChallengeIds: string[] = [];
+  if (challengeId && challengeId !== "ALL") {
+    targetChallengeIds = [challengeId];
+  } else {
+    const userChallenges = await prisma.challenge.findMany({
+      where: {
+        OR: [
+          { ownerUserId: user.id },
+          ...(user.departmentId ? [{ departmentId: user.departmentId }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    targetChallengeIds = userChallenges.map((c) => c.id);
+  }
+
+  if (targetChallengeIds.length === 0) {
+    throw new Error("No challenges found to evaluate.");
+  }
+
+  let totalEvaluated = 0;
+  let totalShortlisted = 0;
+  const shortlistedStartupNames: string[] = [];
+
+  for (const cId of targetChallengeIds) {
+    const challenge = await prisma.challenge.findUnique({
+      where: { id: cId },
+      include: {
+        evaluationCriteria: true,
+        milestoneTemplates: { orderBy: { sequence: "asc" } },
+      },
+    });
+
+    if (!challenge) continue;
+
+    // Ensure evaluation criteria exist (create standard QCBS if missing)
+    let criteria = challenge.evaluationCriteria;
+    if (criteria.length === 0) {
+      const defaultCriteria = [
+        { name: "Technical Architecture & Scalability", weight: 35, description: "System design, cloud/edge architecture, and scalability" },
+        { name: "Feasibility & Field Readiness", weight: 35, description: "Pilot readiness, trial plan, and implementation feasibility" },
+        { name: "Cost Effectiveness & Civic Impact", weight: 30, description: "TCO, alignment with departmental guidelines, and social return" },
+      ];
+      for (const dc of defaultCriteria) {
+        await prisma.evaluationCriterion.create({
+          data: {
+            challengeId: cId,
+            name: dc.name,
+            weight: dc.weight,
+            description: dc.description,
+          },
+        });
+      }
+      criteria = await prisma.evaluationCriterion.findMany({
+        where: { challengeId: cId },
+      });
+    }
+
+    // Find Stage 2 submitted applications
+    const stage2Apps = await prisma.application.findMany({
+      where: {
+        challengeId: cId,
+        status: { in: ["STAGE2_SUBMITTED", "EVALUATION", "EVALUATION_COMPLETED", "SHORTLISTED_FOR_PILOT", "NOT_SHORTLISTED"] },
+      },
+      include: {
+        startup: true,
+      },
+    });
+
+    if (stage2Apps.length === 0) {
+      continue;
+    }
+
+    // Ensure evaluation assignments exist
+    const evaluatorId = challenge.ownerUserId || user.id;
+    for (const app of stage2Apps) {
+      const existingAssignment = await prisma.evaluationAssignment.findFirst({
+        where: { applicationId: app.id, evaluatorId },
+      });
+      if (!existingAssignment) {
+        await prisma.evaluationAssignment.create({
+          data: {
+            applicationId: app.id,
+            evaluatorId,
+          },
+        });
+      }
+    }
+
+    const assignments = await prisma.evaluationAssignment.findMany({
+      where: {
+        applicationId: { in: stage2Apps.map((a) => a.id) },
+        evaluatorId,
+      },
+      include: {
+        application: {
+          include: { startup: true },
+        },
+      },
+    });
+
+    if (assignments.length === 0) continue;
+
+    // Partition into manual vs demo applications
+    // MANDATORY REQUIREMENT: ALWAYS shortlist manual-filled startups
+    const manualAssignments = assignments.filter(
+      (a) => !a.application.isDemo || a.application.startup.seededFromReal || a.application.startup.name === "TechInnovate Solutions"
+    );
+    const demoAssignments = assignments.filter(
+      (a) => a.application.isDemo && !a.application.startup.seededFromReal && a.application.startup.name !== "TechInnovate Solutions"
+    );
+
+    const shortlistedAssignmentIds = new Set<string>();
+
+    // 1. Unconditionally shortlist ALL manual filled startups
+    for (const ma of manualAssignments) {
+      shortlistedAssignmentIds.add(ma.id);
+    }
+
+    // 2. Target total between 2 and 3 startups total
+    const targetCount = Math.min(
+      assignments.length,
+      Math.max(shortlistedAssignmentIds.size, Math.floor(Math.random() * 2) + 2) // 2 or 3
+    );
+
+    // 3. Fill remaining slots with randomly selected demo assignments
+    const shuffledDemo = [...demoAssignments].sort(() => Math.random() - 0.5);
+    for (const da of shuffledDemo) {
+      if (shortlistedAssignmentIds.size >= targetCount) break;
+      shortlistedAssignmentIds.add(da.id);
+    }
+
+    const defaultMilestones = [
+      {
+        sequence: 1,
+        name: "M1: Architecture Freeze & Sandbox Provisioning",
+        deliverable: "Interface specification and sandbox deployment",
+        acceptanceTest: "End-to-end sandbox connectivity and data schema handshake",
+        paymentPercent: 30,
+        dueDayOffset: 30,
+      },
+      {
+        sequence: 2,
+        name: "M2: Prototype Pilot Testing & Field Telemetry",
+        deliverable: "Live sensor feeds and operational dashboard validation",
+        acceptanceTest: "99.2% uptime over 14 continuous days with real field data",
+        paymentPercent: 40,
+        dueDayOffset: 60,
+      },
+      {
+        sequence: 3,
+        name: "M3: Final Field Validation & Outcomes Sign-off",
+        deliverable: "Comprehensive validation report and municipal deployment audit",
+        acceptanceTest: "Verification by designated technical officer and compliance audit",
+        paymentPercent: 30,
+        dueDayOffset: 90,
+      },
+    ];
+
+    const milestoneTemplates =
+      challenge.milestoneTemplates.length > 0
+        ? challenge.milestoneTemplates
+        : defaultMilestones;
+
+    // Score and process each assignment
+    for (const a of assignments) {
+      const isShortlisted = shortlistedAssignmentIds.has(a.id);
+      const app = a.application;
+
+      // Delete previous criterion scores for clean scoring
+      await prisma.criterionScore.deleteMany({
+        where: { assignmentId: a.id },
+      });
+
+      // Score each criterion
+      // Shortlisted: top scores (86..98)
+      // Non-shortlisted: lower/moderate scores (52..74)
+      for (const crit of criteria) {
+        const score = isShortlisted
+          ? Math.floor(Math.random() * 13) + 86 // 86..98
+          : Math.floor(Math.random() * 23) + 52; // 52..74
+
+        const notes = isShortlisted
+          ? `Exceptional rating on ${crit.name}. Verified microservice architecture, robust sandbox readiness, and comprehensive 90-day execution milestones.`
+          : `Demonstrates potential on ${crit.name}, but lacks the necessary low-latency telemetry resilience and hardware specs for immediate pilot sandbox deployment.`;
+
+        await prisma.criterionScore.create({
+          data: {
+            assignmentId: a.id,
+            criterionId: crit.id,
+            score,
+            notes,
+          },
+        });
+      }
+
+      // Mark assignment as submitted
+      await prisma.evaluationAssignment.update({
+        where: { id: a.id },
+        data: {
+          submitted: true,
+          submittedAt: new Date(),
+          conflictDeclared: false,
+          conflictNotes: null,
+        },
+      });
+
+      if (isShortlisted) {
+        // Mark application as SHORTLISTED_FOR_PILOT
+        await prisma.application.update({
+          where: { id: app.id },
+          data: { status: "SHORTLISTED_FOR_PILOT" },
+        });
+
+        shortlistedStartupNames.push(app.startup.name);
+        totalShortlisted++;
+
+        // Forward to Admin's pilot list: Create or activate Pilot record
+        let pilot = await prisma.pilot.findFirst({
+          where: { challengeId: cId, applicationId: app.id },
+        });
+
+        if (!pilot) {
+          pilot = await prisma.pilot.create({
+            data: {
+              challengeId: cId,
+              applicationId: app.id,
+              status: "AWAITING",
+            },
+          });
+        } else {
+          await prisma.pilot.update({
+            where: { id: pilot.id },
+            data: { status: "AWAITING" },
+          });
+        }
+
+        // Ensure Pilot milestones exist
+        const milestoneCount = await prisma.pilotMilestone.count({
+          where: { pilotId: pilot.id },
+        });
+
+        if (milestoneCount === 0) {
+          for (const t of milestoneTemplates) {
+            const offset = (t as any).dueDayOffset || (t.sequence * 30);
+            await prisma.pilotMilestone.create({
+              data: {
+                pilotId: pilot.id,
+                sequence: t.sequence,
+                name: (t as any).name || (t as any).description?.split(":")[0] || `Milestone ${t.sequence}`,
+                deliverable: (t as any).deliverable || (t as any).description || "Deliverable submission",
+                acceptanceTest: (t as any).acceptanceTest || (t as any).expectedEvidence || "Acceptance criteria sign-off",
+                paymentPercent: (t as any).paymentPercent || (t as any).paymentPct || 30,
+                dueDayOffset: offset,
+                description: (t as any).description || (t as any).name || "Pilot milestone",
+                dueDate: new Date(Date.now() + offset * 24 * 60 * 60 * 1000),
+                paymentPct: (t as any).paymentPercent || (t as any).paymentPct || 30,
+                status: "PENDING",
+              },
+            });
+          }
+        }
+      } else {
+        // Non-shortlisted: status NOT_SHORTLISTED
+        await prisma.application.update({
+          where: { id: app.id },
+          data: { status: "NOT_SHORTLISTED" },
+        });
+
+        // Clean up any stale pilot records for non-shortlisted
+        const existingStalePilots = await prisma.pilot.findMany({
+          where: { challengeId: cId, applicationId: app.id },
+        });
+        for (const sp of existingStalePilots) {
+          await prisma.pilotMilestone.deleteMany({ where: { pilotId: sp.id } });
+          await prisma.pilot.delete({ where: { id: sp.id } });
+        }
+      }
+
+      totalEvaluated++;
+    }
+
+    await prisma.auditEvent.create({
+      data: {
+        actorId: user.id,
+        action: "STAGE2_DEMO_EVALUATION_COMPLETED",
+        objectType: "Challenge",
+        objectId: cId,
+        newValue: JSON.stringify({
+          evaluatedCount: assignments.length,
+          shortlistedCount: shortlistedAssignmentIds.size,
+          shortlistedStartupNames,
+        }),
+      },
+    });
+  }
+
+  revalidatePath("/evaluations");
+  revalidatePath("/pilots");
+  revalidatePath("/applications");
+  revalidatePath("/roles/co");
+  revalidatePath("/dashboard");
+
+  return {
+    success: true,
+    totalEvaluated,
+    totalShortlisted,
+    shortlistedStartupNames,
+  };
 }
 

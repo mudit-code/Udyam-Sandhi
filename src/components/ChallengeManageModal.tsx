@@ -12,7 +12,8 @@ import {
   Sparkles, 
   Calendar, 
   Loader2,
-  ArrowRight
+  RefreshCw,
+  Rocket
 } from "lucide-react";
 import Link from "next/link";
 import { 
@@ -41,6 +42,7 @@ export function ChallengeManageModal({
 }: ChallengeManageModalProps) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [demoCount, setDemoCount] = useState(16);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -51,15 +53,24 @@ export function ChallengeManageModal({
       ? process.env.NEXT_PUBLIC_DEMO_MODE === "true"
       : true;
 
-  const loadData = async () => {
+  const loadData = async (isManual = false) => {
     try {
-      setLoading(true);
+      if (isManual) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       const res = await getChallengeManageDataAction(challengeId);
       setData(res);
-      setLoading(false);
+      if (isManual) {
+        setMessage({ type: "success", text: "Live statistics refreshed successfully." });
+        setTimeout(() => setMessage(null), 3500);
+      }
     } catch (err: any) {
       setMessage({ type: "error", text: err.message || "Failed to load manage data" });
+    } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -230,81 +241,90 @@ export function ChallengeManageModal({
 
               {/* 2. Progress Strip (Aggregate Counts ONLY) */}
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
-                  <span>Application Progress Strip</span>
-                  <span className="text-[10px] text-slate-400 font-normal lowercase">
-                    (aggregate counts only • SoD compliant)
-                  </span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl text-center">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                    <span>Application Progress Strip</span>
+                    <span className="text-[10px] text-slate-400 font-normal lowercase">
+                      (aggregate counts only • SoD compliant)
+                    </span>
+                  </h4>
+                  <button
+                    onClick={() => loadData(true)}
+                    disabled={refreshing || loading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                    title="Fetch latest live statistics from database"
+                  >
+                    <RefreshCw size={13} className={refreshing ? "animate-spin text-blue-600" : "text-slate-500"} />
+                    <span>{refreshing ? "Refreshing..." : "Refresh Live Data"}</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl text-center transition-all hover:border-slate-300">
                     <span className="text-[11px] font-semibold text-slate-500 block">Received</span>
                     <span className="text-2xl font-black text-slate-900 mt-1 block">
                       {data?.aggregates?.received ?? 0}
                     </span>
                   </div>
-                  <div className="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-2xl text-center">
+                  <div className="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-2xl text-center transition-all hover:border-emerald-300">
                     <span className="text-[11px] font-semibold text-emerald-700 block">Eligible</span>
                     <span className="text-2xl font-black text-emerald-900 mt-1 block">
                       {data?.aggregates?.eligible ?? 0}
                     </span>
                   </div>
-                  <div className="bg-red-50/70 border border-red-200 p-3.5 rounded-2xl text-center">
+                  <div className="bg-red-50/70 border border-red-200 p-3.5 rounded-2xl text-center transition-all hover:border-red-300">
                     <span className="text-[11px] font-semibold text-red-700 block">Not Eligible</span>
                     <span className="text-2xl font-black text-red-900 mt-1 block">
                       {data?.aggregates?.notEligible ?? 0}
+                    </span>
+                  </div>
+                  <div className="bg-blue-50/70 border border-blue-200 p-3.5 rounded-2xl text-center transition-all hover:border-blue-300">
+                    <span className="text-[11px] font-semibold text-blue-700 block">Pilots</span>
+                    <span className="text-2xl font-black text-blue-900 mt-1 block">
+                      {data?.aggregates?.pilots ?? 0}
                     </span>
                   </div>
                 </div>
 
                 {/* Workflow Guidance Banner */}
                 {data?.aggregates?.received > 0 && (data?.aggregates?.longlisted ?? 0) === 0 && (
-                  <div className="mt-3 p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <Clock size={16} className="text-amber-700 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold text-amber-900 block">
-                          Stage 1 Submissions Awaiting Eligibility & Longlist
-                        </span>
-                        <span className="text-amber-800 text-[11px] leading-tight block mt-0.5">
-                          In public GovTech procurement, submissions first arrive at the <strong>Applications Desk</strong>. Once reviewed and the <strong>Top-N Longlist</strong> is confirmed, they advance to the <strong>Evaluation Desk</strong> for scoring.
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                      <Link
-                        href="/applications"
-                        onClick={onClose}
-                        className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
-                      >
-                        <span>Applications Desk</span>
-                        <ArrowRight size={12} />
-                      </Link>
+                  <div className="mt-3 p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl flex items-start gap-2.5 text-xs">
+                    <Clock size={16} className="text-amber-700 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-amber-900 block">
+                        Stage 1 Submissions Awaiting Eligibility & Longlist
+                      </span>
+                      <span className="text-amber-800 text-[11px] leading-tight block mt-0.5">
+                        In public GovTech procurement, submissions first arrive at the <strong>Applications Desk</strong> (managed by Challenge Owner). Once reviewed and the <strong>Top-N Longlist</strong> is confirmed, they advance to the <strong>Evaluation Desk</strong> for scoring.
+                      </span>
                     </div>
                   </div>
                 )}
 
-                {(data?.aggregates?.longlisted ?? 0) > 0 && (
-                  <div className="mt-3 p-4 bg-emerald-50/80 border border-emerald-200/90 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold text-emerald-900 block">
-                          Longlist Confirmed ({data.aggregates.longlisted} Proposals)
-                        </span>
-                        <span className="text-emerald-800 text-[11px] leading-tight block mt-0.5">
-                          Top proposals are now locked and ready for criteria-based scoring on the Evaluation Desk.
-                        </span>
-                      </div>
+                {(data?.aggregates?.longlisted ?? 0) > 0 && (data?.aggregates?.pilots ?? 0) === 0 && (
+                  <div className="mt-3 p-4 bg-emerald-50/80 border border-emerald-200/90 rounded-2xl flex items-start gap-2.5 text-xs">
+                    <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-emerald-900 block">
+                        Longlist Confirmed ({data.aggregates.longlisted} Proposals)
+                      </span>
+                      <span className="text-emerald-800 text-[11px] leading-tight block mt-0.5">
+                        Top proposals are now locked and ready for criteria-based scoring on the Evaluation Desk.
+                      </span>
                     </div>
-                    <Link
-                      href={`/evaluations?challengeId=${challengeId}`}
-                      onClick={onClose}
-                      className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
-                    >
-                      <span>Open Evaluation Desk</span>
-                      <ArrowRight size={12} />
-                    </Link>
+                  </div>
+                )}
+
+                {(data?.aggregates?.pilots ?? 0) > 0 && (
+                  <div className="mt-3 p-4 bg-blue-50/80 border border-blue-200/90 rounded-2xl flex items-start gap-2.5 text-xs">
+                    <Rocket size={16} className="text-blue-700 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-blue-900 block">
+                        Pilots Active ({data.aggregates.pilots} {data.aggregates.pilots === 1 ? "Deployment" : "Deployments"})
+                      </span>
+                      <span className="text-blue-800 text-[11px] leading-tight block mt-0.5">
+                        Shortlisted startups are progressing through milestone delivery and validation in the Pilot Workspace.
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -361,7 +381,7 @@ export function ChallengeManageModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                     {/* Button 1: Generate */}
-                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-3 min-h-[155px]">
                       <div>
                         <span className="text-xs font-bold text-slate-800 block">1. Generate Submissions</span>
                         <div className="flex items-center gap-2 mt-2">
@@ -380,7 +400,7 @@ export function ChallengeManageModal({
                       <button
                         onClick={handleGenerate}
                         disabled={actionLoading || data?.aggregates?.demoCount > 0}
-                        className="w-full mt-2 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
                         <span>{data?.aggregates?.demoCount > 0 ? "Reset First" : "Generate Now"}</span>
@@ -388,7 +408,7 @@ export function ChallengeManageModal({
                     </div>
 
                     {/* Button 2: Generate Stage 2 Demo Dossiers */}
-                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-3 min-h-[155px]">
                       <div>
                         <span className="text-xs font-bold text-slate-800 block">2. Generate Stage 2 Dossiers</span>
                         <p className="text-[11px] text-slate-500 mt-1 leading-normal">
@@ -398,9 +418,9 @@ export function ChallengeManageModal({
                       <button
                         onClick={handleGenerateStage2}
                         disabled={actionLoading || (data?.aggregates?.longlisted ?? 0) === 0}
-                        className="w-full mt-2 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-xl text-[11px] font-bold transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-2xs whitespace-nowrap"
                       >
-                        {actionLoading ? <Loader2 size={13} className="animate-spin text-purple-200" /> : <Sparkles size={13} className="text-purple-200" />}
+                        {actionLoading ? <Loader2 size={12} className="animate-spin text-purple-200 shrink-0" /> : <Sparkles size={12} className="text-purple-200 shrink-0" />}
                         <span>Generate Stage 2 Data</span>
                       </button>
                     </div>
@@ -410,14 +430,18 @@ export function ChallengeManageModal({
                       const isWindowClosed = data?.challenge?.applicationsCloseAt
                         ? new Date(data.challenge.applicationsCloseAt).getTime() <= Date.now()
                         : false;
+                      const isForwarded = Boolean(data?.aggregates?.isForwardedToStage2);
+
                       return (
-                        <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                        <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-3 min-h-[155px]">
                           <div>
                             <span className="text-xs font-bold text-slate-800 block">
                               {isWindowClosed ? "3. Reopen Window (+21d)" : "3. Close Window Only"}
                             </span>
                             <p className="text-[11px] text-slate-500 mt-1 leading-normal">
-                              {isWindowClosed
+                              {isForwarded
+                                ? "Reopening locked: Proposals have already been forwarded to Stage 2 by the Challenge Owner."
+                                : isWindowClosed
                                 ? "Re-extends the application deadline by 21 days so startups can submit proposals."
                                 : "Instantly closes application window to cut off new submissions and forward to evaluations."}
                             </p>
@@ -425,17 +449,18 @@ export function ChallengeManageModal({
                           {isWindowClosed ? (
                             <button
                               onClick={handleReopenWindow}
-                              disabled={actionLoading}
-                              className="w-full mt-2 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                              disabled={actionLoading || isForwarded}
+                              title={isForwarded ? "Cannot reopen window after applications are forwarded to Stage 2 by the Challenge Owner" : undefined}
+                              className="w-full py-2 px-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                             >
                               {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
-                              <span>Reopen Window</span>
+                              <span>{isForwarded ? "Reopen Locked (Stage 2)" : "Reopen Window"}</span>
                             </button>
                           ) : (
                             <button
                               onClick={handleCloseWindow}
                               disabled={actionLoading}
-                              className="w-full mt-2 py-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                              className="w-full py-2 px-2 bg-slate-700 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                             >
                               {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Clock size={13} />}
                               <span>Close Window</span>
@@ -446,7 +471,7 @@ export function ChallengeManageModal({
                     })()}
 
                     {/* Button 4: Reset Demo Data (Danger Decision -> Red) */}
-                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-3 min-h-[155px]">
                       <div>
                         <span className="text-xs font-bold text-slate-800 block">4. Reset Demo Data</span>
                         <p className="text-[11px] text-slate-500 mt-1 leading-normal">
@@ -456,7 +481,7 @@ export function ChallengeManageModal({
                       <button
                         onClick={handleReset}
                         disabled={actionLoading || data?.aggregates?.demoCount === 0}
-                        className="w-full mt-2 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
                         <span>Reset Demo Data</span>
