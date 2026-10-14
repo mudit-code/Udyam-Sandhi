@@ -1,11 +1,21 @@
 "use client";
 
-import { LogOut, X } from "lucide-react";
+import { LogOut, X, AlertTriangle } from "lucide-react";
 import { logoutSimulationUser } from "@/app/actions/auth";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 
-export function LogoutButton({ className }: { className?: string }) {
+export function LogoutButton({ 
+  className,
+  buttonText = "Logout",
+  showIcon = true,
+  children,
+}: { 
+  className?: string;
+  buttonText?: string;
+  showIcon?: boolean;
+  children?: React.ReactNode;
+}) {
   const [showModal, setShowModal] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -36,7 +46,7 @@ export function LogoutButton({ className }: { className?: string }) {
   const modalContent = (
     <div 
       id="logout-modal"
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           setShowModal(false);
@@ -47,55 +57,66 @@ export function LogoutButton({ className }: { className?: string }) {
       aria-labelledby="logout-dialog-title"
     >
       <div 
-        className="relative w-full max-w-md bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-2xl p-6 sm:p-7 animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Ambient background accent blobs */}
-        <div className="absolute -top-16 -right-16 w-44 h-44 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-44 h-44 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
+        {/* Modal Header */}
+        <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 shrink-0">
+              <LogOut size={20} className="translate-x-0.5" />
+            </div>
+            <div>
+              <h3 id="logout-dialog-title" className="text-base font-bold text-[#10334A] leading-tight">
+                Log Out
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Confirm session termination
+              </p>
+            </div>
+          </div>
 
-        {/* Top-right close button */}
-        <button
-          type="button"
-          onClick={() => setShowModal(false)}
-          className="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-          aria-label="Close dialog"
-        >
-          <X size={16} strokeWidth={2.5} />
-        </button>
-
-        {/* Warning Icon Badge */}
-        <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 mb-4 shadow-2xs">
-          <LogOut size={22} className="stroke-[2.2] translate-x-0.5" />
+          <button
+            type="button"
+            onClick={() => setShowModal(false)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            aria-label="Close dialog"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        {/* Content */}
-        <div className="pr-6 mb-6">
-          <h3 id="logout-dialog-title" className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-            Log out
-          </h3>
-          <p className="text-sm text-slate-600 leading-relaxed font-medium">
-            Are you sure you want to log out?
+        {/* Modal Body */}
+        <div className="p-6 space-y-4">
+          <p className="text-sm font-medium text-slate-700 leading-relaxed">
+            Are you sure you want to log out of Udyam Sandhi?
           </p>
+
+          <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+            <span className="leading-relaxed font-medium">
+              Any unsaved changes or active draft form entries will be lost once logged out.
+            </span>
+          </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
+        {/* Modal Footer */}
+        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
           <button 
             type="button"
             onClick={() => setShowModal(false)}
-            className="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer text-center"
+            className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
           >
             Cancel
           </button>
           
-          <form action={logoutSimulationUser} className="w-full sm:w-auto">
+          <form action={logoutSimulationUser}>
             <button 
               type="submit"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-xl shadow-md shadow-red-600/20 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-xl shadow-xs hover:shadow transition-all cursor-pointer"
             >
-              <LogOut size={15} />
-              <span>Log out</span>
+              <LogOut size={14} />
+              <span>Log Out</span>
             </button>
           </form>
         </div>
@@ -112,10 +133,14 @@ export function LogoutButton({ className }: { className?: string }) {
           e.stopPropagation();
           setShowModal(true);
         }}
-        className={className || "text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 px-4 py-1.5 rounded-md flex items-center transition-colors"}
+        className={className || "text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 px-4 py-2 rounded-xl flex items-center transition-colors cursor-pointer"}
       >
-        <LogOut size={16} className="mr-2" />
-        Logout
+        {children || (
+          <>
+            {showIcon && <LogOut size={16} className="mr-2" />}
+            <span>{buttonText}</span>
+          </>
+        )}
       </button>
 
       {mounted && showModal && typeof document !== "undefined" && createPortal(modalContent, document.body)}

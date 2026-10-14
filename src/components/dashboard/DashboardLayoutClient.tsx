@@ -312,8 +312,8 @@ export function DashboardLayoutClient({
                     Help & Support
                   </Link>
                   <div className="h-px bg-slate-100 my-1"></div>
-                  <div className="px-2" onClick={() => setIsProfileMenuOpen(false)}>
-                    <LogoutButton className="w-full flex items-center px-2 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors" />
+                  <div onClick={() => setIsProfileMenuOpen(false)}>
+                    <LogoutButton className="w-full flex items-center px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer" />
                   </div>
                 </div>
               </>
