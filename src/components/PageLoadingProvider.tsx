@@ -23,92 +23,96 @@ export function isDashboardPath(path: string | null): boolean {
   return dashboardPrefixes.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
 }
 
-interface LoadingContextType {
+export interface StartNavigationOptions {
+  immediate?: boolean;
+}
+
+export interface LoadingContextType {
   isDashboardTabLoading: boolean;
-  startNavigation: (targetPath: string) => void;
+  startNavigation: (targetPath: string, options?: StartNavigationOptions) => void;
   endNavigation: () => void;
+  startLoading: () => void;
+  stopLoading: () => void;
 }
 
 export const LoadingContext = createContext<LoadingContextType>({
   isDashboardTabLoading: false,
   startNavigation: () => {},
   endNavigation: () => {},
+  startLoading: () => {},
+  stopLoading: () => {},
 });
 
 export const useLoading = () => useContext(LoadingContext);
 
+// Utility to cleanly toggle scroll locking on both html and body
+const setScrollLocked = (locked: boolean) => {
+  if (typeof document === 'undefined') return;
+  if (locked) {
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+  } else {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    document.body.style.touchAction = '';
+  }
+};
+
 export function PageLoadingProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  // 1. Initial Website Load State: Loads properly on first visit to landing page only
-  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  // 1. Initial Website Load & Browser Refresh State:
+  // Starts TRUE so that on first visit AND on every browser refresh (F5/reload/hard refresh),
+  // the screen loader with text appears immediately with NO flash of unfinished page!
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isInitialFadingOut, setIsInitialFadingOut] = useState(false);
   const initialMountRef = useRef(true);
-
-  // Check on client mount after hydration to prevent hydration mismatch
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.location.pathname.startsWith('/login') || window.location.pathname.startsWith('/register')) {
-      return;
-    }
-    if (window.location.pathname === '/') {
-      try {
-        if (!sessionStorage.getItem('udyam_intro_seen')) {
-          setIsInitialLoading(true);
-        }
-      } catch {
-        // ignore
-      }
-    }
-  }, []);
 
   // 2. Full-View Loader State (subsequent navigation outside dashboard, over 50ms only)
   const [isFullViewLoading, setIsFullViewLoading] = useState(false);
 
-  // 3. In-Tab Dashboard Loader State (subsequent navigation inside dashboard, over 50ms only)
+  // 3. In-Tab Dashboard Loader State (navigation inside or into dashboard, over 50ms only)
+  // Limited area loader within <main>, excluding sidebar
   const [isDashboardTabLoading, setIsDashboardTabLoading] = useState(false);
 
   const navTimerRef = useRef<NodeJS.Timeout | null>(null);
   const failsafeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isNavigatingRef = useRef(false);
 
-  // Promptly take user to site once initial animation sequence completes
+  // Promptly reveal site once initial intro animation sequence completes
   const handleInitialComplete = useCallback(() => {
-    try {
-      sessionStorage.setItem('udyam_intro_seen', 'true');
-    } catch (_) {}
     setIsInitialFadingOut(true);
     const timer = setTimeout(() => {
       setIsInitialLoading(false);
-    }, 220); // Crisp 220ms fade transition into site
+    }, 200); // Crisp fade transition into site
     return () => clearTimeout(timer);
   }, []);
 
-  // First website load: smooth brief entry (~1.2s), then promptly reveal site
+  // First website load / browser refresh: smooth intro (~1.15s), then promptly reveal site
   useEffect(() => {
     if (!isInitialLoading) return;
     const initialAnimTimer = setTimeout(() => {
       handleInitialComplete();
-    }, 1250);
+    }, 1150);
 
     return () => clearTimeout(initialAnimTimer);
   }, [isInitialLoading, handleInitialComplete]);
 
-  // Lock body scroll while initial full-screen or full-view loader is active
+  // Lock body scroll while full-screen loaders (initial or outside dashboard full-view) are active
   useEffect(() => {
     if (isInitialLoading || isFullViewLoading) {
-      document.body.style.overflow = 'hidden';
+      setScrollLocked(true);
     } else {
-      document.body.style.overflow = '';
+      setScrollLocked(false);
     }
     return () => {
-      document.body.style.overflow = '';
+      setScrollLocked(false);
     };
   }, [isInitialLoading, isFullViewLoading]);
 
-  // End subsequent navigation immediately on the next rendered frame
+  // End subsequent navigation immediately on the next rendered frame without delay
   const endNavigation = useCallback(() => {
-    // 1. Cancel the 50ms delay timer if it hasn't fired yet (0-50ms rule for subsequent nav)
     if (navTimerRef.current) {
       clearTimeout(navTimerRef.current);
       navTimerRef.current = null;
@@ -119,16 +123,15 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
     }
     isNavigatingRef.current = false;
 
-    // 2. Hide loaders immediately on the next rendered frame
+    // Instantly hide loaders on next frame without artificial delay
     requestAnimationFrame(() => {
       setIsFullViewLoading(false);
       setIsDashboardTabLoading(false);
     });
   }, []);
 
-  // Start subsequent navigation with 0-50ms debounce
-  const startNavigation = useCallback((targetPath: string) => {
-    // Cancel existing navigation timer if already navigating
+  // Start subsequent navigation with 50ms debounce (or immediate if requested)
+  const startNavigation = useCallback((targetPath: string, options?: StartNavigationOptions) => {
     if (navTimerRef.current) {
       clearTimeout(navTimerRef.current);
       navTimerRef.current = null;
@@ -138,8 +141,8 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       failsafeTimerRef.current = null;
     }
 
-    const currentPath = window.location.pathname;
-    // Never start navigation loading if staying on the same path or invalid target
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    // If staying on the same path, don't trigger loader
     if (!targetPath || targetPath === currentPath) {
       return;
     }
@@ -149,27 +152,49 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
     const isTargetDash = isDashboardPath(targetPath);
     const isInsideDashboard = isCurrentDash && isTargetDash;
 
-    // SUBSEQUENT LOADING RULES:
-    // 0–50 ms: Do not show a loader.
-    // Over 50 ms: Show the appropriate existing loader.
-    navTimerRef.current = setTimeout(() => {
-      if (!isNavigatingRef.current) return;
-
-      if (isInsideDashboard) {
-        // In dashboards: Load inside the tab only!
+    if (options?.immediate) {
+      if (isInsideDashboard || isTargetDash) {
         setIsDashboardTabLoading(true);
         setIsFullViewLoading(false);
       } else {
-        // Outside dashboard: full view loader without text
         setIsFullViewLoading(true);
         setIsDashboardTabLoading(false);
       }
-    }, 50);
+    } else {
+      // 0–50 ms: Do not show a loader.
+      // Over 50 ms: Show the appropriate loader.
+      navTimerRef.current = setTimeout(() => {
+        if (!isNavigatingRef.current) return;
 
-    // Errors, cancellations, and navigation: Ensure loading states always resolve promptly
+        if (isInsideDashboard || isTargetDash) {
+          // In dashboards: Load inside the limited area (<main>) only, excluding sidebar!
+          setIsDashboardTabLoading(true);
+          setIsFullViewLoading(false);
+        } else {
+          // Outside dashboard: full view loader without text
+          setIsFullViewLoading(true);
+          setIsDashboardTabLoading(false);
+        }
+      }, 50);
+    }
+
+    // Failsafe: Ensure loading state always resolves promptly even on error/network drop
     failsafeTimerRef.current = setTimeout(() => {
       endNavigation();
     }, 8000);
+  }, [endNavigation]);
+
+  const startLoading = useCallback(() => {
+    isNavigatingRef.current = true;
+    setIsDashboardTabLoading(true);
+    if (failsafeTimerRef.current) clearTimeout(failsafeTimerRef.current);
+    failsafeTimerRef.current = setTimeout(() => {
+      endNavigation();
+    }, 8000);
+  }, [endNavigation]);
+
+  const stopLoading = useCallback(() => {
+    endNavigation();
   }, [endNavigation]);
 
   // Handle Route Changes when pathname updates
@@ -180,7 +205,7 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
     }
 
     // Pathname changed! The target route content has loaded and is now rendering.
-    // Hide subsequent loader immediately on next frame.
+    // Instantly show the page without artificial delay!
     endNavigation();
   }, [pathname, endNavigation]);
 
@@ -256,12 +281,20 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
   }, [startNavigation, endNavigation]);
 
   return (
-    <LoadingContext.Provider value={{ isDashboardTabLoading, startNavigation, endNavigation }}>
-      {/* 1. FIRST LOADING SCREEN: Loads properly with text, then promptly enters site */}
+    <LoadingContext.Provider
+      value={{
+        isDashboardTabLoading,
+        startNavigation,
+        endNavigation,
+        startLoading,
+        stopLoading,
+      }}
+    >
+      {/* 1. INITIAL LOAD & REFRESH LOADER: Screen loader WITH TEXT, CENTERED, locked scroll */}
       {isInitialLoading && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-[99999] flex items-center justify-center transition-opacity duration-250 ease-out ${
+          className={`fixed inset-0 z-[99999] flex items-center justify-center transition-opacity duration-200 ease-out ${
             isInitialFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
           }`}
           style={{ backgroundColor: '#F7F6F1' }}
@@ -277,11 +310,11 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
         </div>
       )}
 
-      {/* 2. SUBSEQUENT FULL-VIEW LOADING (Outside dashboard, over 50ms only, without text) */}
+      {/* 2. SUBSEQUENT FULL-VIEW LOADING (Outside dashboard only, over 50ms, without text) */}
       {!isInitialLoading && isFullViewLoading && (
         <div 
           aria-hidden="true" 
-          className="fixed inset-0 z-[99998] flex items-center justify-center bg-[#F7F6F1]/95 dark:bg-slate-950/95 backdrop-blur-md pointer-events-auto transition-opacity duration-200"
+          className="fixed inset-0 z-[99998] flex items-center justify-center bg-[#F7F6F1]/95 dark:bg-slate-950/95 backdrop-blur-md pointer-events-auto transition-opacity duration-150"
         >
           <UdyamPipelineLoader
             showText={false}

@@ -426,16 +426,13 @@ export function DashboardLayoutClient({
           {isDashboardTabLoading && (
             <div 
               aria-label="Loading dashboard content"
-              className="fixed inset-0 top-16 z-50 flex items-center justify-center bg-slate-50/90 backdrop-blur-xs transition-opacity duration-150 pointer-events-auto max-md:!left-0"
-              style={{
-                left: isSidebarOpen ? `${sidebarWidth}px` : '80px',
-              }}
+              className="absolute inset-0 z-30 flex items-center justify-center bg-slate-50/85 backdrop-blur-xs transition-opacity duration-150"
             >
               <UdyamPipelineLoader
                 fullScreen={false}
                 showText={false}
                 loop={true}
-                duration={1.35}
+                duration={1.25}
                 transparent={true}
               />
             </div>
