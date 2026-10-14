@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, X, AlertTriangle } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { logoutSimulationUser } from "@/app/actions/auth";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -46,7 +46,7 @@ export function LogoutButton({
   const modalContent = (
     <div 
       id="logout-modal"
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           setShowModal(false);
@@ -57,55 +57,38 @@ export function LogoutButton({
       aria-labelledby="logout-dialog-title"
     >
       <div 
-        className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col"
+        className="relative w-full max-w-sm bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xl shadow-slate-900/10 animate-in zoom-in-95 duration-150 text-left"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 shrink-0">
-              <LogOut size={20} className="translate-x-0.5" />
-            </div>
-            <div>
-              <h3 id="logout-dialog-title" className="text-base font-bold text-[#10334A] leading-tight">
-                Log Out
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Confirm session termination
-              </p>
-            </div>
-          </div>
+        {/* Top-right close button */}
+        <button
+          type="button"
+          onClick={() => setShowModal(false)}
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          aria-label="Close dialog"
+        >
+          <X size={18} />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setShowModal(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
-            aria-label="Close dialog"
-          >
-            <X size={18} />
-          </button>
+        {/* Icon in soft tinted rounded container matching the card design */}
+        <div className="w-12 h-12 bg-red-50 text-red-600 rounded-xl flex items-center justify-center mb-4">
+          <LogOut size={22} className="translate-x-0.5" />
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-4">
-          <p className="text-sm font-medium text-slate-700 leading-relaxed">
-            Are you sure you want to log out of Udyam Sandhi?
-          </p>
+        {/* Title and Short Description */}
+        <h3 id="logout-dialog-title" className="font-bold text-[#10334A] text-lg mb-1.5">
+          Log out
+        </h3>
+        <p className="text-sm text-slate-500 mb-6 leading-relaxed">
+          Are you sure you want to log out?
+        </p>
 
-          <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
-            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-            <span className="leading-relaxed font-medium">
-              Any unsaved changes or active draft form entries will be lost once logged out.
-            </span>
-          </div>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+        {/* Actions with the exact red button style */}
+        <div className="flex items-center justify-end gap-3">
           <button 
             type="button"
             onClick={() => setShowModal(false)}
-            className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -113,10 +96,10 @@ export function LogoutButton({
           <form action={logoutSimulationUser}>
             <button 
               type="submit"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-xl shadow-xs hover:shadow transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-xl shadow-sm shadow-red-600/20 transition-all cursor-pointer"
             >
-              <LogOut size={14} />
-              <span>Log Out</span>
+              <LogOut size={15} />
+              <span>Log out</span>
             </button>
           </form>
         </div>
