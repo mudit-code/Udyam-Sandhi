@@ -3,6 +3,8 @@ import { getSimulationUser } from "@/lib/auth";
 import { PlatformDataCleanseCard } from "@/components/settings/PlatformDataCleanseCard";
 import { LogoutButton } from "@/components/LogoutButton";
 
+export const dynamic = "force-dynamic";
+
 export default async function SettingsPage() {
   const user = await getSimulationUser();
   const isDeptAdmin = user?.roles?.some((r: any) => 

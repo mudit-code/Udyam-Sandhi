@@ -6,6 +6,9 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ChallengeDetailView } from "@/components/ChallengeDetailView";
 import { sanitizeChallengeForViewer } from "@/lib/challengeValidation";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function PublicChallengeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 

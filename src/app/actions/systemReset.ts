@@ -177,6 +177,9 @@ export async function cleanAllPlatformDataAction() {
     revalidatePath("/evaluations");
     revalidatePath("/discovery");
     revalidatePath("/settings");
+    revalidatePath("/challenges");
+    revalidatePath("/challenges/[id]", "page");
+    revalidatePath("/");
 
     return { 
       success: true, 

@@ -4,6 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { PublicChallengesClient } from "./PublicChallengesClient";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function PublicChallengesPage() {
   const challenges = await prisma.challenge.findMany({
     where: {
